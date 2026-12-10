@@ -52,7 +52,8 @@ export function TopBar() {
       }}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <div className="flex items-center gap-2">
+        {/* Brand lives in the sidebar on desktop, so only show it here below 1024px */}
+        <div className="flex items-center gap-2 desktop:hidden">
           {/* Radar crosshair icon — matches APK launcher */}
           <svg width="22" height="22" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
             <rect width="48" height="48" rx="10" fill="#080808"/>
