@@ -19,7 +19,7 @@ export function SignalsPage() {
   return (
     <div className="h-full flex flex-col overflow-hidden" style={{ background: colors.void }}>
       {/* Header */}
-      <div className="px-4 py-3 border-b" style={{ borderColor: colors.borderDefault }}>
+      <div className="page-gutter py-3 border-b" style={{ borderColor: colors.borderDefault }}>
         <h1 className="font-display text-xl mb-3" style={{ color: colors.textPrimary }}>Signals</h1>
         <div className="flex gap-2 overflow-x-auto hide-scrollbar">
           {filters.map((f) => (
@@ -50,9 +50,9 @@ export function SignalsPage() {
       </div>
 
       {/* Signal list */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2 pb-20">
+      <div className="flex-1 overflow-y-auto page-gutter py-4 pb-6 grid grid-cols-1 wide:grid-cols-2 gap-2 content-start">
         {filtered.length === 0 ? (
-          <div className="text-center py-12 text-sm" style={{ color: colors.textDim }}>
+          <div className="text-center py-12 text-sm col-span-full" style={{ color: colors.textDim }}>
             {signals.length === 0 ? 'Run pipeline to ingest signals' : 'No signals match this filter'}
           </div>
         ) : (

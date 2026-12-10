@@ -327,6 +327,11 @@ body::before {
   }
 }
 
+/* Page gutters: keep full-width borders but centre content on large screens */
+.page-gutter {
+  padding-inline: max(1rem, calc((100% - 1100px) / 2));
+}
+
 /* Credibility bar colors */
 .cred-high {
   background: var(--color-success);

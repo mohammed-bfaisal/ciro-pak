@@ -10,20 +10,20 @@ export function CrisesPage() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden relative" style={{ background: colors.void }}>
-      <div className="px-4 py-3 border-b" style={{ borderColor: colors.borderDefault }}>
+      <div className="page-gutter py-3 border-b" style={{ borderColor: colors.borderDefault }}>
         <h1 className="font-display text-xl" style={{ color: colors.textPrimary }}>Crises</h1>
         <p className="text-xs mt-1" style={{ color: colors.textDim }}>
           {crises.length} detected • Sorted by severity
         </p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 pb-20">
+      <div className="flex-1 overflow-y-auto page-gutter py-4 pb-6">
         {crises.length === 0 ? (
           <div className="text-center py-12 text-sm" style={{ color: colors.textDim }}>
             Run pipeline to detect crises
           </div>
         ) : (
-          <div className="grid grid-cols-1 tablet:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 tablet:grid-cols-2 wide:grid-cols-3 gap-3">
             {[...crises]
               .sort((a, b) => {
                 const order = { critical: 4, high: 3, medium: 2, low: 1 };

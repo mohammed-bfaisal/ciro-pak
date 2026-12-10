@@ -62,7 +62,8 @@ const chartData = comparisonData.map((d) => ({
 
 export function ComparePage() {
   return (
-    <div className="h-full overflow-y-auto pb-20" style={{ background: colors.void }}>
+    <div className="h-full overflow-y-auto pb-6" style={{ background: colors.void }}>
+    <div className="mx-auto w-full max-w-5xl">
       <div className="px-4 py-3 border-b" style={{ borderColor: colors.borderDefault }}>
         <h1 className="font-display text-xl" style={{ color: colors.textPrimary }}>Baseline Comparison</h1>
         <p className="text-xs mt-1" style={{ color: colors.textDim }}>
@@ -133,6 +134,7 @@ export function ComparePage() {
           <li>• <strong style={{ color: colors.textPrimary }}>Stakeholder targeting</strong> sends tailored messages to 6 different audiences</li>
         </ul>
       </div>
+    </div>
     </div>
   );
 }

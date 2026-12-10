@@ -7,7 +7,7 @@ export function TracePage() {
   const workplan = useTraceStore((s) => s.workplan);
 
   return (
-    <div className="h-full flex flex-col overflow-hidden" style={{ background: colors.void }}>
+    <div className="mx-auto h-full w-full max-w-5xl flex flex-col overflow-hidden" style={{ background: colors.void }}>
       <div className="px-4 py-3 border-b" style={{ borderColor: colors.borderDefault }}>
         <h1 className="font-display text-xl" style={{ color: colors.textPrimary }}>Agent Trace</h1>
         {workplan && (
