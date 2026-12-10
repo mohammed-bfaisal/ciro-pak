@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { fetchBackendHealth, type BackendHealth } from '../api/backendHealth';
+import { fetchOrchestratorHealth, type OrchestratorHealth } from '../api/orchestrator';
 import { isBackendConfigured } from '../api/client';
 import { SettingsRow } from '../components/settings/SettingsRow';
 import { colors } from '../constants/colors';
@@ -65,14 +66,19 @@ const mapRows: Array<{
 export function SettingsPage() {
   const settings = useSettingsStore();
   const [health, setHealth] = useState<BackendHealth | null>(null);
+  const [orchHealth, setOrchHealth] = useState<OrchestratorHealth | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const backendConfigured = isBackendConfigured();
 
   const refreshHealth = useCallback(async () => {
     setChecking(true);
-    const result = await fetchBackendHealth();
+    const [result, orchResult] = await Promise.all([
+      fetchBackendHealth(),
+      fetchOrchestratorHealth(),
+    ]);
     setHealth(result);
+    setOrchHealth(orchResult);
     setCheckedAt(new Date().toISOString());
     setChecking(false);
   }, []);
@@ -132,6 +138,30 @@ export function SettingsPage() {
             value={health?.features.trafficProxy ? 'Ready' : 'Fallback'}
             tone={health?.features.trafficProxy ? 'good' : 'warn'}
             detail={settings.enableTrafficUpdates ? 'Updates enabled' : 'Updates disabled'}
+          />
+        </section>
+
+        <section className="grid gap-3 tablet:grid-cols-3">
+          <StatusCard
+            icon={<ShieldCheck size={18} />}
+            label="Pipeline Orchestrator"
+            value={orchHealth ? 'Online' : 'Offline'}
+            tone={orchHealth ? 'good' : 'warn'}
+            detail={orchHealth ? `Phone ${orchHealth.phone.phoneNumber}` : 'Start backend/orchestrator/run.py'}
+          />
+          <StatusCard
+            icon={<Radio size={18} />}
+            label="Whisper Worker"
+            value={orchHealth ? orchHealth.whisper.mode.toUpperCase() : 'Unavailable'}
+            tone={orchHealth ? 'good' : 'muted'}
+            detail={orchHealth ? orchHealth.whisper.model : 'Waiting for orchestrator'}
+          />
+          <StatusCard
+            icon={<DatabaseZap size={18} />}
+            label="Verification & Units"
+            value={orchHealth ? `${orchHealth.dispatch.availableResources} ready` : 'Unavailable'}
+            tone={orchHealth ? 'good' : 'muted'}
+            detail={orchHealth ? `Mode: ${orchHealth.verification.mode}` : 'Zaryab agent & resource store'}
           />
         </section>
 

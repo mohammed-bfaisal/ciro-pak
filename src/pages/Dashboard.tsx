@@ -3,6 +3,7 @@ import { CiroMap } from '../components/map/CiroMap';
 import { SignalFeed } from '../components/panels/SignalFeed';
 import { CrisisPanel } from '../components/panels/CrisisPanel';
 import { DesktopOperationsRail } from '../components/hud/DesktopOperationsRail';
+import { LivePipelinePanel, MobileLivePipelineBanner } from '../components/hud/LivePipelinePanel';
 import { MobileOperationsDock } from '../components/hud/MobileOperationsDock';
 import { useCrisisStore } from '../store/crisisStore';
 import { useSignalStore } from '../store/signalStore';
@@ -195,9 +196,13 @@ export function Dashboard() {
       </div>
 
       {/* Active crises badge — top right */}
+      {/* Always-visible Live Agentic Pipeline & Trace Panel */}
+      <LivePipelinePanel />
+      <MobileLivePipelineBanner />
+
       {/* Signal feed panel */}
       {showSignals && (
-        <div className="absolute top-0 left-0 bottom-0 z-20 w-[320px] mobile:w-full border-r" style={{
+        <div className="absolute top-0 left-0 bottom-0 z-30 w-[320px] mobile:w-full border-r" style={{
           background: 'rgba(17,17,17,0.92)',
           backdropFilter: 'blur(20px)',
           borderColor: colors.borderDefault,
