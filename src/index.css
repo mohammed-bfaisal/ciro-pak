@@ -38,7 +38,13 @@
   --sidebar-collapsed: 64px;
   --topbar-height: 56px;
   --bottomnav-height: 56px;
-  --panel-width: 300px;
+  --panel-width: 340px;
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --panel-width: 380px;
+  }
 }
 
 * {

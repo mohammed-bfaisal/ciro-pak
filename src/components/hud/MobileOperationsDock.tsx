@@ -84,7 +84,7 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
 
   return (
     <section
-      className="desktop:hidden absolute left-2 right-2 z-30 rounded-2xl overflow-hidden"
+      className="desktop:hidden absolute left-2 right-2 tablet:left-1/2 tablet:right-auto tablet:w-[min(640px,calc(100%-16px))] tablet:-translate-x-1/2 z-30 rounded-2xl overflow-hidden"
       style={{
         bottom: 8,
         background: 'rgba(12,12,12,0.96)',

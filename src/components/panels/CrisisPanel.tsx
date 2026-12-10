@@ -40,7 +40,7 @@ export function CrisisPanel({ crisisId, onClose }: CrisisPanelProps) {
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="fixed top-[var(--topbar-height)] right-0 bottom-0 z-30 border-l overflow-y-auto
+        className="fixed top-[var(--topbar-height)] right-0 bottom-[var(--bottomnav-height)] desktop:bottom-0 z-30 border-l overflow-y-auto
                    mobile:top-auto mobile:left-0 mobile:right-0 mobile:bottom-[var(--bottomnav-height)] mobile:border-l-0 mobile:border-t mobile:rounded-t-2xl"
         style={{
           width: 'var(--panel-width)',
