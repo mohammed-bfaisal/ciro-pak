@@ -197,7 +197,7 @@ export function Dashboard() {
       {/* Active crises badge — top right */}
       {/* Signal feed panel */}
       {showSignals && (
-        <div className="absolute top-0 left-0 bottom-0 z-20 w-[320px] mobile:w-full border-r" style={{
+        <div className="absolute top-0 left-0 bottom-0 z-20 w-[280px] wide:w-[320px] ultra:w-[360px] mobile:w-full border-r" style={{
           background: 'rgba(17,17,17,0.92)',
           backdropFilter: 'blur(20px)',
           borderColor: colors.borderDefault,

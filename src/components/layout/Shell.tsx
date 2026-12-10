@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -9,7 +9,18 @@ interface ShellProps {
 }
 
 export function Shell({ children }: ShellProps) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Below 1280px the sidebar starts collapsed to leave room for the map and
+  // operations rail; the toggle still works and wins until the breakpoint flips.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => typeof window !== 'undefined' && !window.matchMedia('(min-width: 1280px)').matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1280px)');
+    const onChange = (event: MediaQueryListEvent) => setSidebarCollapsed(!event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
 
   return (
     <div className="app-shell flex flex-col w-full overflow-hidden bg-void">

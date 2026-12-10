@@ -78,7 +78,7 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
 
   return (
     <aside
-      className="hidden desktop:flex absolute right-3 top-3 bottom-3 z-20 w-[360px] flex-col overflow-hidden rounded-xl border"
+      className="hidden desktop:flex absolute right-3 top-3 bottom-3 z-20 w-[300px] wide:w-[360px] ultra:w-[420px] flex-col overflow-hidden rounded-xl border"
       style={{
         background: 'rgba(12,12,12,0.95)',
         borderColor: colors.borderStrong,
