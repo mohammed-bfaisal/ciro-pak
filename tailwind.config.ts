@@ -27,9 +27,11 @@ export default {
         body:    ['Inter', 'sans-serif'],
       },
       screens: {
-        'mobile': {'max': '768px'},
+        'mobile': {'max': '767px'},
         'tablet': '768px',
         'desktop': '1024px',
+        'wide': '1280px',
+        'ultra': '1920px',
       },
     },
   },

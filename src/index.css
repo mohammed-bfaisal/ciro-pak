@@ -299,7 +299,7 @@ body::before {
   max-height: min(22dvh, 168px);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   :root {
     --topbar-height: 56px;
     --bottomnav-height: 62px;
