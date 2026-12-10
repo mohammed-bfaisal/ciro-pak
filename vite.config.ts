@@ -13,5 +13,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'maplibre', test: /node_modules[\/]maplibre-gl/ },
+            { name: 'charts', test: /node_modules[\/](recharts|d3-|victory-vendor)/ },
+            { name: 'motion', test: /node_modules[\/]framer-motion/ },
+          ],
+        },
+      },
+    },
   },
 })
