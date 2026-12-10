@@ -15,10 +15,13 @@ describe('settings store', () => {
   });
 
   it('toggles individual boolean settings atomically', () => {
+    const initialTraffic = useSettingsStore.getState().enableTrafficUpdates;
+    const initialWeather = useSettingsStore.getState().enableWeatherUpdates;
+
     useSettingsStore.getState().toggleSetting('enableTrafficUpdates');
 
-    expect(useSettingsStore.getState().enableTrafficUpdates).toBe(false);
-    expect(useSettingsStore.getState().enableWeatherUpdates).toBe(true);
+    expect(useSettingsStore.getState().enableTrafficUpdates).toBe(!initialTraffic);
+    expect(useSettingsStore.getState().enableWeatherUpdates).toBe(initialWeather);
   });
 
   it('can force API adapters into local fallback mode without changing env', () => {
