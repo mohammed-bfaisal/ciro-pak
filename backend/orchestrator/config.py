@@ -57,7 +57,8 @@ class OrchestratorSettings:
     default_city: str = os.getenv("DEFAULT_CITY", "karachi")
 
     # Whisper worker configuration
-    whisper_mode: str = os.getenv("WHISPER_MODE", "auto")
+    # Defaults to local (on-device, no API key, no per-call cost) for the zero-cost demo path.
+    whisper_mode: str = os.getenv("WHISPER_MODE", "local")
     whisper_worker_url: str | None = os.getenv("WHISPER_WORKER_URL") or None
     whisper_model: str = os.getenv("WHISPER_MODEL", "openai/whisper-small")
     openai_api_key: str | None = os.getenv("OPENAI_API_KEY") or None
@@ -68,7 +69,9 @@ class OrchestratorSettings:
     verification_threshold: float = float(os.getenv("VERIFICATION_THRESHOLD", "0.65"))
     verification_timeout_seconds: float = float(os.getenv("VERIFICATION_TIMEOUT_SECONDS", "12.0"))
     openrouter_api_key: str | None = os.getenv("OPENROUTER_API_KEY") or None
-    openrouter_model: str = os.getenv("OPENROUTER_MODEL", "mistralai/mistral-nemo")
+    # Defaults to a free (:free) OpenRouter model so this never costs money unless
+    # OPENROUTER_MODEL is explicitly overridden to a paid model id.
+    openrouter_model: str = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 
     # Routing & dispatch configuration
     route_backend_url: str | None = os.getenv("ROUTE_BACKEND_URL") or None

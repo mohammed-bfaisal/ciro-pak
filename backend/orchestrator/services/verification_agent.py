@@ -98,7 +98,7 @@ class LocalVerificationAgent:
         self,
         threshold: float = 0.65,
         openrouter_api_key: str | None = None,
-        openrouter_model: str = "mistralai/mistral-nemo",
+        openrouter_model: str = "openrouter/free",
     ) -> None:
         self.threshold = threshold
         self.openrouter_api_key = openrouter_api_key
@@ -311,7 +311,7 @@ class VerificationClient:
         threshold: float = 0.65,
         timeout_seconds: float = 12.0,
         openrouter_api_key: str | None = None,
-        openrouter_model: str = "mistralai/mistral-nemo",
+        openrouter_model: str = "openrouter/free",
     ) -> None:
         self.agent_url = agent_url.strip() if agent_url else None
         self.threshold = threshold
