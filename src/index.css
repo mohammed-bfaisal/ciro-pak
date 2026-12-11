@@ -344,6 +344,13 @@ body::before {
   scrollbar-width: none;
 }
 
+/* Drag-to-dispatch: highlights a crisis marker while a dragged unit hovers over it as a valid drop target */
+.crisis-drop-target-active {
+  transform: scale(1.35) !important;
+  filter: drop-shadow(0 0 10px #f59e0b);
+  transition: transform 0.12s ease-out;
+}
+
 /* Vehicle marker animations */
 @keyframes vehicle-select-ring {
 

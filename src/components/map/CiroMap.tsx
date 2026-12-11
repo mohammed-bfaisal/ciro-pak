@@ -15,7 +15,7 @@ import { runWhenStyleReady } from './mapOverlayLifecycle';
 import { haversineDistance } from '../../utils/geo';
 import { fetchRoute } from '../../api/routing';
 import { getMapTilePreloader, scheduleMapTilePreload } from '../../utils/mapTilePreloader';
-import type { City } from '../../types';
+import type { City, Crisis } from '../../types';
 
 const SIGNAL_SOURCE_ID = 'signals-heat';
 const SIGNAL_LAYER_ID = 'signals-heatmap';
@@ -43,6 +43,33 @@ interface MarkerGlide {
   to: [number, number];
   startedAt: number;
   raf: number;
+}
+
+/**
+ * Sends one unit to one crisis — fetches a real road route (falling back to a
+ * haversine ETA if OSRM is unreachable) and commits the dispatch. Shared by the
+ * click-to-dispatch flow (manual mode, click unit then click crisis) and the
+ * drag-and-drop flow (drag a unit marker straight onto a crisis marker), so
+ * both gestures produce identical routes/ETAs.
+ */
+async function dispatchUnitToCrisis(unitId: string, crisis: Crisis): Promise<void> {
+  const store = useResourceStore.getState();
+  const unit = store.resources.find((r) => r.id === unitId);
+  if (!unit) return;
+  const fromLat = unit.currentPosition.lat;
+  const fromLng = unit.currentPosition.lng;
+
+  const routeResult = await fetchRoute(
+    fromLng,
+    fromLat,
+    crisis.location.lng,
+    crisis.location.lat,
+    getApiClientOptionsForSettings(),
+  );
+  const etaSeconds = routeResult?.etaSeconds
+    ?? Math.max(120, Math.round((haversineDistance(fromLat, fromLng, crisis.location.lat, crisis.location.lng) / 30) * 3600));
+
+  store.dispatchUnit(unitId, crisis.id, crisis.location, etaSeconds, routeResult?.coords, routeResult ?? undefined);
 }
 
 interface CiroMapProps {
@@ -380,25 +407,12 @@ export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
         <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:${isSelectTarget ? 18 : 14}px;height:${isSelectTarget ? 18 : 14}px;border-radius:50%;background:${color};box-shadow:0 0 12px ${color};animation:pulse-dot 2s ease-in-out infinite"></div>
       `;
 
+      el.dataset.crisisId = crisis.id;
+
       el.onclick = async () => {
         const store = useResourceStore.getState();
         if (store.dispatchMode === 'manual' && store.selectedUnitId) {
-          const unit = store.resources.find((r) => r.id === store.selectedUnitId);
-          const fromLat = unit?.currentPosition.lat ?? crisis.location.lat;
-          const fromLng = unit?.currentPosition.lng ?? crisis.location.lng;
-
-          // Fetch real road route; fall back to haversine ETA if OSRM unreachable
-          const routeResult = await fetchRoute(
-            fromLng,
-            fromLat,
-            crisis.location.lng,
-            crisis.location.lat,
-            getApiClientOptionsForSettings(),
-          );
-          const etaSeconds = routeResult?.etaSeconds
-            ?? Math.max(120, Math.round((haversineDistance(fromLat, fromLng, crisis.location.lat, crisis.location.lng) / 30) * 3600));
-
-          store.dispatchUnit(store.selectedUnitId, crisis.id, crisis.location, etaSeconds, routeResult?.coords, routeResult ?? undefined);
+          await dispatchUnitToCrisis(store.selectedUnitId, crisis);
         } else {
           onCrisisClick?.(crisis.id);
         }
@@ -438,12 +452,91 @@ export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
 
     resources.forEach((resource) => {
       const el = createVehicleMarkerEl(resource, resource.id === selectedUnitId);
+
+      // A drag that never moves past the threshold is treated as a plain click
+      // (select/deselect); the onclick handler below checks this flag and bails
+      // out if the pointer gesture that just ended was a real drag-to-dispatch.
+      let didDrag = false;
+
       el.onclick = () => {
+        if (didDrag) { didDrag = false; return; }
         const s = useResourceStore.getState();
         if (s.dispatchMode !== 'ai') {
           s.selectUnit(s.selectedUnitId === resource.id ? null : resource.id);
         }
       };
+
+      // Drag a unit marker straight onto a crisis marker to dispatch it there —
+      // the same tactile, no-mode-switch-needed gesture dispatch games use.
+      // Available-only: a busy unit still works as a plain click-to-select.
+      if (resource.status === 'available') {
+        el.style.cursor = 'grab';
+        el.onpointerdown = (downEvent: PointerEvent) => {
+          if (downEvent.button !== 0) return;
+          const startX = downEvent.clientX;
+          const startY = downEvent.clientY;
+          const DRAG_THRESHOLD_PX = 6;
+          let ghost: HTMLElement | null = null;
+          let lastDropTarget: HTMLElement | null = null;
+
+          const clearHighlight = () => {
+            lastDropTarget?.classList.remove('crisis-drop-target-active');
+            lastDropTarget = null;
+          };
+
+          const onMove = (moveEvent: PointerEvent) => {
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            if (!didDrag && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+
+            if (!didDrag) {
+              didDrag = true;
+              el.style.cursor = 'grabbing';
+              ghost = el.cloneNode(true) as HTMLElement;
+              ghost.style.position = 'fixed';
+              ghost.style.left = '0';
+              ghost.style.top = '0';
+              ghost.style.zIndex = '9999';
+              ghost.style.opacity = '0.85';
+              ghost.style.pointerEvents = 'none';
+              ghost.style.filter = 'drop-shadow(0 6px 10px rgba(0,0,0,0.5))';
+              document.body.appendChild(ghost);
+            }
+
+            if (ghost) {
+              ghost.style.transform = `translate(${moveEvent.clientX - 16}px, ${moveEvent.clientY - 16}px)`;
+            }
+
+            const under = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+            const dropTarget = under?.closest<HTMLElement>('[data-crisis-id]') ?? null;
+            if (dropTarget !== lastDropTarget) {
+              clearHighlight();
+              lastDropTarget = dropTarget;
+              dropTarget?.classList.add('crisis-drop-target-active');
+            }
+          };
+
+          const onUp = (upEvent: PointerEvent) => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            ghost?.remove();
+            clearHighlight();
+
+            if (didDrag) {
+              const under = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+              const crisisId = under?.closest<HTMLElement>('[data-crisis-id]')?.dataset.crisisId;
+              if (crisisId) {
+                const crisis = useCrisisStore.getState().crises.find((c) => c.id === crisisId);
+                if (crisis) void dispatchUnitToCrisis(resource.id, crisis);
+              }
+            }
+            el.style.cursor = 'grab';
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        };
+      }
 
       const key = `${resource.currentPosition.lng.toFixed(5)},${resource.currentPosition.lat.toFixed(5)}`;
       const group = locationGroups.get(key)!;
