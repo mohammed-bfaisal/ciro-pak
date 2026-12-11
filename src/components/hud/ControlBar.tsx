@@ -4,7 +4,7 @@ import { useResourceStore } from '../../store/resourceStore';
 import { useCityStore } from '../../store/cityStore';
 import { useSessionStore } from '../../store/sessionStore';
 import { useCrisisStore } from '../../store/crisisStore';
-import { runAIDispatch } from '../../agents/orchestrator';
+import { runAIDispatch } from '../../legacy/agents/orchestrator';
 import { colors } from '../../constants/colors';
 
 export function ControlBar() {

@@ -1,5 +1,5 @@
-import type { Crisis, Action, StakeholderMessage, City } from '../types';
-import { getMessages } from '../data/cityData';
+import type { Crisis, Action, StakeholderMessage, City } from '../../types';
+import { getMessages } from '../../data/cityData';
 
 export function stakeholderAgent(
   _crises: Crisis[],

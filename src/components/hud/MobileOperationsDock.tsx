@@ -12,9 +12,9 @@ import {
   Truck,
   User,
 } from 'lucide-react';
-import { runAIDispatch } from '../../agents/orchestrator';
-import { getIncidentComplexity } from '../../agents/resourceAllocator';
-import { getCrisisSeverityScore } from '../../agents/crisisDetector';
+import { runAIDispatch } from '../../legacy/agents/orchestrator';
+import { getIncidentComplexity } from '../../legacy/agents/resourceAllocator';
+import { getCrisisSeverityScore } from '../../legacy/agents/crisisDetector';
 import { colors, getSeverityColor, getStatusColor } from '../../constants/colors';
 import { formatRouteEta, getOccupancyPercent } from '../../utils/formatting';
 import { useCityStore } from '../../store/cityStore';

@@ -4,7 +4,7 @@ import { Badge } from '../ui/Badge';
 import { CredibilityBar } from '../ui/CredibilityBar';
 import { getCrisisColor } from '../../constants/colors';
 import { colors } from '../../constants/colors';
-import { getCrisisSeverityScore } from '../../agents/crisisDetector';
+import { getCrisisSeverityScore } from '../../legacy/agents/crisisDetector';
 import { formatTimestamp, formatNumber, capitalize } from '../../utils/formatting';
 import { MapPin, Users, Clock } from 'lucide-react';
 

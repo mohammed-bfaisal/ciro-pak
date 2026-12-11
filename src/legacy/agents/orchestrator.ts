@@ -1,33 +1,28 @@
-import { useTraceStore } from '../store/traceStore';
-import { useSignalStore } from '../store/signalStore';
-import { useCrisisStore } from '../store/crisisStore';
-import { useResourceStore } from '../store/resourceStore';
-import { useSessionStore } from '../store/sessionStore';
-import { getApiClientOptionsForSettings, useSettingsStore } from '../store/settingsStore';
+import { useTraceStore } from '../../store/traceStore';
+import { useSignalStore } from '../../store/signalStore';
+import { useCrisisStore } from '../../store/crisisStore';
+import { useResourceStore } from '../../store/resourceStore';
+import { useSessionStore } from '../../store/sessionStore';
+import { getApiClientOptionsForSettings, useSettingsStore } from '../../store/settingsStore';
 import { signalFusionAgent } from './signalFusion';
 import { crisisDetectionAgent } from './crisisDetector';
 import { resourceAllocationAgent } from './resourceAllocator';
 import { actionSimulatorAgent } from './actionSimulator';
 import { stakeholderAgent } from './stakeholderNotifier';
-import { chatWithOpenRouter } from '../api/openRouter';
-import { fetchWeather } from '../api/weather';
-import { haversineDistance } from '../utils/geo';
-import { fetchRoute } from '../api/routing';
-import type { AgentTraceEvent, City, Crisis, ImpactSnapshot, Resource, Signal } from '../types';
-import { getResources, getSignals } from '../data/cityData';
+import { chatWithOpenRouter } from '../../api/openRouter';
+import { fetchWeather } from '../../api/weather';
+import { haversineDistance } from '../../utils/geo';
+import { fetchRoute } from '../../api/routing';
+import type { AgentTraceEvent, City, Crisis, ImpactSnapshot, Resource, Signal } from '../../types';
+import { getResources, getSignals } from '../../data/cityData';
 
-const PHASE_DELAYS = {
-  ingestion:   800,
-  fusion:     1200,
-  detection:   900,
-  allocation:  600,
-  execution:  2000,
-  notify:      500,
-  correction:  400,
-};
-
-function delay(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
+// Phase durations are measured, never simulated (EC-04). lap() returns ms since the previous call.
+let lastLap = performance.now();
+function lap(): number {
+  const now = performance.now();
+  const ms = Math.round(now - lastLap);
+  lastLap = now;
+  return ms;
 }
 
 function loadSignals(city: City): Signal[] {
@@ -67,11 +62,10 @@ export async function runSimulation(city: City) {
   signals.setRaw(allSignals);
 
   for (const signal of allSignals) {
-    await delay(600);
     useSignalStore.getState().addSignal(signal);
     trace.log(`Ingested: ${signal.source} — "${signal.content.slice(0, 60)}..."`);
   }
-  trace.completePhase('Signal Ingestion', PHASE_DELAYS.ingestion);
+  trace.completePhase('Signal Ingestion', lap());
 
   // Phase 2 — Signal Fusion
   trace.startPhase('Signal Fusion', [
@@ -79,13 +73,12 @@ export async function runSimulation(city: City) {
     'Detecting conflicts...',
     'Applying corroboration bonuses...',
   ]);
-  await delay(PHASE_DELAYS.fusion);
   const fusedSignals = signalFusionAgent(allSignals, city);
   useSignalStore.getState().setFused(fusedSignals);
   fusedSignals.forEach((s) => {
     trace.log(`Scored ${s.id} (${s.source}): credibility ${s.credibilityScore.toFixed(2)}${s.isFlagged ? ' ⚠ FLAGGED' : ''}`);
   });
-  trace.completePhase('Signal Fusion', PHASE_DELAYS.fusion);
+  trace.completePhase('Signal Fusion', lap());
 
   // Phase 3 — Crisis Detection
   trace.startPhase('Crisis Detection', [
@@ -93,7 +86,6 @@ export async function runSimulation(city: City) {
     'Classifying crisis types...',
     'Estimating severity + confidence...',
   ]);
-  await delay(PHASE_DELAYS.detection);
   const crises = crisisDetectionAgent(fusedSignals, city);
   crises.forEach((c) => {
     useCrisisStore.getState().addCrisis(c);
@@ -101,7 +93,7 @@ export async function runSimulation(city: City) {
       `Crisis: ${c.type.toUpperCase()} — ${c.location.label} — ${Math.round(c.confidenceScore * 100)}% confidence — ${c.severity.toUpperCase()}`
     );
   });
-  trace.completePhase('Crisis Detection', PHASE_DELAYS.detection);
+  trace.completePhase('Crisis Detection', lap());
 
   // Load resources so they appear on map at home locations (not dispatched)
   const resources = loadResources(city);
@@ -139,7 +131,6 @@ export async function runAIDispatch(city: City) {
     'Computing travel times...',
     'Solving allocation constraints...',
   ]);
-  await delay(PHASE_DELAYS.allocation);
 
   const allocations = resourceAllocationAgent(crises, resources);
   const allocationTraceEvents: AgentTraceEvent[] = allocations.map((allocation) => {
@@ -186,7 +177,7 @@ export async function runAIDispatch(city: City) {
     useCrisisStore.getState().updateCrisis(r.a.crisisId, { status: 'responding' });
     trace.log(`Dispatched ${r.a.resourceId} → ${r.a.crisisId}: ${r.a.reasoning}`);
   });
-  trace.completePhase('Resource Allocation', PHASE_DELAYS.allocation);
+  trace.completePhase('Resource Allocation', lap());
 
   // Phase 5 — Action Execution
   trace.startPhase('Action Execution', [
@@ -215,24 +206,22 @@ export async function runAIDispatch(city: City) {
   );
   useSessionStore.getState().addImpactSnapshots(snapshots);
   useSessionStore.getState().addTraceEvents(actionTraceEvents);
-  trace.completePhase('Action Execution', PHASE_DELAYS.execution);
+  trace.completePhase('Action Execution', lap());
 
   // Phase 6 — Stakeholder Notifications
   trace.startPhase('Stakeholder Notifications', [
     'Drafting targeted messages...',
     'Simulating delivery...',
   ]);
-  await delay(PHASE_DELAYS.notify);
   const messages = stakeholderAgent(crises, actions, city);
   messages.forEach((m) => trace.log(`${m.audience}: ${m.subject} → ${m.status}`));
-  trace.completePhase('Stakeholder Notifications', PHASE_DELAYS.notify);
+  trace.completePhase('Stakeholder Notifications', lap());
 
   // Phase 7 — False Alarm Correction
   trace.startPhase('False Alarm Correction', [
     'Reviewing classification accuracy...',
     'Issuing retraction if needed...',
   ]);
-  await delay(PHASE_DELAYS.correction);
   if (city === 'karachi') {
     trace.log('khi-c1 initial alert scope overstated (city-wide flood)');
     trace.log('Field report khi-f1 (0.94): breach limited to Chakiwara only');
@@ -243,7 +232,7 @@ export async function runAIDispatch(city: City) {
     trace.log('Field report isb-f1 (0.93): sinkhole caused by burst water main');
     trace.log('Correction issued: "road collapse" → "sinkhole/water main failure"');
   }
-  trace.completePhase('False Alarm Correction', PHASE_DELAYS.correction);
+  trace.completePhase('False Alarm Correction', lap());
 
   crises.forEach((c) => {
     useCrisisStore.getState().updateCrisis(c.id, {

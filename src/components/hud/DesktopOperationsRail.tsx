@@ -11,9 +11,9 @@ import {
   Truck,
   User,
 } from 'lucide-react';
-import { runAIDispatch } from '../../agents/orchestrator';
-import { getIncidentComplexity, CRISIS_RESOURCE_NEEDS } from '../../agents/resourceAllocator';
-import { getCrisisSeverityScore } from '../../agents/crisisDetector';
+import { runAIDispatch } from '../../legacy/agents/orchestrator';
+import { getIncidentComplexity, CRISIS_RESOURCE_NEEDS } from '../../legacy/agents/resourceAllocator';
+import { getCrisisSeverityScore } from '../../legacy/agents/crisisDetector';
 import { colors, getSeverityColor, getStatusColor } from '../../constants/colors';
 import { useCityStore } from '../../store/cityStore';
 import { useCrisisStore } from '../../store/crisisStore';

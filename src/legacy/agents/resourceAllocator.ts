@@ -1,5 +1,5 @@
-import type { Crisis, Resource, ResourceAllocation } from '../types';
-import { haversineDistance } from '../utils/geo';
+import type { Crisis, Resource, ResourceAllocation } from '../../types';
+import { haversineDistance } from '../../utils/geo';
 
 const SEVERITY_ORDER: Record<Crisis['severity'], number> = {
   critical: 4,

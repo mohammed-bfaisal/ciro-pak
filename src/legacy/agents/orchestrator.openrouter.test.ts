@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getCityData } from '../data/cityData';
-import { useCrisisStore } from '../store/crisisStore';
-import { useResourceStore } from '../store/resourceStore';
-import { useSessionStore } from '../store/sessionStore';
-import { useSignalStore } from '../store/signalStore';
-import { useTraceStore } from '../store/traceStore';
-import { chatWithOpenRouter } from '../api/openRouter';
-import { fetchRoute } from '../api/routing';
+import { getCityData } from '../../data/cityData';
+import { useCrisisStore } from '../../store/crisisStore';
+import { useResourceStore } from '../../store/resourceStore';
+import { useSessionStore } from '../../store/sessionStore';
+import { useSignalStore } from '../../store/signalStore';
+import { useTraceStore } from '../../store/traceStore';
+import { chatWithOpenRouter } from '../../api/openRouter';
+import { fetchRoute } from '../../api/routing';
 import { runAIDispatch } from './orchestrator';
 
-vi.mock('../api/openRouter', () => ({
+vi.mock('../../api/openRouter', () => ({
   chatWithOpenRouter: vi.fn(),
 }));
 
-vi.mock('../api/routing', () => ({
+vi.mock('../../api/routing', () => ({
   fetchRoute: vi.fn(),
 }));
 

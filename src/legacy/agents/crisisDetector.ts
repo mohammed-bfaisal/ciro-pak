@@ -1,5 +1,5 @@
-import type { Signal, Crisis, City } from '../types';
-import { getCrises } from '../data/cityData';
+import type { Signal, Crisis, City } from '../../types';
+import { getCrises } from '../../data/cityData';
 
 const SEVERITY_BASE: Record<Crisis['severity'], number> = {
   low: 28,

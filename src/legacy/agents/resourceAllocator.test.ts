@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCityData } from '../data/cityData';
+import { getCityData } from '../../data/cityData';
 import { resourceAllocationAgent } from './resourceAllocator';
 
 describe('resource allocation agent', () => {

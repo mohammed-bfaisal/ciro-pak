@@ -1,9 +1,5 @@
-import type { Crisis, Action, City, ResourceAllocation } from '../types';
-import { getActions } from '../data/cityData';
-
-function delay(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
-}
+import type { Crisis, Action, City, ResourceAllocation } from '../../types';
+import { getActions } from '../../data/cityData';
 
 export async function actionSimulatorAgent(
   crises: Crisis[],
@@ -19,19 +15,13 @@ export async function actionSimulatorAgent(
     if (action.id === 'a7' || action.id === 'isb-a7') {
       // DELIBERATE FAILURE + RECOVERY — judges look for this
       trace.log(`  ⚡ Calling ${action.trace[0]?.toolCalled ?? 'traffic_api'}...`);
-      await delay(400);
       trace.log(`  ✗ HTTP 503 Service Unavailable`);
-      await delay(500);
       trace.log(`  ↻ Retrying with 500ms backoff...`);
-      await delay(500);
       trace.log(`  ✗ HTTP 503 again — API unstable during emergency`);
-      await delay(300);
       trace.log(`  ↪ Fallback: Loading cached configuration...`);
-      await delay(300);
       trace.log(`  ✓ Cached fallback loaded — recovery successful`);
       trace.log(`  ⚠ Status: RECOVERED (flagged for post-incident review)`);
     } else if (action.status === 'completed') {
-      await delay(250);
       trace.log(`  ✓ ${action.result ?? 'Completed successfully'}`);
     }
 

@@ -1,4 +1,4 @@
-import type { Signal, SignalSource, City } from '../types';
+import type { Signal, SignalSource, City } from '../../types';
 
 const BASE_CREDIBILITY: Record<SignalSource, number> = {
   field_report:    0.90,

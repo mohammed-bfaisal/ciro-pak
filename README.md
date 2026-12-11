@@ -53,11 +53,11 @@ flowchart LR
   - `src/store/settingsStore.ts`
   - `src/store/liveDataStore.ts`
 - Agent and simulation logic:
-  - `src/agents/orchestrator.ts`
-  - `src/agents/signalFusion.ts`
-  - `src/agents/crisisDetector.ts`
-  - `src/agents/resourceAllocator.ts`
-  - `src/agents/actionSimulator.ts`
+  - `src/legacy/agents/orchestrator.ts`
+  - `src/legacy/agents/signalFusion.ts`
+  - `src/legacy/agents/crisisDetector.ts`
+  - `src/legacy/agents/resourceAllocator.ts`
+  - `src/legacy/agents/actionSimulator.ts`
   - `src/simulation/sessionEngine.ts`
   - `src/simulation/movementEngine.ts`
 - Backend provider custody:

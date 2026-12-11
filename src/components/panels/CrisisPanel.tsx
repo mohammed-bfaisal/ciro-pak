@@ -12,8 +12,8 @@ import { ResourceBarChart } from '../charts/ResourceBar';
 import { SignalCard } from '../cards/SignalCard';
 import { colors, getCrisisColor } from '../../constants/colors';
 import { capitalize, formatCurrency } from '../../utils/formatting';
-import { getCrisisSeverityScore } from '../../agents/crisisDetector';
-import { getIncidentComplexity, CRISIS_RESOURCE_NEEDS } from '../../agents/resourceAllocator';
+import { getCrisisSeverityScore } from '../../legacy/agents/crisisDetector';
+import { getIncidentComplexity, CRISIS_RESOURCE_NEEDS } from '../../legacy/agents/resourceAllocator';
 import { useSessionStore } from '../../store/sessionStore';
 
 interface CrisisPanelProps {
