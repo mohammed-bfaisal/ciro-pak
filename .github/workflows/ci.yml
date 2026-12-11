@@ -33,6 +33,8 @@ jobs:
       # Heavy ML packages (torch, transformers) are not installed in CI. Tests that need them
       # must skip themselves when the import is missing.
       - run: pip install pytest jsonschema fastapi httpx pydantic python-dotenv websockets python-multipart
+      - name: Offline demo shift is up to date and valid
+        run: python scripts/gen_offline_shift.py --check
       - run: python -m pytest backend/orchestrator/tests -q -p no:cacheprovider
         env:
           PYTHONPATH: backend
