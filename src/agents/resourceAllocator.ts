@@ -8,7 +8,7 @@ const SEVERITY_ORDER: Record<Crisis['severity'], number> = {
   low: 1,
 };
 
-const CRISIS_RESOURCE_NEEDS: Record<Crisis['type'], Resource['type'][]> = {
+export const CRISIS_RESOURCE_NEEDS: Record<Crisis['type'], Resource['type'][]> = {
   flood: ['rescue_team', 'water_tanker', 'police_unit'],
   heatwave: ['ambulance', 'medical_outreach', 'water_tanker'],
   accident: ['ambulance', 'police_unit', 'rescue_team'],
@@ -18,6 +18,19 @@ const CRISIS_RESOURCE_NEEDS: Record<Crisis['type'], Resource['type'][]> = {
   disease_cluster: ['medical_outreach', 'ambulance', 'drone'],
   unknown: ['rescue_team', 'police_unit'],
 };
+
+export type IncidentComplexity = 'simple' | 'moderate' | 'complex';
+
+/**
+ * Complexity reflects how many different agencies/resource types a crisis needs —
+ * distinct from severity (how bad it is) and confidence/Trust (how sure we are it's real).
+ */
+export function getIncidentComplexity(crisisType: Crisis['type']): IncidentComplexity {
+  const agencyCount = (CRISIS_RESOURCE_NEEDS[crisisType] ?? CRISIS_RESOURCE_NEEDS.unknown).length;
+  if (agencyCount >= 3) return 'complex';
+  if (agencyCount === 2) return 'moderate';
+  return 'simple';
+}
 
 export function resourceAllocationAgent(
   crises: Crisis[],

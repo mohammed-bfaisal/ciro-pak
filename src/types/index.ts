@@ -50,6 +50,8 @@ export interface Crisis {
   title: string;
   location: GeoPoint & { affectedRadiusKm: number };
   severity: Severity;
+  /** 0-100 estimated severity percentage, independent of the signal confidence ("Trust") score. Optional — derive with getCrisisSeverityScore() if absent. */
+  severityScore?: number;
   confidenceScore: number;
   confidenceHistory: { t: string; v: number }[];
   status: CrisisStatus;
@@ -185,6 +187,10 @@ export interface IncidentRuntime {
   deadlineMinute: number;
   requiredResourceTypes: Resource['type'][];
   status: 'queued' | 'active' | 'responding' | 'resolved' | 'missed' | 'false_alarm';
+  /** Simulated minute the incident was handled (resolved) or declared missed, if it has concluded. */
+  concludedAtMinute?: number;
+  /** Real response time in simulated minutes, set once an incident is resolved. */
+  responseMinutes?: number;
 }
 
 export interface DispatchSession {
