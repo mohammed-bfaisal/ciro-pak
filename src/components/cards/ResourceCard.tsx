@@ -1,7 +1,7 @@
 import type { Resource } from '../../types';
 import { Badge } from '../ui/Badge';
 import { colors, getStatusColor } from '../../constants/colors';
-import { capitalize, formatRouteEta } from '../../utils/formatting';
+import { capitalize, formatRouteEta, getOccupancyPercent } from '../../utils/formatting';
 import { Truck, Shield, Heart, Flame, Droplets, Radio, Navigation } from 'lucide-react';
 
 const typeIcons: Record<string, typeof Truck> = {
@@ -21,6 +21,7 @@ interface ResourceCardProps {
 export function ResourceCard({ resource }: ResourceCardProps) {
   const Icon = typeIcons[resource.type] || Truck;
   const statusColor = getStatusColor(resource.status);
+  const occupancy = getOccupancyPercent(resource);
   const remainingEtaSeconds = (resource.etaSeconds ?? ((resource.etaMinutes ?? 0) * 60)) * (1 - resource.movementProgress);
   const routeBadge = resource.routeProvider === 'google'
     ? `Google traffic${resource.trafficDelaySeconds ? ` +${Math.ceil(resource.trafficDelaySeconds / 60)}m` : ''}`
@@ -56,6 +57,12 @@ export function ResourceCard({ resource }: ResourceCardProps) {
           {(resource.etaSeconds || resource.etaMinutes) && <span>ETA: {formatRouteEta(remainingEtaSeconds)}</span>}
           {routeBadge && <span style={{ color: resource.routeProvider === 'google' ? colors.success : colors.textDim }}>{routeBadge}</span>}
           <span>📍 {resource.location.label}</span>
+        </div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <div className="h-1.5 flex-1 rounded-full overflow-hidden" style={{ background: colors.overlay }}>
+            <div className="h-full rounded-full" style={{ width: `${occupancy}%`, background: statusColor }} />
+          </div>
+          <span className="text-[10px] flex-shrink-0" style={{ color: colors.textDim }}>{occupancy}% busy</span>
         </div>
       </div>
     </div>

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { runAIDispatch } from '../../agents/orchestrator';
 import { colors, getSeverityColor, getStatusColor } from '../../constants/colors';
-import { formatRouteEta } from '../../utils/formatting';
+import { formatRouteEta, getOccupancyPercent } from '../../utils/formatting';
 import { useCityStore } from '../../store/cityStore';
 import { useCrisisStore } from '../../store/crisisStore';
 import { useResourceStore } from '../../store/resourceStore';
@@ -183,8 +183,16 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
           <div className="mobile-dock-panel px-2 py-2 overflow-y-auto hide-scrollbar">
             {activeTab === 'units' && (
               <div className="space-y-1.5">
+                {dispatchMode === 'manual' && (
+                  <div className="rounded-lg px-2 py-1.5 text-[10px]" style={{ background: colors.raised, color: colors.textDim }}>
+                    Manual: pick an <span style={{ color: colors.success }}>available</span> unit, then tap an incident.
+                  </div>
+                )}
                 {resources.slice(0, 5).map((resource) => {
                   const selected = resource.id === selectedUnitId;
+                  const isAvailable = resource.status === 'available';
+                  const selectable = dispatchMode !== 'manual' || isAvailable;
+                  const occupancy = getOccupancyPercent(resource);
                   const remainingEta = (resource.etaSeconds ?? ((resource.etaMinutes ?? 0) * 60)) * (1 - resource.movementProgress);
                   const routeLabel = resource.routeProvider === 'google'
                     ? 'Google'
@@ -194,19 +202,28 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
                   return (
                     <button
                       key={resource.id}
-                      onClick={() => useResourceStore.getState().selectUnit(selected ? null : resource.id)}
-                      className="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-2 text-left"
-                      style={{ background: selected ? colors.amberMuted : colors.raised }}
+                      disabled={!selectable}
+                      onClick={() => selectable && useResourceStore.getState().selectUnit(selected ? null : resource.id)}
+                      className="w-full flex flex-col gap-1.5 rounded-lg px-2 py-2 text-left"
+                      style={{ background: selected ? colors.amberMuted : colors.raised, opacity: selectable ? 1 : 0.5 }}
                     >
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold" style={{ color: colors.textPrimary }}>{resource.label}</span>
-                        <span className="block text-[10px]" style={{ color: getStatusColor(resource.status) }}>
-                          {resource.status}
-                          {resource.status === 'en_route' && ` · ${formatRouteEta(remainingEta)}`}
-                          {routeLabel && ` · ${routeLabel}`}
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-semibold" style={{ color: colors.textPrimary }}>{resource.label}</span>
+                          <span className="block text-[10px]" style={{ color: getStatusColor(resource.status) }}>
+                            {resource.status}
+                            {resource.status === 'en_route' && ` · ${formatRouteEta(remainingEta)}`}
+                            {routeLabel && ` · ${routeLabel}`}
+                          </span>
                         </span>
+                        <span className="text-[10px] flex-shrink-0" style={{ color: colors.textDim }}>{resource.type.replace('_', ' ')}</span>
                       </span>
-                      <span className="text-[10px]" style={{ color: colors.textDim }}>{resource.type.replace('_', ' ')}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-1 flex-1 rounded-full overflow-hidden" style={{ background: colors.overlay }}>
+                          <span className="block h-full rounded-full" style={{ width: `${occupancy}%`, background: isAvailable ? colors.success : colors.amber }} />
+                        </span>
+                        <span className="text-[9px] flex-shrink-0" style={{ color: colors.textDim }}>{occupancy}% busy</span>
+                      </span>
                     </button>
                   );
                 })}
