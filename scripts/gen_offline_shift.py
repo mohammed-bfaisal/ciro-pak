@@ -33,8 +33,18 @@ def inc(i, typ, status, lat, lon, addr, sev, cred, t, sigs, asg=(), ver=()):
             "assignment_ids": list(asg), "verdict_ids": list(ver), "created_at": iso(t)}
 
 
+ROUTES = {
+    # [lon, lat] polylines. The unit positions in the shift lie on these lines.
+    "a1": [[67.0400, 24.8560], [67.0480, 24.8600], [67.0560, 24.8660], [67.0585, 24.8695], [67.0605, 24.8720], [67.0612, 24.8731]],
+    "a2": [[67.0150, 24.8520], [67.0180, 24.8570], [67.0192, 24.8592], [67.0198, 24.8603], [67.0200, 24.8607]],
+}
+
+
 def asg(i, unit, incident, eta, t):
-    return {"id": i, "unit_id": unit, "incident_id": incident, "eta_s": eta, "created_by": "operator", "confirmed_at": iso(t)}
+    a = {"id": i, "unit_id": unit, "incident_id": incident, "eta_s": eta, "created_by": "operator", "confirmed_at": iso(t)}
+    if i in ROUTES:
+        a["route_geojson"] = {"type": "LineString", "coordinates": ROUTES[i]}
+    return a
 
 
 E = []  # (t_seconds, type, fields)
@@ -44,6 +54,14 @@ def ev(t, type_, **f):
 ev(0, "shift.started", shift={"id": "offline-demo", "mode": "training", "city": "karachi", "started_at": iso(0), "speed": 1})
 ev(1, "source.health", source="osrm", status="ok")
 ev(1, "source.health", source="whisper", status="ok")
+FLEET = [
+    ("amb-3", "ambulance", "Ambulance 3", 24.8560, 67.0400), ("amb-1", "ambulance", "Ambulance 1", 24.8880, 67.0720),
+    ("fire-1", "fire_truck", "Fire truck 1", 24.8520, 67.0150), ("fire-2", "fire_truck", "Fire truck 2", 24.9000, 67.0300),
+    ("pol-2", "police_unit", "Police 2", 24.8650, 67.0450), ("pol-4", "police_unit", "Police 4", 24.8400, 67.0050),
+    ("res-1", "rescue_team", "Rescue 1", 24.8700, 67.0100), ("med-1", "medical_outreach", "Outreach 1", 24.8300, 67.0500),
+]
+for uid, typ, name, la, lo in FLEET:
+    ev(3, "unit.updated", unit={"id": uid, "type": typ, "callsign": name, "status": "available", "position": pt(la, lo), "heading": 0.0})
 ev(2, "pressure.updated", value=12.0, trend=0)
 ev(2, "brief.updated", brief={"sentences": ["The shift has just started and the city is quiet.", "All 8 demo units are available.", "No active incidents."], "generated_by": "scripted demo"})
 

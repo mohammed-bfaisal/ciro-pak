@@ -73,6 +73,8 @@ export interface Assignment {
 
 export interface UnitDelta {
   id: string;
+  type?: UnitType;
+  callsign?: string;
   status?: 'available' | 'en_route' | 'on_scene' | 'returning' | 'out_of_service';
   position?: Point;
   heading?: number;

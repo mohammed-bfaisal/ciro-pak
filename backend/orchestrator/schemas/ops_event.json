@@ -114,6 +114,8 @@
       "type": "object",
       "properties": {
         "id": {"type": "string"},
+        "type": {"$ref": "#/definitions/UnitType"},
+        "callsign": {"type": "string"},
         "status": {"enum": ["available", "en_route", "on_scene", "returning", "out_of_service"]},
         "position": {"$ref": "#/definitions/Point"},
         "heading": {"type": "number"},
