@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { hasSoundPref, loadSoundPref, saveSoundPref } from '../sound/bank';
 
 export type PanelTab = 'overview' | 'camera' | 'units' | 'log';
 
@@ -19,14 +20,14 @@ interface ConsoleState {
 }
 
 export const useConsoleStore = create<ConsoleState>((set) => ({
-  soundOn: true,
+  soundOn: hasSoundPref() ? loadSoundPref(undefined) : true,
   selectedIncidentId: null,
   selectedUnitId: null,
   panelTab: 'overview',
   briefOpen: true,
   notice: null,
   setNotice: (notice) => set({ notice }),
-  toggleSound: () => set((s) => ({ soundOn: !s.soundOn })),
+  toggleSound: () => set((s) => { saveSoundPref(!s.soundOn); return { soundOn: !s.soundOn }; }),
   // A unit pick and an incident pick can coexist. Click a unit, then an incident, assigns it.
   selectIncident: (id) => set({ selectedIncidentId: id, panelTab: 'overview' }),
   selectUnit: (id) => set({ selectedUnitId: id }),

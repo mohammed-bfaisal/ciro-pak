@@ -11,6 +11,7 @@ import { IncidentQueue } from '../console/IncidentQueue';
 import { ContextPanel } from '../console/ContextPanel';
 import { UnitTray } from '../console/UnitTray';
 import { useConsoleKeys } from '../console/useConsoleKeys';
+import { useConsoleSounds } from '../console/useConsoleSounds';
 
 function Layers() {
   const map = useMap();
@@ -28,6 +29,7 @@ export function ConsolePage() {
   const city = useCityStore((s) => s.city);
   const { mode } = useOpsFeed('live');
   useConsoleKeys();
+  useConsoleSounds();
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#080808]">
       <MapCanvas city={city}>
