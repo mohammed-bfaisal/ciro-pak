@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Clock,
   FileAudio,
@@ -33,6 +34,7 @@ const STAGE_STEPS = [
   { key: 'record', label: 'Record', matches: ['recording_started', 'recording_saved'] },
   { key: 'whisper', label: 'Whisper', matches: ['transcription_started', 'transcription_completed'] },
   { key: 'verify', label: 'Verify', matches: ['verification_started', 'verification_completed'] },
+  { key: 'camera', label: 'Camera', matches: ['camera_verification_started', 'camera_verification_completed'] },
   { key: 'dispatch', label: 'Dispatch', matches: ['resource_selected', 'dispatch_completed'] },
 ] as const;
 
@@ -333,7 +335,7 @@ export function LivePipelinePanelView({
       </header>
 
       {/* 5-Stage Live Stepper */}
-      <section className="grid grid-cols-5 gap-1 border-b px-3 py-2" style={{ borderColor: colors.borderSubtle }}>
+      <section className="grid grid-cols-6 gap-1 border-b px-3 py-2" style={{ borderColor: colors.borderSubtle }}>
         {STAGE_STEPS.map((step) => {
           const st = resolveStepStatus(activeIncident, step.matches);
           const color = stageTone(st);
@@ -507,6 +509,58 @@ export function LivePipelinePanelView({
                 </div>
               )}
             </div>
+
+            {/* Camera Verification Card (Zaryab's proposal 3.6) */}
+            {activeIncident.camera_checked && (
+              <div className="rounded-lg border p-2.5 space-y-1.5" style={{ background: colors.raised, borderColor: colors.borderSubtle }}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: colors.textPrimary }}>
+                    <Camera size={13} style={{ color: colors.amber }} />
+                    {activeIncident.camera_label ?? 'Nearest CCTV Camera'}
+                    {activeIncident.camera_distance_km !== null && activeIncident.camera_distance_km !== undefined && (
+                      <span style={{ color: colors.textDim }}>· {activeIncident.camera_distance_km.toFixed(2)} km</span>
+                    )}
+                  </span>
+                  <span
+                    className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                    style={{
+                      background: activeIncident.camera_flagged_type && activeIncident.camera_flagged_type !== 'none' ? 'rgba(248,113,113,0.16)' : colors.overlay,
+                      color: activeIncident.camera_flagged_type && activeIncident.camera_flagged_type !== 'none' ? colors.danger : colors.textDim,
+                    }}
+                  >
+                    {(activeIncident.camera_flagged_type ?? 'none').replace('_', ' ')}
+                    {activeIncident.camera_confidence !== null && activeIncident.camera_confidence !== undefined
+                      ? ` · ${Math.round(activeIncident.camera_confidence * 100)}%`
+                      : ''}
+                  </span>
+                </div>
+
+                {activeIncident.camera_annotated_image_b64 && (
+                  <img
+                    src={`data:image/png;base64,${activeIncident.camera_annotated_image_b64}`}
+                    alt="Annotated camera frame with computer-vision bounding boxes"
+                    className="w-full rounded-md border"
+                    style={{ borderColor: colors.borderSubtle }}
+                  />
+                )}
+
+                <p className="text-[11px] leading-snug" style={{ color: colors.textSecondary }}>
+                  {activeIncident.camera_notes ?? 'No notes.'}
+                </p>
+
+                {activeIncident.camera_people_count !== null && activeIncident.camera_people_count !== undefined && activeIncident.camera_people_count > 0 && (
+                  <div className="text-[10px]" style={{ color: colors.textDim }}>
+                    {activeIncident.camera_people_count} person-shaped figure(s) detected
+                  </div>
+                )}
+
+                <p className="text-[9px] leading-snug" style={{ color: colors.textDim }}>
+                  Detections are classical computer-vision heuristics plus a pretrained person
+                  detector, not a trained deep-learning model, and always require human review
+                  before acting. See camera-verification/README.md.
+                </p>
+              </div>
+            )}
 
             {/* Nearest Resource & Route Dispatch Card */}
             <div className="rounded-lg border p-2.5 space-y-1.5" style={{ background: colors.raised, borderColor: colors.borderSubtle }}>

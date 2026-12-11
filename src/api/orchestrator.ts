@@ -51,6 +51,15 @@ export interface LiveIncident {
   verification_reasoning?: string | null;
   verification_flags: string[];
   verification_factors: Record<string, number>;
+  camera_checked: boolean;
+  camera_id?: string | null;
+  camera_label?: string | null;
+  camera_distance_km?: number | null;
+  camera_flagged_type?: string | null;
+  camera_confidence?: number | null;
+  camera_people_count?: number | null;
+  camera_notes?: string | null;
+  camera_annotated_image_b64?: string | null;
   selected_resource_id?: string | null;
   selected_resource_label?: string | null;
   selected_resource_type?: string | null;

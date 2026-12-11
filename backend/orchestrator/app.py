@@ -30,6 +30,7 @@ from .models import (
     VerificationRequest,
     utc_now_iso,
 )
+from .services.camera_verification_client import CameraVerificationClient
 from .services.pipeline import PipelineOrchestrator
 from .services.resource_dispatcher import ResourceDispatcher
 from .services.storage import CONTENT_TYPE_TO_EXT, RecordingStorage
@@ -47,6 +48,7 @@ def create_app(
     settings: OrchestratorSettings | None = None,
     whisper_worker: WhisperWorker | None = None,
     verification_client: VerificationClient | None = None,
+    camera_verification_client: CameraVerificationClient | None = None,
 ) -> FastAPI:
     cfg = settings or get_settings()
     cfg.ensure_dirs()
@@ -69,6 +71,10 @@ def create_app(
         openrouter_model=cfg.openrouter_model,
     )
     dispatcher = ResourceDispatcher(db=db, route_backend_url=cfg.route_backend_url)
+    camera_verifier = camera_verification_client or CameraVerificationClient(
+        agent_url=cfg.camera_verification_agent_url,
+        timeout_seconds=cfg.camera_verification_timeout_seconds,
+    )
     orchestrator = PipelineOrchestrator(
         db=db,
         ws_manager=ws_manager,
@@ -80,6 +86,7 @@ def create_app(
         twilio_account_sid=cfg.twilio_account_sid,
         twilio_auth_token=cfg.twilio_auth_token,
         require_human_approval=cfg.require_human_approval,
+        camera_verifier=camera_verifier,
     )
 
     @asynccontextmanager

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import http.server
 import io
+import json
 import math
 import shutil
 import socketserver
@@ -22,6 +23,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from orchestrator.app import create_app
 from orchestrator.config import OrchestratorSettings
+from orchestrator.services.camera_verification_client import CameraVerificationClient
 from orchestrator.services.resource_dispatcher import haversine_km
 from orchestrator.services.verification_agent import VerificationClient
 from orchestrator.services.whisper_worker import (
@@ -70,6 +72,27 @@ class ScriptedTestWhisperWorker(WhisperWorker):
             provider="test-whisper-urdu-en",
             segments=[{"start": 0.0, "end": 1.2, "text": text}],
         )
+
+
+class _FakeCameraVerificationHandler(http.server.BaseHTTPRequestHandler):
+    """Stands in for the standalone camera-verification/ service in tests,
+    so the pipeline's new camera_verification stage can be exercised without
+    actually running that FastAPI app."""
+
+    response_payload: dict = {}
+
+    def do_POST(self) -> None:  # noqa: N802
+        length = int(self.headers.get("Content-Length", 0))
+        self.rfile.read(length)  # drain the request body, content not needed by the fake
+        body = json.dumps(self.response_payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        return
 
 
 class _WavHandler(http.server.BaseHTTPRequestHandler):
@@ -191,6 +214,9 @@ class OrchestratorPipelineTests(unittest.TestCase):
                             ("transcription_completed", "completed"),
                             ("verification_started", "started"),
                             ("verification_completed", "completed"),
+                            # New camera-verification stage (Zaryab's proposal 3.6): skipped here
+                            # because no CAMERA_VERIFICATION_AGENT_URL is configured in this test.
+                            ("camera_verification_completed", "skipped"),
                             ("resource_selected", "completed"),
                             ("dispatch_completed", "completed"),
                         ]
@@ -277,6 +303,90 @@ class OrchestratorPipelineTests(unittest.TestCase):
             self.assertEqual(incident["verification_status"], "error")
             self.assertEqual(incident["stage_statuses"]["verification_completed"], "failed")
             self.assertIsNone(incident["selected_resource_id"])
+
+    def test_camera_verification_stage_runs_when_configured(self) -> None:
+        wav_bytes = make_test_wav_bytes()
+        whisper = ScriptedTestWhisperWorker(
+            transcript_map={},
+            default_transcript="Fire at Empress Market Saddar Karachi, thick smoke, send fire truck",
+        )
+        fake_camera_response = {
+            "incident_id": "unused-by-fake",
+            "camera": {"camera_id": "khi-cam-saddar", "label": "Saddar Market CCTV", "city": "karachi", "lat": 24.86, "lng": 67.03, "distance_km": 0.4},
+            "analysis": {
+                "flagged_type": "fire",
+                "confidence": 0.82,
+                "requires_human_review": True,
+                "people_count": 0,
+                "notes": "Fire-colored region covers a significant portion of frame (score 0.82).",
+                "annotated_image_b64": "",
+                "method_summary": "hsv_color_heuristics",
+            },
+        }
+        _FakeCameraVerificationHandler.response_payload = fake_camera_response
+
+        with socketserver.TCPServer(("127.0.0.1", 0), _FakeCameraVerificationHandler) as httpd:
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                camera_client = CameraVerificationClient(agent_url=f"http://127.0.0.1:{port}/analyze")
+                app = create_app(settings=self.settings, whisper_worker=whisper, camera_verification_client=camera_client)
+
+                with TestClient(app) as client:
+                    resp = client.post(
+                        "/api/calls/ingest-audio?sync=true",
+                        files={"file": ("call.wav", wav_bytes, "audio/wav")},
+                        data={"caller_number": "+923001119999", "city": "karachi"},
+                    )
+                    self.assertEqual(resp.status_code, 200)
+                    incident = resp.json()
+                    self.assertTrue(incident["camera_checked"])
+                    self.assertEqual(incident["camera_flagged_type"], "fire")
+                    self.assertEqual(incident["camera_label"], "Saddar Market CCTV")
+                    self.assertEqual(incident["stage_statuses"]["camera_verification_completed"], "completed")
+                    # Corroborating camera result should not force an otherwise-clean pass into approval.
+                    self.assertEqual(incident["status"], "responding")
+            finally:
+                httpd.shutdown()
+                thread.join(timeout=2)
+
+    def test_camera_verification_disagreement_requires_approval(self) -> None:
+        wav_bytes = make_test_wav_bytes()
+        whisper = ScriptedTestWhisperWorker(
+            transcript_map={},
+            default_transcript="Fire at Empress Market Saddar Karachi, thick smoke, send fire truck",
+        )
+        # Camera sees nothing resembling the reported fire.
+        _FakeCameraVerificationHandler.response_payload = {
+            "incident_id": "unused-by-fake",
+            "camera": {"camera_id": "khi-cam-saddar", "label": "Saddar Market CCTV", "city": "karachi", "lat": 24.86, "lng": 67.03, "distance_km": 0.4},
+            "analysis": {"flagged_type": "none", "confidence": 0.0, "requires_human_review": True, "people_count": 0, "notes": "No hazard pattern matched.", "annotated_image_b64": "", "method_summary": "hsv_color_heuristics"},
+        }
+
+        with socketserver.TCPServer(("127.0.0.1", 0), _FakeCameraVerificationHandler) as httpd:
+            port = httpd.server_address[1]
+            thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                camera_client = CameraVerificationClient(agent_url=f"http://127.0.0.1:{port}/analyze")
+                app = create_app(settings=self.settings, whisper_worker=whisper, camera_verification_client=camera_client)
+
+                with TestClient(app) as client:
+                    resp = client.post(
+                        "/api/calls/ingest-audio?sync=true",
+                        files={"file": ("call.wav", wav_bytes, "audio/wav")},
+                        data={"caller_number": "+923001118888", "city": "karachi"},
+                    )
+                    incident = resp.json()
+                    self.assertTrue(incident["camera_checked"])
+                    self.assertEqual(incident["camera_flagged_type"], "none")
+                    # Disagreement routes to a human, it never silently blocks or auto-rejects.
+                    self.assertEqual(incident["status"], "awaiting_approval")
+                    self.assertIsNone(incident["selected_resource_id"])
+            finally:
+                httpd.shutdown()
+                thread.join(timeout=2)
 
     def test_concurrent_calls_cannot_double_assign_same_resource(self) -> None:
         wav_bytes = make_test_wav_bytes()

@@ -73,6 +73,11 @@ class OrchestratorSettings:
     # OPENROUTER_MODEL is explicitly overridden to a paid model id.
     openrouter_model: str = os.getenv("OPENROUTER_MODEL", "openrouter/free")
 
+    # Camera verification agent configuration (Zaryab's proposal 3.6). Optional:
+    # unset by default, the pipeline stage is simply skipped if no URL is given.
+    camera_verification_agent_url: str | None = os.getenv("CAMERA_VERIFICATION_AGENT_URL") or None
+    camera_verification_timeout_seconds: float = float(os.getenv("CAMERA_VERIFICATION_TIMEOUT_SECONDS", "10.0"))
+
     # Routing & dispatch configuration
     route_backend_url: str | None = os.getenv("ROUTE_BACKEND_URL") or None
     require_human_approval: bool = _parse_bool(os.getenv("REQUIRE_HUMAN_APPROVAL"), default=False)

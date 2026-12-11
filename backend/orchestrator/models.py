@@ -17,6 +17,8 @@ StageName = Literal[
     "transcription_completed",
     "verification_started",
     "verification_completed",
+    "camera_verification_started",
+    "camera_verification_completed",
     "resource_selected",
     "dispatch_completed",
 ]
@@ -33,6 +35,8 @@ PIPELINE_STAGE_ORDER: list[StageName] = [
     "transcription_completed",
     "verification_started",
     "verification_completed",
+    "camera_verification_started",
+    "camera_verification_completed",
     "resource_selected",
     "dispatch_completed",
 ]
@@ -172,6 +176,15 @@ class IncidentRecord(BaseModel):
     verification_reasoning: str | None = None
     verification_flags: list[str] = Field(default_factory=list)
     verification_factors: dict[str, float] = Field(default_factory=dict)
+    camera_checked: bool = False
+    camera_id: str | None = None
+    camera_label: str | None = None
+    camera_distance_km: float | None = None
+    camera_flagged_type: str | None = None
+    camera_confidence: float | None = None
+    camera_people_count: int | None = None
+    camera_notes: str | None = None
+    camera_annotated_image_b64: str | None = None
     selected_resource_id: str | None = None
     selected_resource_label: str | None = None
     selected_resource_type: str | None = None

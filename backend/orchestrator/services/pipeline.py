@@ -18,10 +18,34 @@ from ..models import (
     utc_now_iso,
 )
 from ..ws_manager import WebSocketManager
+from .camera_verification_client import CameraVerificationClient, CameraVerificationUnavailableError
 from .resource_dispatcher import NoAvailableResourceError, ResourceDispatcher
 from .storage import RecordingStorage
 from .verification_agent import VerificationAgentError, VerificationClient
 from .whisper_worker import WhisperUnavailableError, WhisperWorker
+
+# Crisis types verified by Zaryab's call-transcript agent that have a matching
+# camera-verification demo scenario (see camera-verification/sample_frames.py).
+# Types with no honest match are left unmapped on purpose, the stage is
+# skipped rather than guessing a scenario_hint for them.
+CRISIS_TYPE_TO_CAMERA_SCENARIO: dict[str, str] = {
+    "flood": "flood",
+    "protest": "crowd_disturbance",
+    "accident": "violent_incident",
+    "heatwave": "violent_incident",
+}
+
+
+def _camera_scenario_for(crisis_type: str, preferred_resource_type: str | None) -> str | None:
+    """Varisha's LocalVerificationAgent remaps raw hazard type 'fire' to frontend
+    crisis_type 'infrastructure' (to fit the existing CrisisType enum), while
+    keeping required_resource_type='fire_truck' to tell the two apart. So a
+    true fire is detected by resource type, not crisis_type alone; a real
+    structural collapse (also 'infrastructure', but resource_type='rescue_team')
+    has no matching camera demo scenario and is correctly left unmapped."""
+    if preferred_resource_type == "fire_truck":
+        return "fire"
+    return CRISIS_TYPE_TO_CAMERA_SCENARIO.get(crisis_type)
 
 
 class PipelineOrchestrator:
@@ -39,6 +63,7 @@ class PipelineOrchestrator:
         twilio_account_sid: str | None = None,
         twilio_auth_token: str | None = None,
         require_human_approval: bool = False,
+        camera_verifier: CameraVerificationClient | None = None,
     ) -> None:
         self.db = db
         self.ws_manager = ws_manager
@@ -46,6 +71,7 @@ class PipelineOrchestrator:
         self.whisper = whisper
         self.verifier = verifier
         self.dispatcher = dispatcher
+        self.camera_verifier = camera_verifier or CameraVerificationClient(agent_url=None)
         self.default_city = default_city
         self.twilio_account_sid = twilio_account_sid
         self.twilio_auth_token = twilio_auth_token
@@ -483,6 +509,8 @@ class PipelineOrchestrator:
             data=verify_res.model_dump(mode="json"),
         )
 
+        await self._run_camera_verification(incident)
+
         if incident.requires_approval:
             incident.status = "awaiting_approval"
             self.db.save_incident(incident)
@@ -500,6 +528,103 @@ class PipelineOrchestrator:
             return incident
 
         return await self.dispatch_for_incident(incident.incident_id)
+
+    async def _run_camera_verification(self, incident: IncidentRecord) -> None:
+        """Stage: pull nearest CCTV camera, run computer-vision analysis,
+        attach the result to the incident. Purely informational and additive,
+        it does not gate dispatch, consistent with the proposal's own caveat
+        that camera-only flags (fog/night/smoke misreads) must always reach a
+        human, never substitute for the call-transcript verification that
+        already passed. If no CAMERA_VERIFICATION_AGENT_URL is configured, the
+        stage is skipped, not faked."""
+        if not self.camera_verifier.enabled:
+            await self._emit_stage(
+                incident=incident,
+                stage="camera_verification_completed",
+                status="skipped",
+                title="Camera Verification Skipped",
+                summary="No camera verification agent configured (CAMERA_VERIFICATION_AGENT_URL unset).",
+                key_output="Skipped",
+            )
+            return
+
+        preferred_resource_type = self._preferred_resource_by_incident.get(incident.incident_id)
+        scenario_hint = _camera_scenario_for(incident.crisis_type, preferred_resource_type)
+        await self._emit_stage(
+            incident=incident,
+            stage="camera_verification_started",
+            status="started",
+            title="Pulling Nearest CCTV Camera",
+            summary=f"Looking up the nearest camera to {incident.location.label}.",
+            key_output="Locating camera...",
+        )
+
+        if not scenario_hint:
+            await self._emit_stage(
+                incident=incident,
+                stage="camera_verification_completed",
+                status="skipped",
+                title="Camera Verification Skipped",
+                summary=f"No demo camera footage available for crisis type '{incident.crisis_type}'.",
+                key_output="Skipped (no matching scenario)",
+            )
+            return
+
+        try:
+            result = await self.camera_verifier.analyze(
+                incident_id=incident.incident_id,
+                lat=incident.location.lat,
+                lng=incident.location.lng,
+                city=incident.city,
+                scenario_hint=scenario_hint,
+            )
+        except CameraVerificationUnavailableError as exc:
+            await self._emit_stage(
+                incident=incident,
+                stage="camera_verification_completed",
+                status="failed",
+                title="Camera Verification Agent Unavailable",
+                summary=str(exc),
+                key_output="Camera check failed, call-transcript verification still stands",
+                data={"error": str(exc)},
+            )
+            return
+
+        camera = result.get("camera", {})
+        analysis = result.get("analysis", {})
+        incident.camera_checked = True
+        incident.camera_id = camera.get("camera_id")
+        incident.camera_label = camera.get("label")
+        incident.camera_distance_km = camera.get("distance_km")
+        incident.camera_flagged_type = analysis.get("flagged_type")
+        incident.camera_confidence = analysis.get("confidence")
+        incident.camera_people_count = analysis.get("people_count")
+        incident.camera_notes = analysis.get("notes")
+        incident.camera_annotated_image_b64 = analysis.get("annotated_image_b64")
+
+        corroborates = analysis.get("flagged_type") == scenario_hint
+        if corroborates:
+            summary = f"{camera.get('label')} ({camera.get('distance_km')} km away) visually corroborates the {scenario_hint} report: {analysis.get('notes')}"
+        else:
+            summary = f"{camera.get('label')} ({camera.get('distance_km')} km away) did not visually corroborate the {scenario_hint} report ({analysis.get('notes')}); operator should double-check."
+            incident.requires_approval = True  # disagreement is a reason for a human to look, not a silent downgrade
+
+        await self._emit_stage(
+            incident=incident,
+            stage="camera_verification_completed",
+            status="completed",
+            title=f"Camera Verification: {analysis.get('flagged_type', 'none').upper()} ({int(round((analysis.get('confidence') or 0) * 100))}%)",
+            summary=summary,
+            key_output=f"{camera.get('label')}, {analysis.get('people_count', 0)} person(s) detected",
+            data={
+                "camera": camera,
+                "flagged_type": analysis.get("flagged_type"),
+                "confidence": analysis.get("confidence"),
+                "people_count": analysis.get("people_count"),
+                "method_summary": analysis.get("method_summary"),
+                "annotated_image_b64": analysis.get("annotated_image_b64"),
+            },
+        )
 
     async def dispatch_for_incident(self, incident_id: str) -> IncidentRecord:
         incident = self.db.get_incident(incident_id)
