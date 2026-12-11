@@ -42,8 +42,12 @@ export function capitalize(s: string): string {
  * falls back to a status-based estimate when capacity isn't tracked.
  */
 export function getOccupancyPercent(resource: { status: string; capacity?: number; currentLoad?: number }): number {
-  if (resource.capacity && resource.capacity > 0) {
-    return Math.max(0, Math.min(100, Math.round(((resource.currentLoad ?? 0) / resource.capacity) * 100)));
+  // currentLoad is tracked separately from dispatch status and is 0 for every resource in this
+  // app's data today, so only trust the capacity ratio once something has actually set a load;
+  // otherwise fall back to the dispatch-status estimate below, which is what actually reflects
+  // whether a unit is free or occupied right now.
+  if (resource.currentLoad && resource.capacity && resource.capacity > 0) {
+    return Math.max(0, Math.min(100, Math.round((resource.currentLoad / resource.capacity) * 100)));
   }
   switch (resource.status) {
     case 'available': return 0;
