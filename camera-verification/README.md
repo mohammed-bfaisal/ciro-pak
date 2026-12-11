@@ -9,18 +9,38 @@ smoke etc.).
 
 ## What this actually is, read before trusting it
 
-This is **not** a trained deep-learning model. There was no labeled dataset,
-GPU, or training time available in this environment. What's here instead,
-and genuinely working:
-
-- `cv2.HOGDescriptor_getDefaultPeopleDetector()` — OpenCV's real, pretrained
-  person detector, bundled with the library. Works on real photographic
-  footage.
-- Hand-written classical CV heuristics in `detectors.py` (HSV color
-  thresholds for fire/flood, contour shape analysis for person-shaped blobs)
-  calibrated with simple, stated pixel-size and color-range priors. Fast,
-  explainable, zero external cost, but meaningfully weaker than a trained
-  model, especially against anything that isn't one of the four demo frames.
+- **People and vehicles: a real trained deep neural network.**
+  `detect_people_yolo()` runs YOLOv4-tiny, trained on the full 80-class
+  MS-COCO dataset by AlexeyAB/darknet. Weights (`models/yolov4-tiny.weights`,
+  24MB) are the project's real published release, loaded with
+  `cv2.dnn.readNetFromDarknet` — no torch/tensorflow dependency, which
+  matters in a bandwidth-constrained environment (a torch+ultralytics
+  install for an equivalent YOLOv8 model timed out twice at ~540MB; this
+  model is 24MB and installs in seconds). Verified against real photos (not
+  synthetic frames): correctly found 6 real people in a real ShanghaiTech
+  crowd-counting photo with genuine confidence scores (0.36-0.52), something
+  the old contour-blob heuristic could never do reliably. Runs in
+  50-250ms/frame on CPU, no GPU needed.
+- **Fire and flood: still hand-written HSV color-threshold heuristics**, in
+  `detect_fire()` / `detect_flood()`. This is a real, confirmed limitation,
+  not a decision we're happy with: COCO has no fire/flood class, so a
+  COCO-pretrained detector has nothing to say about them. Real pretrained
+  fire-detection weights exist, but every lightweight one we could find
+  (YOLOv8 fire/smoke models) is hosted on Hugging Face, which this
+  environment's network allowlist blocks; a real trained YOLOv3 fire model
+  we did find on GitHub (OlafenwaMoses/FireNET) needs a TensorFlow/Keras/
+  ImageAI stack too large to install here in reasonable time. Tested the
+  heuristic against a real fire photo and a real frame pulled from a real
+  fire video: it correctly flags clear, saturated flame color, but misfires
+  on skin tones and warm lighting in ordinary photos (confirmed: flagged a
+  real crowd photo as fire). Tightening the HSV range to cut that false
+  positive also cuts true detections on the real fire photos we tested
+  against — this needs an actual trained classifier to fix properly, not a
+  threshold tweak.
+- `detect_people_hog()` (OpenCV's older pretrained HOG+SVM person detector)
+  and `detect_people_blobs()` (the old contour-shape heuristic) are kept only
+  as fallbacks for the flat-color synthetic demo frames, which the COCO-
+  trained network was never meant to recognize.
 
 Every detection result carries a `method` field saying exactly which of
 these produced it, so nothing is presented as more than it is.

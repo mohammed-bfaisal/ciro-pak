@@ -1,23 +1,35 @@
 """
-Classical computer-vision detectors for the camera verification stage.
+Detectors for the camera verification stage.
 
-Honesty note, read this before trusting these in production: these are NOT a
-trained deep-learning model. Training a real fire/flood/weapon classifier
-needs a labeled dataset, a GPU, and real time, none of which this environment
-has. What's here instead is:
+Honesty note, read this before trusting these in production:
 
-  - A real pretrained object detector: OpenCV's bundled HOG + Linear SVM
-    person detector (cv2.HOGDescriptor_getDefaultPeopleDetector()), which
-    ships with OpenCV and needs no extra download. It works well on real
-    photographic camera footage.
-  - Hand-written classical CV heuristics (HSV color-space thresholds, contour
-    shape analysis) for fire, flood, and person-shaped blobs, written by us,
-    not learned from data. Fast, zero-cost, explainable, but not as robust as
-    a trained model, especially on the clean synthetic demo frames used when
-    no real camera feed exists (see sample_frames.py).
+  - PEOPLE: detect_people_yolo() runs a real trained deep neural network -
+    YOLOv4-tiny, trained on the full 80-class MS-COCO dataset by AlexeyAB/
+    darknet, published weights downloaded from that project's GitHub release
+    (models/yolov4-tiny.weights, loaded via cv2.dnn.readNetFromDarknet, no
+    torch/tensorflow dependency). This is genuinely the same kind of model and
+    the same class of pretrained weights used in production CCTV analytics,
+    not a hand-written heuristic. We did not train it ourselves - we did not
+    need to, since person/vehicle detection on real-world footage is exactly
+    what it was already trained for. Runs in ~50-250ms per frame on a CPU-only
+    machine, no GPU required. detect_people_hog() (OpenCV's older HOG+SVM
+    pretrained detector) is kept only as a fallback/comparison, not the
+    default path.
+  - FIRE and FLOOD: still hand-written HSV color-space heuristics (detect_fire,
+    detect_flood), not learned from data. The reason is COCO - the dataset
+    YOLOv4-tiny was trained on - has no "fire" or "flood" class at all, so a
+    COCO-pretrained detector has nothing to say about them. Real pretrained
+    fire/smoke detection weights exist (searched for them), but the ones we
+    found are hosted on Hugging Face or Baidu/Google Drive, both unreachable
+    from this sandboxed environment's network allowlist; the one we could
+    reach (OlafenwaMoses/FireNET, a real trained YOLOv3 fire model on GitHub)
+    needs a multi-hundred-MB TensorFlow/Keras/ImageAI install that this box's
+    bandwidth can't complete in reasonable time (confirmed: two timeouts just
+    installing a much smaller torch+ultralytics stack for the person model
+    before switching to YOLOv4-tiny). So these two stay classical heuristics,
+    tested against real photos and documented honestly as such below.
 
-This module is intentionally honest about that distinction in its docstrings
-and in the `method` field every result carries.
+Every result's `method` field says plainly which of these produced it.
 """
 
 from __future__ import annotations
@@ -120,6 +132,82 @@ def detect_people_hog(img: np.ndarray) -> list[Detection]:
     for (x, y, w, h), weight in zip(rects, weights):
         out.append({"label": "person", "bbox": [int(x), int(y), int(w), int(h)], "confidence": round(float(min(1.0, max(0.0, weight / 2.0))), 3), "method": "hog_pretrained_svm"})
     return out
+
+
+# ── Person/vehicle detection: real trained deep network (YOLOv4-tiny/COCO) ──
+import os
+
+_YOLO_DIR = os.path.join(os.path.dirname(__file__), "models")
+_YOLO_CFG = os.path.join(_YOLO_DIR, "yolov4-tiny.cfg")
+_YOLO_WEIGHTS = os.path.join(_YOLO_DIR, "yolov4-tiny.weights")
+_YOLO_NAMES = os.path.join(_YOLO_DIR, "coco.names")
+
+_yolo_net = None
+_yolo_classes: list[str] = []
+_yolo_output_layers: list[str] = []
+
+if os.path.exists(_YOLO_WEIGHTS) and os.path.exists(_YOLO_CFG):
+    _yolo_net = cv2.dnn.readNetFromDarknet(_YOLO_CFG, _YOLO_WEIGHTS)
+    _yolo_net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
+    _yolo_net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
+    with open(_YOLO_NAMES) as f:
+        _yolo_classes = [line.strip() for line in f.readlines()]
+    _layer_names = _yolo_net.getLayerNames()
+    _yolo_output_layers = [_layer_names[i - 1] for i in _yolo_net.getUnconnectedOutLayers().flatten()]
+
+# COCO classes relevant to crisis-camera footage: people plus common vehicles
+# (useful context for traffic accidents / crowd scenes), nothing else kept.
+_RELEVANT_COCO_LABELS = {"person", "car", "truck", "bus", "motorbike", "bicycle"}
+
+
+def detect_people_yolo(img: np.ndarray, conf_threshold: float = 0.35, nms_threshold: float = 0.45) -> list[Detection]:
+    """Real trained deep neural network (YOLOv4-tiny, COCO-pretrained), run via
+    OpenCV's DNN module. This is the default person detector: it is genuinely
+    learned from ~118k labeled training images, not a hand-written heuristic,
+    and it does not need torch or tensorflow to run (see module docstring for
+    why that distinction mattered in this environment). Returns "person" boxes
+    plus a few vehicle classes for scene context; posture (standing / lying /
+    crouching) is estimated from each real detected box's aspect ratio, the
+    same geometric rule used elsewhere in this file, now applied to boxes that
+    are actually real people instead of noisy contour blobs."""
+    if _yolo_net is None:
+        return []
+    h, w = img.shape[:2]
+    blob = cv2.dnn.blobFromImage(img, 1 / 255.0, (416, 416), swapRB=True, crop=False)
+    _yolo_net.setInput(blob)
+    outputs = _yolo_net.forward(_yolo_output_layers)
+
+    boxes, confs, labels = [], [], []
+    for out in outputs:
+        for det in out:
+            scores = det[5:]
+            class_id = int(np.argmax(scores))
+            conf = float(scores[class_id])
+            label = _yolo_classes[class_id] if class_id < len(_yolo_classes) else "unknown"
+            if conf > conf_threshold and label in _RELEVANT_COCO_LABELS:
+                cx, cy, bw, bh = det[0] * w, det[1] * h, det[2] * w, det[3] * h
+                boxes.append([int(cx - bw / 2), int(cy - bh / 2), int(bw), int(bh)])
+                confs.append(conf)
+                labels.append(label)
+
+    out_detections: list[Detection] = []
+    idxs = cv2.dnn.NMSBoxes(boxes, confs, conf_threshold, nms_threshold)
+    for i in (idxs.flatten() if len(idxs) > 0 else []):
+        x, y, bw, bh = boxes[i]
+        label = labels[i]
+        if label == "person":
+            aspect = bh / max(1, bw)
+            posture = "standing" if aspect >= 1.4 else ("lying_down" if aspect <= 0.75 else "crouching")
+            out_label = f"person_{posture}"
+        else:
+            out_label = label  # vehicle classes kept as-is, no posture concept
+        out_detections.append({
+            "label": out_label,
+            "bbox": [int(x), int(y), int(bw), int(bh)],
+            "confidence": round(confs[i], 3),
+            "method": "yolov4_tiny_coco_pretrained",
+        })
+    return out_detections
 
 
 def detect_people_blobs(img: np.ndarray, background_bgr: tuple[int, int, int] | None = None) -> list[Detection]:

@@ -11,15 +11,23 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from detectors import detect_fire, detect_flood, detect_people_blobs, detect_people_hog, encode_image
+from detectors import detect_fire, detect_flood, detect_people_blobs, detect_people_hog, detect_people_yolo, encode_image
 
 BOX_COLORS = {
     "fire_region": (0, 140, 255),
     "floodwater_region": (255, 170, 0),
     "person": (0, 220, 0),
+    "person_standing": (0, 220, 0),
+    "person_crouching": (0, 220, 180),
+    "person_lying_down": (0, 0, 255),
     "person_blob_standing": (0, 220, 0),
     "person_blob_crouching": (0, 220, 180),
     "person_blob_lying_down": (0, 0, 255),
+    "car": (255, 140, 0),
+    "truck": (255, 140, 0),
+    "bus": (255, 140, 0),
+    "motorbike": (255, 140, 0),
+    "bicycle": (255, 140, 0),
 }
 
 
@@ -39,12 +47,18 @@ def _draw_detections(img: np.ndarray, detections: list[dict]) -> np.ndarray:
 def analyze_frame(img: np.ndarray, scenario_hint: str | None = None) -> dict:
     fire_conf, fire_dets = detect_fire(img)
     flood_conf, flood_dets = detect_flood(img)
-    blob_people = detect_people_blobs(img)
-    hog_people = detect_people_hog(img)  # real pretrained detector, for real photographic footage
-    all_people = blob_people + hog_people
+
+    # Real trained deep network (YOLOv4-tiny/COCO) is the primary person
+    # detector. The old contour-blob heuristic is kept only as a fallback for
+    # flat-color synthetic frames the real network wasn't trained to see
+    # (see sample_frames.py) - it never runs when YOLO already found people.
+    yolo_results = detect_people_yolo(img)
+    yolo_people = [d for d in yolo_results if d["label"].startswith("person")]
+    vehicles = [d for d in yolo_results if not d["label"].startswith("person")]
+    all_people = yolo_people if yolo_people else detect_people_blobs(img)
 
     standing = [p for p in all_people if "lying_down" not in p["label"]]
-    lying = [p for p in blob_people if "lying_down" in p["label"]]
+    lying = [p for p in all_people if "lying_down" in p["label"]]
 
     flagged_type = "none"
     confidence = 0.0
@@ -68,7 +82,7 @@ def analyze_frame(img: np.ndarray, scenario_hint: str | None = None) -> dict:
 
     hint_mismatch = bool(scenario_hint and scenario_hint != flagged_type and flagged_type != "none")
 
-    all_detections = fire_dets + flood_dets + all_people
+    all_detections = fire_dets + flood_dets + all_people + vehicles
     annotated = _draw_detections(img, all_detections)
 
     return {
@@ -81,5 +95,5 @@ def analyze_frame(img: np.ndarray, scenario_hint: str | None = None) -> dict:
         "scenario_hint": scenario_hint,
         "hint_mismatch": hint_mismatch,
         "annotated_image_b64": encode_image(annotated),
-        "method_summary": "hsv_color_heuristics + contour_shape_heuristics + hog_pretrained_svm (not a trained classifier, see detectors.py docstring)",
+        "method_summary": "yolov4_tiny_coco_pretrained (real trained deep network, people+vehicles) + hsv_color_heuristics (fire/flood, no trained model reachable, see detectors.py docstring)",
     }
