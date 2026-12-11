@@ -13,7 +13,7 @@ import { SignalCard } from '../cards/SignalCard';
 import { colors, getCrisisColor } from '../../constants/colors';
 import { capitalize, formatCurrency } from '../../utils/formatting';
 import { getCrisisSeverityScore } from '../../agents/crisisDetector';
-import { getIncidentComplexity } from '../../agents/resourceAllocator';
+import { getIncidentComplexity, CRISIS_RESOURCE_NEEDS } from '../../agents/resourceAllocator';
 import { useSessionStore } from '../../store/sessionStore';
 
 interface CrisisPanelProps {
@@ -129,6 +129,29 @@ export function CrisisPanel({ crisisId, onClose }: CrisisPanelProps) {
                 <PanelStat label="Criticality" value={capitalize(crisis.severity)} color={colors.amber} />
                 <PanelStat label="Complexity" value={capitalize(complexity)} color={colors.info} />
                 <PanelStat label="Time handling" value={timeLabel} color={colors.success} />
+              </div>
+
+              <div>
+                <span className="text-[10px] uppercase tracking-wide" style={{ color: colors.textDim }}>
+                  Agencies required (multi-agency dispatch)
+                </span>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {(CRISIS_RESOURCE_NEEDS[crisis.type] ?? CRISIS_RESOURCE_NEEDS.unknown).map((agency) => {
+                    const covered = crisisResources.some((r) => r.type === agency);
+                    return (
+                      <span
+                        key={agency}
+                        className="rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                        style={{
+                          background: covered ? 'rgba(52,211,153,0.15)' : colors.overlay,
+                          color: covered ? colors.success : colors.textSecondary,
+                        }}
+                      >
+                        {agency.replace('_', ' ')}{covered ? ' ✓' : ''}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col items-center">

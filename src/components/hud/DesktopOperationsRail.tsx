@@ -12,7 +12,7 @@ import {
   User,
 } from 'lucide-react';
 import { runAIDispatch } from '../../agents/orchestrator';
-import { getIncidentComplexity } from '../../agents/resourceAllocator';
+import { getIncidentComplexity, CRISIS_RESOURCE_NEEDS } from '../../agents/resourceAllocator';
 import { getCrisisSeverityScore } from '../../agents/crisisDetector';
 import { colors, getSeverityColor, getStatusColor } from '../../constants/colors';
 import { useCityStore } from '../../store/cityStore';
@@ -316,6 +316,7 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
                   complexity={getIncidentComplexity(crisis.type)}
                   timeLabel={formatIncidentTime(runtime, live?.elapsedMinutes ?? 0)}
                   assignedCount={assignedCount}
+                  agencies={CRISIS_RESOURCE_NEEDS[crisis.type] ?? CRISIS_RESOURCE_NEEDS.unknown}
                   onClick={() => onSelectCrisis(crisis.id)}
                   onDelete={crisis.status === 'resolved' || crisis.status === 'false_alarm'
                     ? () => useCrisisStore.setState((state) => ({ crises: state.crises.filter((c) => c.id !== crisis.id) }))
@@ -339,6 +340,7 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
                     complexity={getIncidentComplexity(crisis.type)}
                     timeLabel={formatIncidentTime(incident, live?.elapsedMinutes ?? 0)}
                     assignedCount={assignedCount}
+                    agencies={CRISIS_RESOURCE_NEEDS[crisis.type] ?? CRISIS_RESOURCE_NEEDS.unknown}
                     onClick={() => onSelectCrisis(crisis.id)}
                   />
                 );
@@ -439,7 +441,7 @@ function RailStat({
 }
 
 function IncidentRow({
-  title, severity, severityScore, complexity, timeLabel, assignedCount, onClick, onDelete,
+  title, severity, severityScore, complexity, timeLabel, assignedCount, agencies, onClick, onDelete,
 }: {
   title: string;
   severity: string;
@@ -447,6 +449,7 @@ function IncidentRow({
   complexity: string;
   timeLabel: string;
   assignedCount: number;
+  agencies: string[];
   onClick: () => void;
   onDelete?: () => void;
 }) {
@@ -476,6 +479,15 @@ function IncidentRow({
         <span style={{ color: colors.textDim }}>{timeLabel}</span>
         <span style={{ color: colors.textDim }}>{assignedCount} unit{assignedCount === 1 ? '' : 's'}</span>
       </button>
+      {agencies.length > 1 && (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {agencies.map((agency) => (
+            <span key={agency} className="rounded px-1.5 py-0.5 text-[9px] uppercase tracking-wide" style={{ background: colors.overlay, color: colors.textSecondary }}>
+              {agency.replace('_', ' ')}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
