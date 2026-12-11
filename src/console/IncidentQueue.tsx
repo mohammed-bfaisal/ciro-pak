@@ -55,7 +55,7 @@ export function IncidentQueue({ className = '' }: { className?: string }) {
 
   if (queue.length === 0) {
     return (
-      <aside className={`flex flex-col items-center justify-center gap-1 p-6 text-center ${className}`}>
+      <aside className={`hidden flex-col items-center justify-center gap-1 p-6 text-center md:flex ${className}`}>
         <p className="text-sm font-semibold text-neutral-200">Quiet shift</p>
         <p className="text-xs text-neutral-500">New calls and detections appear here the moment they arrive.</p>
       </aside>
@@ -63,7 +63,7 @@ export function IncidentQueue({ className = '' }: { className?: string }) {
   }
 
   return (
-    <aside className={`flex flex-col gap-2 overflow-y-auto p-2 ${className}`} aria-label="Incident queue">
+    <aside className={`flex flex-row gap-2 overflow-x-auto p-2 md:flex-col md:overflow-x-hidden md:overflow-y-auto ${className}`} aria-label="Incident queue">
       {queue.map((inc) => {
         const color = INCIDENT_COLORS[inc.type] ?? INCIDENT_COLORS.unknown;
         const assigned = Object.values(assignments).filter((a) => a.incident_id === inc.id);
@@ -80,7 +80,7 @@ export function IncidentQueue({ className = '' }: { className?: string }) {
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); const u = e.dataTransfer.getData('text/unit'); if (u) dispatch(u, inc.id); }}
             aria-pressed={active}
-            className={`group flex w-full flex-col gap-2 rounded-lg border bg-[#111] p-2.5 text-left transition-colors hover:bg-[#1a1a1a] ${
+            className={`group flex w-[260px] shrink-0 flex-col gap-2 md:w-full md:shrink rounded-lg border bg-[#111] p-2.5 text-left transition-colors hover:bg-[#1a1a1a] ${
               active ? 'border-amber-500' : urgent ? 'border-red-400/70' : 'border-white/10'
             }`}
           >

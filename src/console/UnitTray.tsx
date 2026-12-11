@@ -48,7 +48,7 @@ export function UnitTray({ className = '' }: { className?: string }) {
                   onClick={() => selectUnit(on ? null : u.id)}
                   aria-pressed={on}
                   title={isFree ? 'Tap, then tap an incident. Or drag onto one.' : (u.status ?? '').replace('_', ' ')}
-                  className={`rounded-md border px-2 py-1 font-mono text-[11px] transition ${
+                  className={`min-h-[44px] min-w-[44px] rounded-md border px-2 py-1 font-mono text-[11px] transition ${
                     on ? 'border-amber-400 bg-amber-500/20 text-amber-200' : isFree ? 'border-white/15 bg-[#111] text-neutral-100 hover:bg-[#1a1a1a]' : 'border-white/5 bg-[#0d0d0d] text-neutral-600'
                   }`}
                 >

@@ -48,7 +48,7 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
         aria-label="City"
         value={city}
         onChange={(e) => setCity(e.target.value as City)}
-        className="rounded-md border border-white/10 bg-[#111] px-2 py-1 text-xs text-neutral-100 outline-none focus:border-amber-500"
+        className="hidden rounded-md border border-white/10 bg-[#111] px-2 py-1 text-xs sm:block text-neutral-100 outline-none focus:border-amber-500"
       >
         {Object.entries(CITY_COORDS).map(([key, c]) => (
           <option key={key} value={key}>{c.label}</option>
@@ -58,7 +58,7 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
       <div className="ml-auto flex items-center gap-4 text-xs text-neutral-300">
         <span title="Shift clock" className="font-mono tabular-nums">{formatClock(shiftSeconds(shift?.started_at, lastAt))}</span>
         <span title="City pressure" className="flex items-center gap-1.5">
-          <span className="text-neutral-500">Pressure</span>
+          <span className="hidden text-neutral-500 sm:inline">Pressure</span>
           <span className="font-mono tabular-nums text-neutral-100">{Math.round(pressure.value)}</span>
           <Trend size={14} className={trendColor} aria-label={pressure.trend > 0 ? 'rising' : pressure.trend < 0 ? 'falling' : 'steady'} />
         </span>
@@ -76,11 +76,11 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
           onClick={toggleSound}
           aria-pressed={soundOn}
           aria-label={soundOn ? 'Mute sound' : 'Turn sound on'}
-          className="rounded-md p-1.5 text-neutral-300 hover:bg-white/10"
+          className="hidden rounded-md p-1.5 text-neutral-300 hover:bg-white/10 md:block"
         >
           {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
         </button>
-        <Link to="/settings" aria-label="Settings" className="rounded-md p-1.5 text-neutral-300 hover:bg-white/10">
+        <Link to="/settings" aria-label="Menu" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <Settings size={16} />
         </Link>
       </div>
