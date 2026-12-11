@@ -8,6 +8,7 @@ import { useOpsStore } from '../ops/opsStore';
 import { useOpsFeed } from '../ops/useOpsFeed';
 import { TopStrip } from '../console/TopStrip';
 import { IncidentQueue } from '../console/IncidentQueue';
+import { ContextPanel } from '../console/ContextPanel';
 
 function Layers() {
   const map = useMap();
@@ -30,6 +31,7 @@ export function ConsolePage() {
         <Layers />
       </MapCanvas>
       <TopStrip feed={mode} />
+      <ContextPanel className="absolute bottom-24 right-0 top-12 z-10 hidden w-[380px] border-l border-white/10 bg-[#080808]/90 backdrop-blur md:flex" />
       <IncidentQueue className="absolute bottom-24 left-0 top-12 z-10 w-80 border-r border-white/10 bg-[#080808]/85 backdrop-blur" />
     </div>
   );
