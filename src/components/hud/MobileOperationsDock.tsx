@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   GitCompareArrows,
-  Pause,
   Play,
   Radio,
   RotateCcw,
@@ -49,7 +48,6 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
   const selectedUnitId = useResourceStore((s) => s.selectedUnitId);
   const dispatchMode = useResourceStore((s) => s.dispatchMode);
   const simulationRunning = useResourceStore((s) => s.simulationRunning);
-  const isPaused = useResourceStore((s) => s.isPaused);
   const simulationSpeed = useResourceStore((s) => s.simulationSpeed);
   const live = useSessionStore((s) => s.live);
   const traceEvents = useSessionStore((s) => s.traceEvents);
@@ -143,19 +141,6 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
               title="Reset current run"
             >
               <RotateCcw size={14} />
-            </button>
-            <button
-              onClick={() => useResourceStore.getState().togglePause()}
-              disabled={!simulationRunning}
-              className="h-8 w-9 flex items-center justify-center rounded-lg"
-              style={{
-                color: simulationRunning ? colors.amber : colors.textDim,
-                background: colors.raised,
-                opacity: simulationRunning ? 1 : 0.55,
-              }}
-              aria-label={isPaused ? 'Resume' : 'Pause'}
-            >
-              {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
             </button>
               <div className="flex flex-1 min-w-0 items-center gap-1 rounded-lg p-1" style={{ background: colors.raised }}>
                 {([1, 2, 5, 10, 20] as const).map((speed) => (

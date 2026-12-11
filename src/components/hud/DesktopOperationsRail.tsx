@@ -6,7 +6,6 @@ import {
   BrainCircuit,
   GitCompareArrows,
   Loader2,
-  Pause,
   Play,
   RotateCcw,
   Truck,
@@ -46,7 +45,6 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
   const selectedUnitId = useResourceStore((state) => state.selectedUnitId);
   const dispatchMode = useResourceStore((state) => state.dispatchMode);
   const simulationRunning = useResourceStore((state) => state.simulationRunning);
-  const isPaused = useResourceStore((state) => state.isPaused);
   const simulationSpeed = useResourceStore((state) => state.simulationSpeed);
 
   const busyUnits = resources.filter((resource) => resource.status !== 'available').length;
@@ -141,20 +139,6 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
             title="Reset current run"
           >
             <RotateCcw size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={() => useResourceStore.getState().togglePause()}
-            disabled={!simulationRunning}
-            className="flex h-10 w-11 items-center justify-center rounded-lg"
-            style={{
-              background: colors.raised,
-              color: simulationRunning ? colors.amber : colors.textDim,
-              opacity: simulationRunning ? 1 : 0.55,
-            }}
-            aria-label={isPaused ? 'Resume simulation' : 'Pause simulation'}
-          >
-            {isPaused ? <Play size={16} fill="currentColor" /> : <Pause size={16} />}
           </button>
           <div className="grid flex-1 grid-cols-5 gap-1 rounded-lg p-1" style={{ background: colors.raised }}>
             {([1, 2, 5, 10, 20] as const).map((speed) => (
