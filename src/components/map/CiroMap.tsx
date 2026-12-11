@@ -29,14 +29,18 @@ const RESOURCE_COVERAGE_LAYER_ID = 'resource-coverage-layer';
 interface CiroMapProps {
   city: City;
   onCrisisClick?: (crisisId: string) => void;
+  /** Fired when the user starts panning/dragging the map — lets overlays (e.g. the mobile ops sheet) get out of the way. */
+  onMapDragStart?: () => void;
 }
 
-export function CiroMap({ city, onCrisisClick }: CiroMapProps) {
+export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
   const mapRef          = useRef<HTMLDivElement>(null);
   const mapInstance     = useRef<maplibregl.Map | null>(null);
   const signalMarkersRef  = useRef<maplibregl.Marker[]>([]);
   const crisisMarkersRef  = useRef<maplibregl.Marker[]>([]);
   const vehicleMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
+  const onMapDragStartRef = useRef(onMapDragStart);
+  useEffect(() => { onMapDragStartRef.current = onMapDragStart; }, [onMapDragStart]);
 
   const signals        = useSignalStore((s) => s.signals);
   const crises         = useCrisisStore((s) => s.crises);
@@ -68,6 +72,8 @@ export function CiroMap({ city, onCrisisClick }: CiroMapProps) {
     });
     const observer = new ResizeObserver(() => mapInstance.current?.resize());
     observer.observe(container);
+    const handleDragStart = () => onMapDragStartRef.current?.();
+    mapInstance.current.on('dragstart', handleDragStart);
     mapInstance.current.on('load', () => {
       const preloader = getMapTilePreloader();
       void preloader?.preloadCriticalMetadata();
@@ -77,6 +83,7 @@ export function CiroMap({ city, onCrisisClick }: CiroMapProps) {
     });
     return () => {
       observer.disconnect();
+      mapInstance.current?.off('dragstart', handleDragStart);
       mapInstance.current?.remove();
       mapInstance.current = null;
     };

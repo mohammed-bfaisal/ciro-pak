@@ -30,6 +30,7 @@ export function Dashboard() {
   const city              = useCityStore((s) => s.city);
   const previousCityRef   = useRef<typeof city | null>(null);
   const [showSignals, setShowSignals] = useState(false);
+  const [mapDragSignal, setMapDragSignal] = useState(0);
   const selectedCrisisId  = useCrisisStore((s) => s.selectedCrisisId);
   const selectCrisis      = useCrisisStore((s) => s.selectCrisis);
   const crises            = useCrisisStore((s) => s.crises);
@@ -167,7 +168,11 @@ export function Dashboard() {
   return (
     <div className="absolute inset-0">
       {/* Map fills entire viewport */}
-      <CiroMap city={city} onCrisisClick={(id) => selectCrisis(id)} />
+      <CiroMap
+        city={city}
+        onCrisisClick={(id) => selectCrisis(id)}
+        onMapDragStart={() => setMapDragSignal((n) => n + 1)}
+      />
 
       {/* 3-button control bar — top center */}
 
@@ -245,6 +250,7 @@ export function Dashboard() {
           showSignals={showSignals}
           onToggleSignals={() => setShowSignals((value) => !value)}
           onSelectCrisis={(id) => selectCrisis(id)}
+          collapseSignal={mapDragSignal}
         />
       )}
     </div>

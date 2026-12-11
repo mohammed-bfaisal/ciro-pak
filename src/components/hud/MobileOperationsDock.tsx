@@ -1,13 +1,11 @@
-import { useState } from 'react';
-import type { ComponentType } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ComponentType, PointerEvent as ReactPointerEvent } from 'react';
 import {
-  Activity,
   AlertTriangle,
   Bot,
   BrainCircuit,
-  ChevronDown,
-  ChevronUp,
   GitCompareArrows,
+  GripHorizontal,
   Play,
   Radio,
   RotateCcw,
@@ -28,11 +26,16 @@ import type { IncidentRuntime } from '../../types';
 
 type MobileDockTab = 'units' | 'incidents' | 'trace' | 'impact';
 type IncidentFilter = 'all' | 'resolved' | 'missed';
+export type DockSnap = 'peek' | 'half' | 'full';
+
+const PEEK_PX = 64;
 
 interface MobileOperationsDockProps {
   showSignals: boolean;
   onToggleSignals: () => void;
   onSelectCrisis: (id: string) => void;
+  /** Bump this number (e.g. on map dragstart) to force the sheet down to its peek state, inDrive-style. */
+  collapseSignal?: number;
 }
 
 const tabs: { id: MobileDockTab; label: string; icon: ComponentType<{ size?: number }> }[] = [
@@ -42,10 +45,10 @@ const tabs: { id: MobileDockTab; label: string; icon: ComponentType<{ size?: num
   { id: 'impact', label: 'Impact', icon: GitCompareArrows },
 ];
 
-export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCrisis }: MobileOperationsDockProps) {
+export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCrisis, collapseSignal }: MobileOperationsDockProps) {
   const [activeTab, setActiveTab] = useState<MobileDockTab>('units');
   const [incidentFilter, setIncidentFilter] = useState<IncidentFilter>('all');
-  const [collapsed, setCollapsed] = useState(false);
+  const [snap, setSnap] = useState<DockSnap>('half');
   const [isAIDispatching, setIsAIDispatching] = useState(false);
   const city = useCityStore((s) => s.city);
   const crises = useCrisisStore((s) => s.crises);
@@ -60,6 +63,59 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
 
   const score = live?.score;
   const busyUnits = resources.filter((resource) => resource.status !== 'available').length;
+
+  // inDrive-style: dragging the map collapses the sheet down to a peek so the map is free to pan.
+  const firstCollapseSignal = useRef(collapseSignal);
+  useEffect(() => {
+    if (collapseSignal === undefined || collapseSignal === firstCollapseSignal.current) return;
+    firstCollapseSignal.current = collapseSignal;
+    setSnap('peek');
+  }, [collapseSignal]);
+
+  // ─── Drag handle: pointer-driven, snaps to peek/half/full on release ───
+  const sheetRef = useRef<HTMLElement>(null);
+  const dragState = useRef<{ startY: number; startHeightPx: number; viewportH: number } | null>(null);
+  const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+
+  const heightForSnap = (target: DockSnap, viewportH: number): number => {
+    if (target === 'peek') return PEEK_PX;
+    if (target === 'full') return Math.round(viewportH * 0.88);
+    return Math.round(viewportH * 0.5);
+  };
+
+  const onHandlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const viewportH = window.innerHeight;
+    const startHeightPx = sheetRef.current?.getBoundingClientRect().height ?? heightForSnap(snap, viewportH);
+    dragState.current = { startY: e.clientY, startHeightPx, viewportH };
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const onHandlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragState.current) return;
+    const { startY, startHeightPx, viewportH } = dragState.current;
+    const deltaY = e.clientY - startY; // dragging down = positive = shrink
+    const next = Math.max(PEEK_PX, Math.min(viewportH * 0.92, startHeightPx - deltaY));
+    setDragHeightPx(next);
+  };
+
+  const onHandlePointerUp = () => {
+    if (!dragState.current) return;
+    const { viewportH } = dragState.current;
+    const current = dragHeightPx ?? heightForSnap(snap, viewportH);
+    const candidates: { snap: DockSnap; px: number }[] = [
+      { snap: 'peek', px: heightForSnap('peek', viewportH) },
+      { snap: 'half', px: heightForSnap('half', viewportH) },
+      { snap: 'full', px: heightForSnap('full', viewportH) },
+    ];
+    const nearest = candidates.reduce((best, c) =>
+      Math.abs(c.px - current) < Math.abs(best.px - current) ? c : best
+    );
+    setSnap(nearest.snap);
+    setDragHeightPx(null);
+    dragState.current = null;
+  };
+
+  const currentHeightPx = dragHeightPx ?? undefined; // undefined => fall back to CSS height from snap
 
   const startOrToggle = () => {
     if (!live || live.session.city !== city) {
@@ -87,34 +143,40 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
 
   return (
     <section
-      className="desktop:hidden absolute left-2 right-2 z-30 rounded-2xl overflow-hidden"
+      ref={sheetRef}
+      className="desktop:hidden absolute left-2 right-2 z-30 flex flex-col rounded-2xl overflow-hidden"
       style={{
         bottom: 8,
+        height: currentHeightPx ?? `min(${snap === 'peek' ? `${PEEK_PX}px` : snap === 'full' ? '88vh' : '50vh'}, calc(100vh - 16px))`,
+        transition: dragHeightPx !== null ? 'none' : 'height 0.22s cubic-bezier(0.32, 0.72, 0, 1)',
         background: 'rgba(12,12,12,0.96)',
         border: `1px solid ${colors.borderStrong}`,
         boxShadow: '0 -12px 40px rgba(0,0,0,0.45)',
         backdropFilter: 'blur(22px)',
         WebkitBackdropFilter: 'blur(22px)',
+        touchAction: 'none',
       }}
     >
-      <button
-        onClick={() => setCollapsed((value) => !value)}
-        className="w-full flex items-center justify-between px-3 py-2 border-b"
-        style={{ borderColor: colors.borderDefault, color: colors.textPrimary }}
+      {/* Drag handle — tap or drag to change sheet height; no more "OPS DOCK" label clutter */}
+      <div
+        onPointerDown={onHandlePointerDown}
+        onPointerMove={onHandlePointerMove}
+        onPointerUp={onHandlePointerUp}
+        onPointerCancel={onHandlePointerUp}
+        onClick={() => setSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'peek')}
+        className="flex flex-shrink-0 cursor-grab flex-col items-center gap-1.5 pb-1.5 pt-2.5 active:cursor-grabbing"
       >
-        <span className="flex items-center gap-2 text-[11px] font-semibold tracking-wide">
-          <Activity size={14} style={{ color: colors.amber }} />
-          OPS DOCK
-        </span>
-        <span className="flex items-center gap-2 text-[10px]" style={{ color: colors.textSecondary }}>
-          {formatClock(live?.elapsedMinutes ?? 0)}
-          <span style={{ color: colors.amber }}>{simulationSpeed}x</span>
-          {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        </span>
-      </button>
+        <GripHorizontal size={16} style={{ color: colors.textDim }} />
+        {snap === 'peek' && (
+          <span className="flex items-center gap-2 px-3 text-[10px]" style={{ color: colors.textSecondary }}>
+            <span style={{ color: colors.amber }}>{formatClock(live?.elapsedMinutes ?? 0)}</span>
+            {crises.length} active · {busyUnits}/{resources.length} units busy
+          </span>
+        )}
+      </div>
 
-      {!collapsed && (
-        <div className="mobile-dock-body">
+      {snap !== 'peek' && (
+        <div className="mobile-dock-body flex min-h-0 flex-1 flex-col">
           <div className="grid grid-cols-4 gap-1 px-2 py-2 border-b" style={{ borderColor: colors.borderSubtle }}>
             <TinyStat label="handled" value={score?.handledIncidents ?? 0} onClick={() => { setActiveTab('incidents'); setIncidentFilter('resolved'); }} />
             <TinyStat label="missed" value={score?.missedIncidents ?? 0} onClick={() => { setActiveTab('incidents'); setIncidentFilter('missed'); }} />
@@ -185,7 +247,7 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
             })}
           </div>
 
-          <div className="mobile-dock-panel px-2 py-2 overflow-y-auto hide-scrollbar">
+          <div className="mobile-dock-panel min-h-0 flex-1 px-2 py-2 overflow-y-auto hide-scrollbar">
             {activeTab === 'units' && (
               <div className="space-y-1.5">
                 {dispatchMode === 'manual' && (
@@ -193,7 +255,7 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
                     Manual: pick an <span style={{ color: colors.success }}>available</span> unit, then tap an incident.
                   </div>
                 )}
-                {resources.slice(0, 5).map((resource) => {
+                {resources.slice(0, snap === 'full' ? undefined : 5).map((resource) => {
                   const selected = resource.id === selectedUnitId;
                   const isAvailable = resource.status === 'available';
                   const selectable = dispatchMode !== 'manual' || isAvailable;
@@ -262,7 +324,7 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
 
                 {incidentFilter === 'all' && crises.length === 0 && <EmptyRow label="No active incidents yet" />}
 
-                {incidentFilter === 'all' && crises.slice(0, 5).map((crisis) => {
+                {incidentFilter === 'all' && crises.slice(0, snap === 'full' ? undefined : 5).map((crisis) => {
                   const runtime = live?.incidents.find((incident) => incident.crisisId === crisis.id);
                   return (
                     <MobileIncidentRow
@@ -279,7 +341,7 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
 
                 {incidentFilter !== 'all' && (live?.incidents ?? [])
                   .filter((incident) => incident.status === incidentFilter)
-                  .slice(0, 5)
+                  .slice(0, snap === 'full' ? undefined : 5)
                   .map((incident) => {
                     const crisis = crises.find((candidate) => candidate.id === incident.crisisId);
                     if (!crisis) return null;
@@ -305,7 +367,7 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
             {activeTab === 'trace' && (
               <div className="space-y-1.5">
                 {traceEvents.length === 0 && <EmptyRow label="Trace appears after simulation or AI dispatch" />}
-                {traceEvents.slice(-3).reverse().map((event) => (
+                {traceEvents.slice(snap === 'full' ? -20 : -3).reverse().map((event) => (
                   <div key={event.id} className="rounded-lg px-2 py-2" style={{ background: colors.raised }}>
                     <div className="text-[10px] font-semibold" style={{ color: colors.amber }}>{event.phase}</div>
                     <div className="mt-1 text-[10px] leading-snug" style={{ color: colors.textSecondary }}>{event.decision}</div>
@@ -317,7 +379,7 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
             {activeTab === 'impact' && (
               <div className="space-y-1.5">
                 {impactSnapshots.length === 0 && <EmptyRow label="Impact appears after AI actions execute" />}
-                {impactSnapshots.slice(0, 3).map((snapshot) => (
+                {impactSnapshots.slice(0, snap === 'full' ? undefined : 3).map((snapshot) => (
                   <div key={snapshot.actionId} className="rounded-lg px-2 py-2" style={{ background: colors.raised }}>
                     <div className="text-[10px] font-semibold" style={{ color: colors.amber }}>{snapshot.actionId}</div>
                     <div className="mt-1 grid grid-cols-2 gap-1 text-[10px]" style={{ color: colors.textSecondary }}>

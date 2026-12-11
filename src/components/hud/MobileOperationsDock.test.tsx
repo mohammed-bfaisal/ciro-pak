@@ -37,7 +37,7 @@ describe('MobileOperationsDock', () => {
       />,
     );
 
-    expect(html).toContain('OPS DOCK');
+    expect(html).not.toContain('OPS DOCK');
     expect(html).toContain('Reset current run');
     expect(html).toContain('Units');
     expect(html).toContain('Incidents');
