@@ -4,6 +4,7 @@ import { Badge } from '../ui/Badge';
 import { CredibilityBar } from '../ui/CredibilityBar';
 import { getCrisisColor } from '../../constants/colors';
 import { colors } from '../../constants/colors';
+import { getCrisisSeverityScore } from '../../agents/crisisDetector';
 import { formatTimestamp, formatNumber, capitalize } from '../../utils/formatting';
 import { MapPin, Users, Clock } from 'lucide-react';
 
@@ -15,6 +16,7 @@ interface CrisisCardProps {
 
 export function CrisisCard({ crisis, onClick, index = 0 }: CrisisCardProps) {
   const crisisColor = getCrisisColor(crisis.type);
+  const severityScore = getCrisisSeverityScore(crisis);
 
   return (
     <motion.div
@@ -39,7 +41,10 @@ export function CrisisCard({ crisis, onClick, index = 0 }: CrisisCardProps) {
             {capitalize(crisis.type)}
           </span>
         </div>
-        <Badge label={crisis.severity} variant="severity" severity={crisis.severity} />
+        <div className="flex items-center gap-1.5">
+          <Badge label={crisis.severity} variant="severity" severity={crisis.severity} />
+          <span className="text-[11px] font-semibold" style={{ color: colors.amber }}>{severityScore}%</span>
+        </div>
       </div>
 
       <h3 className="text-sm font-medium mb-2" style={{ color: colors.textPrimary }}>

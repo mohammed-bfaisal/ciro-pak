@@ -12,6 +12,9 @@ import { ResourceBarChart } from '../charts/ResourceBar';
 import { SignalCard } from '../cards/SignalCard';
 import { colors, getCrisisColor } from '../../constants/colors';
 import { capitalize, formatCurrency } from '../../utils/formatting';
+import { getCrisisSeverityScore } from '../../agents/crisisDetector';
+import { getIncidentComplexity } from '../../agents/resourceAllocator';
+import { useSessionStore } from '../../store/sessionStore';
 
 interface CrisisPanelProps {
   crisisId: string | null;
@@ -30,6 +33,19 @@ export function CrisisPanel({ crisisId, onClose }: CrisisPanelProps) {
   const crisisSignals = signals.filter((s) => crisis.signalIds.includes(s.id));
   const crisisResources = resources.filter((r) => r.assignedCrisisId === crisis.id);
   const crisisColor = getCrisisColor(crisis.type);
+  const severityScore = getCrisisSeverityScore(crisis);
+  const complexity = getIncidentComplexity(crisis.type);
+  const live = useSessionStore((s) => s.live);
+  const runtime = live?.incidents.find((incident) => incident.crisisId === crisis.id);
+  const timeLabel = !runtime
+    ? 'Not yet revealed'
+    : runtime.status === 'resolved'
+      ? `Handled in ${Math.round(runtime.responseMinutes ?? (runtime.concludedAtMinute ?? live!.elapsedMinutes) - runtime.revealedAtMinute)} min`
+      : runtime.status === 'missed'
+        ? `Missed after ${Math.max(0, Math.round((runtime.concludedAtMinute ?? live!.elapsedMinutes) - runtime.revealedAtMinute))} min`
+        : runtime.status === 'queued'
+          ? 'Queued'
+          : `${Math.max(0, Math.round((live?.elapsedMinutes ?? 0) - runtime.revealedAtMinute))} min in progress`;
 
   const tabs = ['overview', 'signals', 'resources', 'actions', 'messages'];
 
@@ -101,11 +117,18 @@ export function CrisisPanel({ crisisId, onClose }: CrisisPanelProps) {
                 <div className="flex flex-col items-center gap-1">
                   <SeverityGauge severity={crisis.severity} size={80} />
                   <span className="text-[10px]" style={{ color: colors.textDim }}>Severity</span>
+                  <span className="text-sm font-semibold" style={{ color: colors.amber }}>{severityScore}%</span>
                 </div>
                 <div className="flex flex-col items-center gap-1">
                   <ConfidenceSparkline history={crisis.confidenceHistory} width={90} height={50} />
-                  <span className="text-[10px] mt-1" style={{ color: colors.textDim }}>Confidence</span>
+                  <span className="text-[10px] mt-1" style={{ color: colors.textDim }}>Confidence (Trust)</span>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <PanelStat label="Criticality" value={capitalize(crisis.severity)} color={colors.amber} />
+                <PanelStat label="Complexity" value={capitalize(complexity)} color={colors.info} />
+                <PanelStat label="Time handling" value={timeLabel} color={colors.success} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col items-center">
@@ -225,5 +248,14 @@ export function CrisisPanel({ crisisId, onClose }: CrisisPanelProps) {
         </AnimatePresence>
       </motion.div>
     </AnimatePresence>
+  );
+}
+
+function PanelStat({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <div className="rounded-lg p-2 text-center" style={{ background: colors.raised }}>
+      <div className="text-[9px] uppercase tracking-wide" style={{ color: colors.textDim }}>{label}</div>
+      <div className="mt-0.5 truncate text-xs font-semibold" style={{ color }}>{value}</div>
+    </div>
   );
 }

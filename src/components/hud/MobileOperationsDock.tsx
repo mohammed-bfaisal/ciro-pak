@@ -15,6 +15,8 @@ import {
   User,
 } from 'lucide-react';
 import { runAIDispatch } from '../../agents/orchestrator';
+import { getIncidentComplexity } from '../../agents/resourceAllocator';
+import { getCrisisSeverityScore } from '../../agents/crisisDetector';
 import { colors, getSeverityColor, getStatusColor } from '../../constants/colors';
 import { formatRouteEta, getOccupancyPercent } from '../../utils/formatting';
 import { useCityStore } from '../../store/cityStore';
@@ -22,8 +24,10 @@ import { useCrisisStore } from '../../store/crisisStore';
 import { useResourceStore } from '../../store/resourceStore';
 import { useSessionStore } from '../../store/sessionStore';
 import { resetDashboardRun } from '../../utils/dashboardRunState';
+import type { IncidentRuntime } from '../../types';
 
 type MobileDockTab = 'units' | 'incidents' | 'trace' | 'impact';
+type IncidentFilter = 'all' | 'resolved' | 'missed';
 
 interface MobileOperationsDockProps {
   showSignals: boolean;
@@ -40,6 +44,7 @@ const tabs: { id: MobileDockTab; label: string; icon: ComponentType<{ size?: num
 
 export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCrisis }: MobileOperationsDockProps) {
   const [activeTab, setActiveTab] = useState<MobileDockTab>('units');
+  const [incidentFilter, setIncidentFilter] = useState<IncidentFilter>('all');
   const [collapsed, setCollapsed] = useState(false);
   const [isAIDispatching, setIsAIDispatching] = useState(false);
   const city = useCityStore((s) => s.city);
@@ -111,8 +116,8 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
       {!collapsed && (
         <div className="mobile-dock-body">
           <div className="grid grid-cols-4 gap-1 px-2 py-2 border-b" style={{ borderColor: colors.borderSubtle }}>
-            <TinyStat label="handled" value={score?.handledIncidents ?? 0} />
-            <TinyStat label="missed" value={score?.missedIncidents ?? 0} />
+            <TinyStat label="handled" value={score?.handledIncidents ?? 0} onClick={() => { setActiveTab('incidents'); setIncidentFilter('resolved'); }} />
+            <TinyStat label="missed" value={score?.missedIncidents ?? 0} onClick={() => { setActiveTab('incidents'); setIncidentFilter('missed'); }} />
             <TinyStat label="trust" value={`${score?.publicTrust ?? 72}%`} />
             <TinyStat label="units" value={`${busyUnits}/${resources.length}`} />
           </div>
@@ -232,21 +237,68 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
 
             {activeTab === 'incidents' && (
               <div className="space-y-1.5">
-                {crises.length === 0 && <EmptyRow label="No active incidents yet" />}
-                {crises.slice(0, 5).map((crisis) => (
-                  <button
-                    key={crisis.id}
-                    onClick={() => onSelectCrisis(crisis.id)}
-                    className="w-full rounded-lg px-2 py-2 text-left"
-                    style={{ background: colors.raised }}
-                  >
-                    <span className="block truncate text-xs font-semibold" style={{ color: colors.textPrimary }}>{crisis.title}</span>
-                    <span className="mt-1 flex items-center justify-between text-[10px]">
-                      <span style={{ color: getSeverityColor(crisis.severity) }}>{crisis.severity}</span>
-                      <span style={{ color: colors.textDim }}>{crisis.status}</span>
+                {incidentFilter !== 'all' && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5" style={{ background: colors.raised }}>
+                    <span className="text-[10px] font-semibold" style={{ color: incidentFilter === 'resolved' ? colors.success : colors.danger }}>
+                      {incidentFilter === 'resolved' ? 'Handled' : 'Missed'} only
                     </span>
+                    <button onClick={() => setIncidentFilter('all')} className="text-[10px] font-semibold" style={{ color: colors.amber }}>
+                      Show all
+                    </button>
+                  </div>
+                )}
+
+                {incidentFilter === 'all' && crises.some((c) => c.status === 'resolved' || c.status === 'false_alarm') && (
+                  <button
+                    onClick={() => useCrisisStore.setState((state) => ({
+                      crises: state.crises.filter((c) => c.status !== 'resolved' && c.status !== 'false_alarm'),
+                    }))}
+                    className="w-full rounded-lg px-2 py-1.5 text-[10px] font-semibold"
+                    style={{ background: colors.raised, color: colors.textSecondary }}
+                  >
+                    Clear completed incidents
                   </button>
-                ))}
+                )}
+
+                {incidentFilter === 'all' && crises.length === 0 && <EmptyRow label="No active incidents yet" />}
+
+                {incidentFilter === 'all' && crises.slice(0, 5).map((crisis) => {
+                  const runtime = live?.incidents.find((incident) => incident.crisisId === crisis.id);
+                  return (
+                    <MobileIncidentRow
+                      key={crisis.id}
+                      title={crisis.title}
+                      severity={crisis.severity}
+                      severityScore={getCrisisSeverityScore(crisis)}
+                      complexity={getIncidentComplexity(crisis.type)}
+                      timeLabel={formatIncidentTime(runtime, live?.elapsedMinutes ?? 0)}
+                      onClick={() => onSelectCrisis(crisis.id)}
+                    />
+                  );
+                })}
+
+                {incidentFilter !== 'all' && (live?.incidents ?? [])
+                  .filter((incident) => incident.status === incidentFilter)
+                  .slice(0, 5)
+                  .map((incident) => {
+                    const crisis = crises.find((candidate) => candidate.id === incident.crisisId);
+                    if (!crisis) return null;
+                    return (
+                      <MobileIncidentRow
+                        key={crisis.id}
+                        title={crisis.title}
+                        severity={crisis.severity}
+                        severityScore={getCrisisSeverityScore(crisis)}
+                        complexity={getIncidentComplexity(crisis.type)}
+                        timeLabel={formatIncidentTime(incident, live?.elapsedMinutes ?? 0)}
+                        onClick={() => onSelectCrisis(crisis.id)}
+                      />
+                    );
+                  })}
+
+                {incidentFilter !== 'all' && (live?.incidents ?? []).filter((incident) => incident.status === incidentFilter).length === 0 && (
+                  <EmptyRow label={`No ${incidentFilter === 'resolved' ? 'handled' : 'missed'} incidents yet`} />
+                )}
               </div>
             )}
 
@@ -283,13 +335,54 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
   );
 }
 
-function TinyStat({ label, value }: { label: string; value: number | string }) {
+function TinyStat({ label, value, onClick }: { label: string; value: number | string; onClick?: () => void }) {
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div className="min-w-0 rounded-lg px-1.5 py-1.5" style={{ background: colors.raised }}>
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className="min-w-0 rounded-lg px-1.5 py-1.5 text-left"
+      style={{ background: colors.raised }}
+    >
       <div className="text-[9px] leading-tight" style={{ color: colors.textDim }}>{label}</div>
       <div className="truncate text-xs font-semibold leading-tight" style={{ color: colors.textPrimary }}>{value}</div>
-    </div>
+    </Tag>
   );
+}
+
+function MobileIncidentRow({
+  title, severity, severityScore, complexity, timeLabel, onClick,
+}: {
+  title: string;
+  severity: string;
+  severityScore: number;
+  complexity: string;
+  timeLabel: string;
+  onClick: () => void;
+}) {
+  return (
+    <button onClick={onClick} className="w-full rounded-lg px-2 py-2 text-left" style={{ background: colors.raised }}>
+      <span className="block truncate text-xs font-semibold" style={{ color: colors.textPrimary }}>{title}</span>
+      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]">
+        <span style={{ color: getSeverityColor(severity as never) }}>{severity}</span>
+        <span style={{ color: colors.amber }}>{severityScore}%</span>
+        <span style={{ color: colors.textDim }}>{complexity}</span>
+        <span style={{ color: colors.textDim }}>{timeLabel}</span>
+      </span>
+    </button>
+  );
+}
+
+function formatIncidentTime(runtime: IncidentRuntime | undefined, elapsedMinutes: number): string {
+  if (!runtime) return 'not yet revealed';
+  if (runtime.status === 'resolved') {
+    return `handled ${Math.round(runtime.responseMinutes ?? (runtime.concludedAtMinute ?? elapsedMinutes) - runtime.revealedAtMinute)}m`;
+  }
+  if (runtime.status === 'missed') {
+    return `missed ${Math.max(0, Math.round((runtime.concludedAtMinute ?? elapsedMinutes) - runtime.revealedAtMinute))}m`;
+  }
+  if (runtime.status === 'queued') return 'queued';
+  return `${Math.max(0, Math.round(elapsedMinutes - runtime.revealedAtMinute))}m active`;
 }
 
 function CommandButton({

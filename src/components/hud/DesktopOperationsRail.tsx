@@ -12,6 +12,8 @@ import {
   User,
 } from 'lucide-react';
 import { runAIDispatch } from '../../agents/orchestrator';
+import { getIncidentComplexity } from '../../agents/resourceAllocator';
+import { getCrisisSeverityScore } from '../../agents/crisisDetector';
 import { colors, getSeverityColor, getStatusColor } from '../../constants/colors';
 import { useCityStore } from '../../store/cityStore';
 import { useCrisisStore } from '../../store/crisisStore';
@@ -19,8 +21,10 @@ import { useResourceStore } from '../../store/resourceStore';
 import { useSessionStore } from '../../store/sessionStore';
 import { resetDashboardRun } from '../../utils/dashboardRunState';
 import { formatRouteEta, getOccupancyPercent } from '../../utils/formatting';
+import type { IncidentRuntime } from '../../types';
 
 type RailTab = 'units' | 'incidents' | 'trace' | 'impact';
+type IncidentFilter = 'all' | 'resolved' | 'missed';
 
 interface DesktopOperationsRailProps {
   onSelectCrisis: (id: string) => void;
@@ -35,6 +39,7 @@ const tabs: { id: RailTab; label: string; icon: ComponentType<{ size?: number }>
 
 export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailProps) {
   const [activeTab, setActiveTab] = useState<RailTab>('units');
+  const [incidentFilter, setIncidentFilter] = useState<IncidentFilter>('all');
   const [isAIDispatching, setIsAIDispatching] = useState(false);
   const city = useCityStore((state) => state.city);
   const live = useSessionStore((state) => state.live);
@@ -160,8 +165,18 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
       </section>
 
       <section className="grid grid-cols-4 gap-2 border-b px-3 py-3" style={{ borderColor: colors.borderSubtle }}>
-        <RailStat label="Handled" value={score?.handledIncidents ?? 0} color={colors.success} />
-        <RailStat label="Missed" value={score?.missedIncidents ?? 0} color={colors.danger} />
+        <RailStat
+          label="Handled"
+          value={score?.handledIncidents ?? 0}
+          color={colors.success}
+          onClick={() => { setActiveTab('incidents'); setIncidentFilter('resolved'); }}
+        />
+        <RailStat
+          label="Missed"
+          value={score?.missedIncidents ?? 0}
+          color={colors.danger}
+          onClick={() => { setActiveTab('incidents'); setIncidentFilter('missed'); }}
+        />
         <RailStat label="Trust" value={`${score?.publicTrust ?? 72}%`} color={colors.amber} />
         <RailStat label="Units" value={`${busyUnits}/${resources.length}`} color={colors.info} />
       </section>
@@ -263,27 +278,75 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
 
         {activeTab === 'incidents' && (
           <div className="space-y-2">
-            {crises.length === 0 && <EmptyState label="No active incidents yet" />}
-            {crises.map((crisis) => {
-              const assignedCount = resources.filter((resource) => resource.assignedCrisisId === crisis.id).length;
-              return (
-                <button
-                  key={crisis.id}
-                  type="button"
-                  onClick={() => onSelectCrisis(crisis.id)}
-                  className="w-full rounded-lg border px-3 py-2 text-left"
-                  style={{ background: colors.raised, borderColor: colors.borderSubtle }}
-                >
-                  <div className="truncate text-sm font-semibold" style={{ color: colors.textPrimary }}>
-                    {crisis.title}
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-3 text-[11px]">
-                    <span style={{ color: getSeverityColor(crisis.severity) }}>{crisis.severity}</span>
-                    <span style={{ color: colors.textDim }}>{assignedCount} unit{assignedCount === 1 ? '' : 's'}</span>
-                  </div>
+            {incidentFilter !== 'all' && (
+              <div className="flex items-center justify-between gap-2 rounded-lg px-3 py-2" style={{ background: colors.raised }}>
+                <span className="text-[11px] font-semibold" style={{ color: incidentFilter === 'resolved' ? colors.success : colors.danger }}>
+                  Showing {incidentFilter === 'resolved' ? 'handled' : 'missed'} incidents
+                </span>
+                <button type="button" onClick={() => setIncidentFilter('all')} className="text-[11px] font-semibold" style={{ color: colors.amber }}>
+                  Show all
                 </button>
+              </div>
+            )}
+
+            {incidentFilter === 'all' && crises.some((c) => c.status === 'resolved' || c.status === 'false_alarm') && (
+              <button
+                type="button"
+                onClick={() => useCrisisStore.setState((state) => ({
+                  crises: state.crises.filter((c) => c.status !== 'resolved' && c.status !== 'false_alarm'),
+                }))}
+                className="w-full rounded-lg px-3 py-2 text-[11px] font-semibold"
+                style={{ background: colors.raised, color: colors.textSecondary }}
+              >
+                Clear completed incidents
+              </button>
+            )}
+
+            {incidentFilter === 'all' && crises.length === 0 && <EmptyState label="No active incidents yet" />}
+
+            {incidentFilter === 'all' && crises.map((crisis) => {
+              const assignedCount = resources.filter((resource) => resource.assignedCrisisId === crisis.id).length;
+              const runtime = live?.incidents.find((incident) => incident.crisisId === crisis.id);
+              return (
+                <IncidentRow
+                  key={crisis.id}
+                  title={crisis.title}
+                  severity={crisis.severity}
+                  severityScore={getCrisisSeverityScore(crisis)}
+                  complexity={getIncidentComplexity(crisis.type)}
+                  timeLabel={formatIncidentTime(runtime, live?.elapsedMinutes ?? 0)}
+                  assignedCount={assignedCount}
+                  onClick={() => onSelectCrisis(crisis.id)}
+                  onDelete={crisis.status === 'resolved' || crisis.status === 'false_alarm'
+                    ? () => useCrisisStore.setState((state) => ({ crises: state.crises.filter((c) => c.id !== crisis.id) }))
+                    : undefined}
+                />
               );
             })}
+
+            {incidentFilter !== 'all' && (live?.incidents ?? [])
+              .filter((incident) => incident.status === incidentFilter)
+              .map((incident) => {
+                const crisis = crises.find((candidate) => candidate.id === incident.crisisId);
+                if (!crisis) return null;
+                const assignedCount = resources.filter((resource) => resource.assignedCrisisId === crisis.id).length;
+                return (
+                  <IncidentRow
+                    key={crisis.id}
+                    title={crisis.title}
+                    severity={crisis.severity}
+                    severityScore={getCrisisSeverityScore(crisis)}
+                    complexity={getIncidentComplexity(crisis.type)}
+                    timeLabel={formatIncidentTime(incident, live?.elapsedMinutes ?? 0)}
+                    assignedCount={assignedCount}
+                    onClick={() => onSelectCrisis(crisis.id)}
+                  />
+                );
+              })}
+
+            {incidentFilter !== 'all' && (live?.incidents ?? []).filter((incident) => incident.status === incidentFilter).length === 0 && (
+              <EmptyState label={`No ${incidentFilter === 'resolved' ? 'handled' : 'missed'} incidents yet`} />
+            )}
           </div>
         )}
 
@@ -358,13 +421,75 @@ function CommandButton({
   );
 }
 
-function RailStat({ label, value, color }: { label: string; value: number | string; color: string }) {
+function RailStat({
+  label, value, color, onClick,
+}: { label: string; value: number | string; color: string; onClick?: () => void }) {
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div className="min-w-0 rounded-lg px-2 py-2" style={{ background: colors.raised }}>
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className="min-w-0 rounded-lg px-2 py-2 text-left"
+      style={{ background: colors.raised, cursor: onClick ? 'pointer' : 'default' }}
+    >
       <div className="text-[10px] leading-tight" style={{ color: colors.textDim }}>{label}</div>
       <div className="truncate text-sm font-semibold leading-tight" style={{ color }}>{value}</div>
+    </Tag>
+  );
+}
+
+function IncidentRow({
+  title, severity, severityScore, complexity, timeLabel, assignedCount, onClick, onDelete,
+}: {
+  title: string;
+  severity: string;
+  severityScore: number;
+  complexity: string;
+  timeLabel: string;
+  assignedCount: number;
+  onClick: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <div className="w-full rounded-lg border px-3 py-2 text-left" style={{ background: colors.raised, borderColor: colors.borderSubtle }}>
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" onClick={onClick} className="min-w-0 flex-1 truncate text-left text-sm font-semibold" style={{ color: colors.textPrimary }}>
+          {title}
+        </button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onDelete(); }}
+            className="flex-shrink-0 text-[10px] font-semibold"
+            style={{ color: colors.textDim }}
+            title="Clear this incident"
+            aria-label="Clear this incident"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+      <button type="button" onClick={onClick} className="mt-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left text-[11px]">
+        <span style={{ color: getSeverityColor(severity as never) }}>{severity}</span>
+        <span style={{ color: colors.amber }}>{severityScore}% severity</span>
+        <span style={{ color: colors.textDim }}>{complexity}</span>
+        <span style={{ color: colors.textDim }}>{timeLabel}</span>
+        <span style={{ color: colors.textDim }}>{assignedCount} unit{assignedCount === 1 ? '' : 's'}</span>
+      </button>
     </div>
   );
+}
+
+function formatIncidentTime(runtime: IncidentRuntime | undefined, elapsedMinutes: number): string {
+  if (!runtime) return 'not yet revealed';
+  if (runtime.status === 'resolved') {
+    return `handled in ${Math.round(runtime.responseMinutes ?? (runtime.concludedAtMinute ?? elapsedMinutes) - runtime.revealedAtMinute)}m`;
+  }
+  if (runtime.status === 'missed') {
+    return `missed after ${Math.max(0, Math.round((runtime.concludedAtMinute ?? elapsedMinutes) - runtime.revealedAtMinute))}m`;
+  }
+  if (runtime.status === 'queued') return 'queued';
+  return `${Math.max(0, Math.round(elapsedMinutes - runtime.revealedAtMinute))}m in progress`;
 }
 
 function EmptyState({ label }: { label: string }) {
