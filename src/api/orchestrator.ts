@@ -144,6 +144,8 @@ const DEFAULT_ORCHESTRATOR_URL = 'http://127.0.0.1:8000';
 export function getOrchestratorBaseUrl(): string {
   const configured = import.meta.env.VITE_ORCHESTRATOR_URL as string | undefined;
   const cleaned = configured?.trim();
+  // In dev with nothing configured, use the page's own origin. Vite proxies /api and /ws (ADR-005).
+  if (!cleaned && import.meta.env.DEV && typeof window !== 'undefined') return window.location.origin;
   return (cleaned || DEFAULT_ORCHESTRATOR_URL).replace(/\/+$/, '');
 }
 
