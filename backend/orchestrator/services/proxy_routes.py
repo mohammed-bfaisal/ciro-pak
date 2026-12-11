@@ -1,0 +1,232 @@
+"""Routes, weather, traffic and the OpenRouter proxy, ported from the Node service (T-08, ADR-004).
+
+Same URLs and JSON shapes as backend/src so the web client only changes its base URL.
+Google Routes is not ported (zero budget). Routing uses OSRM and traffic is simulated.
+"""
+from __future__ import annotations
+
+import math
+import os
+from datetime import datetime, timezone
+from typing import Any
+
+import httpx
+from fastapi import APIRouter, Body, HTTPException
+
+OSRM_BASE_URL = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org").rstrip("/")
+OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
+
+# label, [lng, lat], OpenWeather query, scenario title
+CITIES: dict[str, tuple[str, tuple[float, float], str, str]] = {
+    "karachi": ("Karachi", (67.0011, 24.8607), "Karachi,PK", "Flood breach and heat emergency"),
+    "islamabad": ("Islamabad", (73.0479, 33.6844), "Islamabad,PK", "Sinkhole and respiratory emergency"),
+    "lahore": ("Lahore", (74.3587, 31.5204), "Lahore,PK", "Smog emergency and protest escalation"),
+    "rawalpindi": ("Rawalpindi", (73.0679, 33.6007), "Rawalpindi,PK", "Nullah flood and gas rupture"),
+    "faisalabad": ("Faisalabad", (73.1350, 31.4504), "Faisalabad,PK", "Chemical spill and heat power outage"),
+    "multan": ("Multan", (71.5249, 30.1575), "Multan,PK", "Extreme heat and underpass collapse"),
+    "gujranwala": ("Gujranwala", (74.1945, 32.1877), "Gujranwala,PK", "Factory fire and water contamination"),
+    "sialkot": ("Sialkot", (74.5229, 32.4945), "Sialkot,PK", "Flash flood and industrial effluent"),
+    "bahawalpur": ("Bahawalpur", (71.6836, 29.3956), "Bahawalpur,PK", "Sandstorm and hospital overload"),
+    "sargodha": ("Sargodha", (72.6748, 32.0830), "Sargodha,PK", "Canal breach and crop emergency"),
+    "peshawar": ("Peshawar", (71.5249, 34.0150), "Peshawar,PK", "Crowd surge and Kabul River flooding"),
+    "abbottabad": ("Abbottabad", (73.2117, 34.1463), "Abbottabad,PK", "Tremors and highway landslide"),
+    "quetta": ("Quetta", (66.9750, 30.1798), "Quetta,PK", "Earthquake and winter road closure"),
+    "gwadar": ("Gwadar", (62.3254, 25.1216), "Gwadar,PK", "Cyclone evacuation and tanker shortage"),
+    "hyderabad": ("Hyderabad", (68.3578, 25.3960), "Hyderabad,PK", "Industrial fire and drainage failure"),
+    "sukkur": ("Sukkur", (68.8570, 27.7052), "Sukkur,PK", "Indus surge and heat hospital crisis"),
+}
+
+FALLBACK_TEXT = (
+    "AI briefing unavailable from the hosted provider. Use the current signal feed, crisis severity, "
+    "route ETA, and resource status shown in CIRO to continue dispatch decisions."
+)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+# ── routing ──────────────────────────────────────────────────────────────────
+async def get_route(from_lng: float, from_lat: float, to_lng: float, to_lat: float) -> dict[str, Any] | None:
+    url = f"{OSRM_BASE_URL}/route/v1/driving/{from_lng},{from_lat};{to_lng},{to_lat}?overview=full&geometries=geojson"
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(url)
+            resp.raise_for_status()
+            data = resp.json()
+    except Exception:
+        return None
+    if data.get("code") != "Ok" or not data.get("routes"):
+        return None
+    r = data["routes"][0]
+    return {
+        "coords": r["geometry"]["coordinates"],
+        "etaSeconds": max(1, math.ceil(r["duration"])),
+        "etaMinutes": max(1, math.ceil(r["duration"] / 60)),
+        "distanceMeters": r.get("distance"),
+        "provider": "osrm",
+        "fallbackReason": "google_maps_key_missing",
+    }
+
+
+# ── weather ──────────────────────────────────────────────────────────────────
+def mock_weather(city: str, reason: str) -> dict[str, Any]:
+    label, (lng, lat), _q, scenario = CITIES[city]
+    if city == "karachi":
+        return {
+            "id": "weather-karachi-mock", "source": "weather",
+            "content": "Heavy rainfall alert - Karachi. 38mm/hr. Flash flood watch active. Humidity 89%. Temperature 34C.",
+            "location": {"lat": lat, "lng": lng, "label": "Karachi"}, "timestamp": _now(),
+            "credibilityScore": 0.85, "urgencyScore": 0.75, "isFlagged": False,
+            "rawData": {"provider": "OpenWeatherMap mock", "fallbackReason": reason, "rain_mm_hr": 38, "humidity": 89, "temp": 34},
+        }
+    return {
+        "id": f"weather-{city}-mock", "source": "weather",
+        "content": f"{label}: Weather feed indicates localized risk for {scenario}. Mock conditions used when API is unavailable.",
+        "location": {"lat": lat, "lng": lng, "label": label}, "timestamp": _now(),
+        "credibilityScore": 0.85, "urgencyScore": 0.55, "isFlagged": False,
+        "rawData": {"provider": "OpenWeatherMap mock", "fallbackReason": reason, "city": city, "scenario": scenario},
+    }
+
+
+async def get_weather(city: str) -> dict[str, Any]:
+    key = (os.getenv("WEATHER_API_KEY") or "").strip()
+    if not key:
+        return mock_weather(city, "weather_key_missing")
+    label, (lng, lat), query, _s = CITIES[city]
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get("https://api.openweathermap.org/data/2.5/weather",
+                                    params={"q": query, "appid": key, "units": "metric"})
+            resp.raise_for_status()
+            d = resp.json()
+    except Exception:
+        return mock_weather(city, "weather_provider_unavailable")
+    temp = float((d.get("main") or {}).get("temp", 30))
+    humidity = float((d.get("main") or {}).get("humidity", 55))
+    rain = float((d.get("rain") or {}).get("1h", 0))
+    desc = ((d.get("weather") or [{}])[0]).get("description") or "weather conditions unavailable"
+    heat = "Extreme heat warning." if temp > 40 else ""
+    rainw = "Heavy rainfall alert." if rain > 10 else ""
+    return {
+        "id": f"weather-{city}-live", "source": "weather",
+        "content": f"{desc}, {round(temp)}C, humidity {round(humidity)}%. {heat} {rainw}".strip(),
+        "location": {"lat": lat, "lng": lng, "label": label}, "timestamp": _now(),
+        "credibilityScore": 0.85,
+        "urgencyScore": min(1.0, max(0.0, (temp - 30) / 20 + rain / 50)),
+        "isFlagged": False,
+        "rawData": {"provider": "OpenWeatherMap", "temp": temp, "humidity": humidity, "rainMmHr": rain, "description": desc},
+    }
+
+
+# ── traffic (simulated, deterministic) ───────────────────────────────────────
+def congestion_from_speeds(current: float, free_flow: float, road_closure: bool = False) -> str:
+    if road_closure or current <= 5:
+        return "standstill"
+    ratio = current / max(1.0, free_flow)
+    if ratio >= 0.75:
+        return "free"
+    if ratio >= 0.45:
+        return "moderate"
+    return "heavy"
+
+
+def simulated_traffic(lat: float, lng: float) -> dict[str, Any]:
+    seed = abs(math.sin(lat * 17.91 + lng * 11.37))
+    free_flow = 46
+    current = max(4, round(free_flow * (0.25 + seed * 0.7)))
+    return {
+        "lat": lat, "lng": lng,
+        "congestionLevel": congestion_from_speeds(current, free_flow),
+        "currentSpeed": current, "freeFlowSpeed": free_flow, "provider": "simulated",
+        "updatedAt": _now(), "fallbackReason": "google_maps_key_missing",
+        "rawData": {"deterministicSeed": round(seed, 4)},
+    }
+
+
+# ── OpenRouter proxy ─────────────────────────────────────────────────────────
+def _clean_text(value: Any, code: str, max_len: int) -> str:
+    if not isinstance(value, str):
+        raise HTTPException(400, {"error": code, "message": f"{code} must be a string"})
+    cleaned = value.strip()
+    if not cleaned:
+        raise HTTPException(400, {"error": code, "message": f"{code} is required"})
+    if len(cleaned) > max_len:
+        raise HTTPException(400, {"error": code, "message": f"{code} must be {max_len} characters or fewer"})
+    return cleaned
+
+
+async def openrouter_chat(body: dict[str, Any]) -> dict[str, Any]:
+    default_model = (os.getenv("OPENROUTER_MODEL") or "openrouter/free").strip()
+    allowed = [m.strip() for m in (os.getenv("OPENROUTER_ALLOWED_MODELS") or default_model).split(",") if m.strip()] or [default_model]
+    max_tokens_env = min(int(os.getenv("OPENROUTER_MAX_TOKENS", "240") or 240), 1000)
+    prompt = _clean_text(body.get("prompt"), "prompt", 4000)
+    system = None if body.get("systemPrompt") is None else _clean_text(body.get("systemPrompt"), "system_prompt", 1200)
+    requested = body.get("model")
+    model = requested.strip() if isinstance(requested, str) and requested.strip() else default_model
+    if model not in allowed:
+        raise HTTPException(400, {"error": "model_not_allowed", "message": "model is not allowed for this deployment"})
+    rt = body.get("maxTokens")
+    max_tokens = min(max(int(rt) if isinstance(rt, (int, float)) and math.isfinite(rt) else max_tokens_env, 16), max_tokens_env)
+    t = body.get("temperature")
+    temperature = min(max(float(t), 0.0), 1.0) if isinstance(t, (int, float)) and math.isfinite(t) else 0.3
+
+    def fallback(reason: str) -> dict[str, Any]:
+        return {"provider": "fallback", "model": model, "fallbackReason": reason, "content": FALLBACK_TEXT}
+
+    key = (os.getenv("OPENROUTER_API_KEY") or "").strip()
+    if not key:
+        return fallback("openrouter_key_missing")
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+               "X-OpenRouter-Title": os.getenv("OPENROUTER_APP_TITLE") or "CIRO"}
+    if os.getenv("OPENROUTER_SITE_URL"):
+        headers["HTTP-Referer"] = os.environ["OPENROUTER_SITE_URL"]
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.post(OPENROUTER_CHAT_URL, headers=headers, json={
+                "model": model,
+                "messages": ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}],
+                "max_tokens": max_tokens, "temperature": temperature, "stream": False,
+            })
+            resp.raise_for_status()
+            data = resp.json()
+        content = (((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+    except Exception:
+        return fallback("openrouter_unavailable")
+    if not content:
+        return fallback("openrouter_unavailable")
+    u = data.get("usage") or {}
+    return {"provider": "openrouter", "model": data.get("model") or model, "content": content,
+            "usage": {"promptTokens": u.get("prompt_tokens"), "completionTokens": u.get("completion_tokens"),
+                      "totalTokens": u.get("total_tokens")}}
+
+
+def build_router() -> APIRouter:
+    router = APIRouter()
+
+    @router.get("/api/route")
+    async def route(fromLng: float, fromLat: float, toLng: float, toLat: float) -> dict[str, Any]:
+        if not all(map(math.isfinite, (fromLng, fromLat, toLng, toLat))):
+            raise HTTPException(400, {"error": "invalid_coordinates"})
+        result = await get_route(fromLng, fromLat, toLng, toLat)
+        if result is None:
+            raise HTTPException(503, {"error": "route_unavailable"})
+        return result
+
+    @router.get("/api/weather/{city}")
+    async def weather(city: str) -> dict[str, Any]:
+        if city not in CITIES:
+            raise HTTPException(400, {"error": "unknown_city"})
+        return await get_weather(city)
+
+    @router.get("/api/traffic/flow")
+    async def traffic(lat: float, lng: float) -> dict[str, Any]:
+        if not (math.isfinite(lat) and math.isfinite(lng)):
+            raise HTTPException(400, {"error": "invalid_coordinates"})
+        return simulated_traffic(lat, lng)
+
+    @router.post("/api/openrouter/chat")
+    async def chat(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        return await openrouter_chat(body)
+
+    return router

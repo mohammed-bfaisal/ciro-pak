@@ -101,6 +101,8 @@ If the backend or provider key is unavailable, the app falls back to mock weathe
 
 ## Google Cloud Run Backend
 
+> Update (T-08). The Node service in `backend/src` is retired. Routes, weather, traffic and the OpenRouter proxy now live in the Python orchestrator (`backend/orchestrator/services/proxy_routes.py`) with the same URLs. The Cloud Run notes below describe the old service and are kept for history. Deploy the orchestrator instead and point `VITE_API_BASE_URL` at it.
+
 The `backend/` directory is a standalone Express/TypeScript service designed to run as a stateless Cloud Run container. Its only job is key custody — it holds all provider secrets server-side and proxies requests from the frontend and APK so no secret ever touches the client bundle or Android build.
 
 ### How It Fits

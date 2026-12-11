@@ -37,6 +37,7 @@ from .services.resource_dispatcher import ResourceDispatcher
 from .services.storage import CONTENT_TYPE_TO_EXT, RecordingStorage
 from .services.verification_agent import VerificationClient
 from .services.whisper_worker import WhisperUnavailableError, WhisperWorker
+from .services.proxy_routes import build_router as build_proxy_router
 from .ops_adapter import OpsAdapter
 from .ops_bus import OpsBus
 from .ws_manager import WebSocketManager
@@ -116,6 +117,7 @@ def create_app(
 
     app.state.settings = cfg
     app.state.db = db
+    app.include_router(build_proxy_router())
     app.state.ws_manager = ws_manager
     app.state.ops_bus = ops_bus
     app.state.storage = storage
@@ -132,6 +134,12 @@ def create_app(
             "status": "ok",
             "service": "ciro-orchestrator",
             "timestamp": utc_now_iso(),
+            "features": {
+                "weatherProxy": bool(os.getenv("WEATHER_API_KEY")),
+                "trafficProxy": False,
+                "routingProxy": True,
+                "openrouterProxy": bool(cfg.openrouter_api_key),
+            },
             "phone": {
                 "provider": "twilio_sip",
                 "phoneNumber": cfg.twilio_phone_number,
