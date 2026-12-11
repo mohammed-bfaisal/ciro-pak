@@ -111,7 +111,7 @@ export function DesktopOperationsRail({ onSelectCrisis }: DesktopOperationsRailP
         <div className="grid grid-cols-3 gap-2">
           <CommandButton
             active={simulationRunning}
-            icon={simulationRunning ? Pause : Play}
+            icon={simulationRunning ? Activity : Play}
             label={simulationRunning ? 'Running' : 'Simulate'}
             onClick={startOrToggle}
           />
