@@ -26,6 +26,25 @@ const TRAFFIC_FLOW_LAYER_ID = 'traffic-flow-layer';
 const RESOURCE_COVERAGE_SOURCE_ID = 'resource-coverage-source';
 const RESOURCE_COVERAGE_LAYER_ID = 'resource-coverage-layer';
 
+// Vehicle markers only get a new currentPosition once per movement tick (every
+// MOVEMENT_TICK_MS, currently 250ms, regardless of simulation speed — speed just
+// changes how far each tick moves a unit). Snapping straight to that new position
+// on every tick reads as a teleport/jitter; easing smoothly toward it over roughly
+// one tick's wall-clock duration makes movement read as a continuous glide, same
+// as a real-time game engine interpolating positions every frame.
+const GLIDE_DURATION_MS = 260;
+
+function easeOutQuad(t: number): number {
+  return 1 - (1 - t) * (1 - t);
+}
+
+interface MarkerGlide {
+  from: [number, number];
+  to: [number, number];
+  startedAt: number;
+  raf: number;
+}
+
 interface CiroMapProps {
   city: City;
   onCrisisClick?: (crisisId: string) => void;
@@ -39,6 +58,7 @@ export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
   const signalMarkersRef  = useRef<maplibregl.Marker[]>([]);
   const crisisMarkersRef  = useRef<maplibregl.Marker[]>([]);
   const vehicleMarkersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
+  const vehicleGlidesRef  = useRef<Map<string, MarkerGlide>>(new Map());
   const onMapDragStartRef = useRef(onMapDragStart);
   useEffect(() => { onMapDragStartRef.current = onMapDragStart; }, [onMapDragStart]);
 
@@ -403,7 +423,9 @@ export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
 
-    // Clear every existing vehicle marker before recreating
+    // Clear every existing vehicle marker (and any glide animation targeting it) before recreating
+    vehicleGlidesRef.current.forEach((g) => cancelAnimationFrame(g.raf));
+    vehicleGlidesRef.current.clear();
     vehicleMarkersRef.current.forEach((m) => m.remove());
     vehicleMarkersRef.current.clear();
 
@@ -440,9 +462,9 @@ export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rebuildKey]);
 
-  // Vehicle marker position updates — cheap, runs on every tick.
-  // setLngLat() moves the existing DOM element via CSS transform;
-  // no marker is destroyed or created, so there are no overflow artifacts.
+  // Vehicle marker position updates — runs on every tick, but glides each
+  // marker smoothly from wherever it currently sits to the new tick position
+  // over GLIDE_DURATION_MS instead of snapping, so movement reads as continuous.
   useEffect(() => {
     const locationGroups = new Map<string, typeof resources>();
     resources.forEach((r) => {
@@ -453,21 +475,60 @@ export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
 
     resources.forEach((resource) => {
       const marker = vehicleMarkersRef.current.get(resource.id);
-      if (marker) {
-        const key = `${resource.currentPosition.lng.toFixed(5)},${resource.currentPosition.lat.toFixed(5)}`;
-        const group = locationGroups.get(key)!;
-        const index = group.findIndex((g) => g.id === resource.id);
-        const offsetX = group.length > 1 ? (index - (group.length - 1) / 2) * 18 : 0;
+      if (!marker) return;
 
-        marker.setLngLat([resource.currentPosition.lng, resource.currentPosition.lat]);
-        marker.setOffset([offsetX, 0]);
+      const key = `${resource.currentPosition.lng.toFixed(5)},${resource.currentPosition.lat.toFixed(5)}`;
+      const group = locationGroups.get(key)!;
+      const index = group.findIndex((g) => g.id === resource.id);
+      const offsetX = group.length > 1 ? (index - (group.length - 1) / 2) * 18 : 0;
+      marker.setOffset([offsetX, 0]);
+
+      const to: [number, number] = [resource.currentPosition.lng, resource.currentPosition.lat];
+      const existing = vehicleGlidesRef.current.get(resource.id);
+      const currentLngLat = marker.getLngLat();
+      const from: [number, number] = existing ? existing.to : [currentLngLat.lng, currentLngLat.lat];
+
+      // No real movement this tick (e.g. unit idle at a station) — snap once, skip animating.
+      if (from[0] === to[0] && from[1] === to[1]) {
+        if (existing) cancelAnimationFrame(existing.raf);
+        vehicleGlidesRef.current.delete(resource.id);
+        marker.setLngLat(to);
+        return;
       }
+
+      if (existing) cancelAnimationFrame(existing.raf);
+
+      const glide: MarkerGlide = { from, to, startedAt: performance.now(), raf: 0 };
+      const step = () => {
+        const elapsed = performance.now() - glide.startedAt;
+        const t = Math.min(1, elapsed / GLIDE_DURATION_MS);
+        const eased = easeOutQuad(t);
+        marker.setLngLat([
+          glide.from[0] + (glide.to[0] - glide.from[0]) * eased,
+          glide.from[1] + (glide.to[1] - glide.from[1]) * eased,
+        ]);
+        if (t < 1) {
+          glide.raf = requestAnimationFrame(step);
+        } else {
+          vehicleGlidesRef.current.delete(resource.id);
+        }
+      };
+      glide.raf = requestAnimationFrame(step);
+      vehicleGlidesRef.current.set(resource.id, glide);
     });
 
     if (mapInstance.current?.isStyleLoaded()) {
       updateRouteLayer(mapInstance.current, resources);
     }
   }, [resources]);
+
+  // Cancel all in-flight glide animations on unmount.
+  useEffect(() => {
+    return () => {
+      vehicleGlidesRef.current.forEach((g) => cancelAnimationFrame(g.raf));
+      vehicleGlidesRef.current.clear();
+    };
+  }, []);
 
   // Crosshair cursor in manual dispatch mode with unit selected
   useEffect(() => {
