@@ -6,7 +6,7 @@ import { useUnitLayer } from '../console/layers/useUnitLayer';
 import { useCityStore } from '../store/cityStore';
 import { useOpsStore } from '../ops/opsStore';
 import { useOpsFeed } from '../ops/useOpsFeed';
-import { OfflineDemoBadge } from '../ops/OfflineDemoBadge';
+import { TopStrip } from '../console/TopStrip';
 
 function Layers() {
   const map = useMap();
@@ -24,11 +24,11 @@ export function ConsolePage() {
   const city = useCityStore((s) => s.city);
   const { mode } = useOpsFeed('live');
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#080808]">
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#080808]">
       <MapCanvas city={city}>
         <Layers />
       </MapCanvas>
-      {mode === 'offline-demo' && <OfflineDemoBadge className="absolute left-3 top-3 z-10" />}
+      <TopStrip feed={mode} />
     </div>
   );
 }

@@ -11,7 +11,15 @@ import { ConsolePage } from './pages/ConsolePage'
 
 function App() {
   return (
-    <Shell>
+    <Routes>
+      <Route path="/console" element={<ConsolePage />} />
+      <Route path="*" element={<Shell><LegacyRoutes /></Shell>} />
+    </Routes>
+  )
+}
+
+function LegacyRoutes() {
+  return (
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/signals" element={<SignalsPage />} />
@@ -19,10 +27,8 @@ function App() {
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/trace" element={<TracePage />} />
         <Route path="/compare" element={<ComparePage />} />
-        <Route path="/console" element={<ConsolePage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Routes>
-    </Shell>
   )
 }
 

@@ -11,6 +11,8 @@ export interface CallState {
 
 export interface OpsState {
   lastSeq: number;
+  /** Timestamp of the newest event. The shift clock is lastAt minus shift.started_at. */
+  lastAt: string | null;
   /** True when an event arrived with a seq gap. The client should refetch with `since`. */
   gap: boolean;
   shift: Shift | null;
@@ -28,6 +30,7 @@ export interface OpsState {
 
 export const initialOpsState: OpsState = {
   lastSeq: -1,
+  lastAt: null,
   gap: false,
   shift: null,
   calls: {},
@@ -45,12 +48,12 @@ export const initialOpsState: OpsState = {
 export function opsReducer(state: OpsState, ev: OpsEvent): OpsState {
   // Replays and reconnects can resend events. Each seq applies once.
   if (ev.seq <= state.lastSeq) return state;
-  const base: OpsState = { ...state, lastSeq: ev.seq, gap: state.lastSeq >= 0 && ev.seq > state.lastSeq + 1 ? true : state.gap };
+  const base: OpsState = { ...state, lastSeq: ev.seq, lastAt: ev.at, gap: state.lastSeq >= 0 && ev.seq > state.lastSeq + 1 ? true : state.gap };
 
   switch (ev.type) {
     case 'shift.started':
       // A new shift starts from a clean slate but keeps the sequence cursor.
-      return { ...initialOpsState, lastSeq: ev.seq, shift: ev.shift };
+      return { ...initialOpsState, lastSeq: ev.seq, lastAt: ev.at, shift: ev.shift };
     case 'call.received':
       return { ...base, calls: { ...base.calls, [ev.call.id]: { stub: ev.call, partial: '' } } };
     case 'call.transcript.partial': {

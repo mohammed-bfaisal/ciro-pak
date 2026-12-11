@@ -75,6 +75,10 @@ describe('opsReducer', () => {
     expect(s.gap).toBe(true);
     expect(s.pressure.value).toBe(3);
   });
+  it('tracks the newest event time', () => {
+    const s = run([{ type: 'pressure.updated', value: 1, trend: 0 }, { type: 'pressure.updated', value: 2, trend: 0 }]);
+    expect(s.lastAt).toBe(AT);
+  });
   it('a new shift resets state', () => {
     const s = run([
       { type: 'incident.created', incident: inc },
