@@ -29,7 +29,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enableWeatherUpdates: true,
   enableTrafficUpdates: false,
   preferBackendData: true,
-  mapStyle: 'satellite',
+  mapStyle: 'dark',
 };
 
 export const useSettingsStore = create<SettingsState>((set) => ({

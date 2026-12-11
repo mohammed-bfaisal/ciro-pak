@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { getMapStyle, CITY_COORDS } from '../../constants/mapStyles';
+import { getMapStyle, applyCiroDarkTheme, CITY_COORDS } from '../../constants/mapStyles';
 import { useSignalStore } from '../../store/signalStore';
 import { useCrisisStore } from '../../store/crisisStore';
 import { useResourceStore } from '../../store/resourceStore';
@@ -140,6 +140,15 @@ export function CiroMap({ city, onCrisisClick, onMapDragStart }: CiroMapProps) {
   useEffect(() => {
     if (!mapInstance.current) return;
     mapInstance.current.setStyle(getMapStyle(mapStyle));
+  }, [mapStyle]);
+
+  // Re-theme the dark base style to our own black/amber palette instead of
+  // CARTO's default blue-gray roads — runs on first load and again every
+  // time the dark style reloads (style swap back from satellite, etc.).
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map || mapStyle !== 'dark') return;
+    return runWhenStyleReady(map, () => applyCiroDarkTheme(map));
   }, [mapStyle]);
 
   // Fly to city on change
