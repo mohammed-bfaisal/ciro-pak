@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import re
 import wave
 from dataclasses import dataclass, field
@@ -11,6 +12,8 @@ from typing import Any
 import httpx
 import numpy as np
 from scipy.signal import resample_poly
+
+logger = logging.getLogger(__name__)
 
 
 URDU_ENGLISH_EMERGENCY_PROMPT = (
@@ -116,6 +119,14 @@ def load_audio_to_16khz_mono(audio_path: Path) -> np.ndarray:
     return waveform.squeeze(0).to(torch.float32).numpy()
 
 
+def is_retryable_provider_error(exc: Exception) -> bool:
+    """True for rate limits, server errors and network failures, which justify trying another provider."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        return code == 429 or code >= 500
+    return isinstance(exc, (httpx.TransportError, httpx.TimeoutException))
+
+
 class WhisperWorker:
     """Automatic Whisper transcription worker supporting mixed Urdu-English speech."""
 
@@ -144,29 +155,30 @@ class WhisperWorker:
                 raise WhisperUnavailableError("WHISPER_WORKER_URL is not configured")
             return await self._transcribe_remote(audio_path, language_hint)
 
-        if self.mode == "groq" or (self.mode == "auto" and self.groq_api_key):
-            if not self.groq_api_key:
-                raise WhisperUnavailableError("GROQ_API_KEY is not configured")
-            return await self._transcribe_openai_compatible(
-                url="https://api.groq.com/openai/v1/audio/transcriptions",
-                api_key=self.groq_api_key,
-                model="whisper-large-v3",
-                provider="groq-whisper-large-v3",
-                audio_path=audio_path,
-                language_hint=language_hint,
-            )
+        # Cloud providers are tried in order. In auto mode a rate limit (429), a server error or a
+        # network failure moves on to the next provider and finally to local Whisper (spec 6.3).
+        # An explicit mode never falls back, so a misconfiguration is not hidden.
+        auto = self.mode == "auto"
+        cloud: list[tuple[str, str, str, str, str | None]] = []
+        if self.mode == "groq" or (auto and self.groq_api_key):
+            cloud.append(("https://api.groq.com/openai/v1/audio/transcriptions", "whisper-large-v3",
+                          "groq-whisper-large-v3", "GROQ_API_KEY", self.groq_api_key))
+        if self.mode == "openai" or (auto and self.openai_api_key):
+            cloud.append(("https://api.openai.com/v1/audio/transcriptions", "whisper-1",
+                          "openai-whisper-1", "OPENAI_API_KEY", self.openai_api_key))
 
-        if self.mode == "openai" or (self.mode == "auto" and self.openai_api_key):
-            if not self.openai_api_key:
-                raise WhisperUnavailableError("OPENAI_API_KEY is not configured")
-            return await self._transcribe_openai_compatible(
-                url="https://api.openai.com/v1/audio/transcriptions",
-                api_key=self.openai_api_key,
-                model="whisper-1",
-                provider="openai-whisper-1",
-                audio_path=audio_path,
-                language_hint=language_hint,
-            )
+        for url, model, provider, key_name, api_key in cloud:
+            if not api_key:
+                raise WhisperUnavailableError(f"{key_name} is not configured")
+            try:
+                return await self._transcribe_openai_compatible(
+                    url=url, api_key=api_key, model=model, provider=provider,
+                    audio_path=audio_path, language_hint=language_hint,
+                )
+            except Exception as exc:
+                if not auto or not is_retryable_provider_error(exc):
+                    raise
+                logger.warning("%s failed (%s), falling back", provider, exc)
 
         return await self._transcribe_local_transformers(audio_path, language_hint)
 
