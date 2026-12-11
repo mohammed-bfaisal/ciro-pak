@@ -34,7 +34,7 @@
       "additionalProperties": false
     },
     "IncidentType": {"enum": ["fire", "flood", "road_accident", "medical", "heat_emergency", "building_collapse", "power_outage", "crowd_unrest", "disease_cluster", "unknown"]},
-    "Severity": {"enum": ["low", "high", "critical"]},
+    "Severity": {"enum": ["low", "medium", "high", "critical"]},
     "UnitType": {"enum": ["ambulance", "fire_truck", "rescue_team", "police_unit", "water_tanker", "medical_outreach"]},
     "Shift": {
       "type": "object",

@@ -8,7 +8,7 @@ export interface Point {
 
 export type IncidentType = 'fire' | 'flood' | 'road_accident' | 'medical' | 'heat_emergency' | 'building_collapse' | 'power_outage' | 'crowd_unrest' | 'disease_cluster' | 'unknown';
 
-export type Severity = 'low' | 'high' | 'critical';
+export type Severity = 'low' | 'medium' | 'high' | 'critical';
 
 export type UnitType = 'ambulance' | 'fire_truck' | 'rescue_team' | 'police_unit' | 'water_tanker' | 'medical_outreach';
 

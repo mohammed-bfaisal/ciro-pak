@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -36,6 +37,8 @@ from .services.resource_dispatcher import ResourceDispatcher
 from .services.storage import CONTENT_TYPE_TO_EXT, RecordingStorage
 from .services.verification_agent import VerificationClient
 from .services.whisper_worker import WhisperUnavailableError, WhisperWorker
+from .ops_adapter import OpsAdapter
+from .ops_bus import OpsBus
 from .ws_manager import WebSocketManager
 
 
@@ -55,6 +58,8 @@ def create_app(
 
     db = OrchestratorDatabase(cfg.db_path, cfg.seed_resources_path)
     ws_manager = WebSocketManager()
+    ops_bus = OpsBus(validate=bool(os.environ.get("CIRO_VALIDATE_OPS_EVENTS")))
+    ws_manager.add_listener(OpsAdapter(ops_bus).handle)
     storage = RecordingStorage(cfg.storage_dir / "recordings")
     whisper = whisper_worker or WhisperWorker(
         mode=cfg.whisper_mode,
@@ -112,6 +117,7 @@ def create_app(
     app.state.settings = cfg
     app.state.db = db
     app.state.ws_manager = ws_manager
+    app.state.ops_bus = ops_bus
     app.state.storage = storage
     app.state.whisper = whisper
     app.state.verifier = verifier
@@ -435,6 +441,21 @@ def create_app(
             await ws_manager.disconnect(websocket)
         except Exception:
             await ws_manager.disconnect(websocket)
+
+    # ─── Ops console event stream (T-06) ─────────────────────────────────────
+    @app.websocket("/ws/ops")
+    async def ops_websocket(websocket: WebSocket, shift: str = "live", since: int = -1) -> None:
+        await ops_bus.attach(shift, websocket, since)
+        try:
+            while True:
+                await websocket.receive_text()
+        except Exception:
+            ops_bus.detach(shift, websocket)
+
+    @app.get("/api/shifts/{shift_id}/events")
+    async def shift_events(shift_id: str, since: int = -1) -> dict[str, Any]:
+        events = ops_bus.since(shift_id, since)
+        return {"shift": shift_id, "events": events, "last_seq": events[-1]["seq"] if events else since}
 
     return app
 
