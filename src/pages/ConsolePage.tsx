@@ -7,6 +7,7 @@ import { useCityStore } from '../store/cityStore';
 import { useOpsStore } from '../ops/opsStore';
 import { useOpsFeed } from '../ops/useOpsFeed';
 import { TopStrip } from '../console/TopStrip';
+import { IncidentQueue } from '../console/IncidentQueue';
 
 function Layers() {
   const map = useMap();
@@ -29,6 +30,7 @@ export function ConsolePage() {
         <Layers />
       </MapCanvas>
       <TopStrip feed={mode} />
+      <IncidentQueue className="absolute bottom-24 left-0 top-12 z-10 w-80 border-r border-white/10 bg-[#080808]/85 backdrop-blur" />
     </div>
   );
 }
