@@ -53,7 +53,7 @@ export function ResourcesPage() {
           </div>
         ) : (
           resources.map((resource) => (
-            <ResourceCard key={resource.id} resource={resource} />
+            <ResourceCard key={resource.id} resource={resource} allResources={resources} />
           ))
         )}
       </div>
