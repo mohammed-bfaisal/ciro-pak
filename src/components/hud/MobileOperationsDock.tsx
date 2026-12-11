@@ -84,6 +84,8 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
   };
 
   const onHandlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // Prevent the browser's native text-selection/scroll drag from competing with ours.
+    e.preventDefault();
     const viewportH = window.innerHeight;
     const startHeightPx = sheetRef.current?.getBoundingClientRect().height ?? heightForSnap(snap, viewportH);
     dragState.current = { startY: e.clientY, startHeightPx, viewportH };
@@ -164,7 +166,8 @@ export function MobileOperationsDock({ showSignals, onToggleSignals, onSelectCri
         onPointerUp={onHandlePointerUp}
         onPointerCancel={onHandlePointerUp}
         onClick={() => setSnap(snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'peek')}
-        className="flex flex-shrink-0 cursor-grab flex-col items-center gap-1.5 pb-1.5 pt-2.5 active:cursor-grabbing"
+        className="flex flex-shrink-0 cursor-grab flex-col items-center gap-1.5 pb-1.5 pt-2.5 active:cursor-grabbing select-none"
+        style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
       >
         <GripHorizontal size={16} style={{ color: colors.textDim }} />
         {snap === 'peek' && (
