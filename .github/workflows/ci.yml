@@ -1,0 +1,48 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: OpsEvent types are up to date
+        run: npm run ops:types:check
+      - name: Lint
+        run: npx eslint src
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+      - name: Unit tests
+        run: npm test
+
+  orchestrator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Heavy ML packages (torch, transformers) are not installed in CI. Tests that need them
+      # must skip themselves when the import is missing.
+      - run: pip install pytest jsonschema fastapi httpx pydantic python-dotenv websockets python-multipart
+      - run: python -m pytest backend/orchestrator/tests -q -p no:cacheprovider
+        env:
+          PYTHONPATH: backend
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
