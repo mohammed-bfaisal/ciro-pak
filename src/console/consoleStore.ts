@@ -8,6 +8,8 @@ interface ConsoleState {
   selectedUnitId: string | null;
   panelTab: PanelTab;
   briefOpen: boolean;
+  notice: string | null;
+  setNotice: (n: string | null) => void;
   toggleSound: () => void;
   selectIncident: (id: string | null) => void;
   selectUnit: (id: string | null) => void;
@@ -22,10 +24,12 @@ export const useConsoleStore = create<ConsoleState>((set) => ({
   selectedUnitId: null,
   panelTab: 'overview',
   briefOpen: true,
+  notice: null,
+  setNotice: (notice) => set({ notice }),
   toggleSound: () => set((s) => ({ soundOn: !s.soundOn })),
-  // Selecting an incident clears a unit selection and the other way round, so one thing is selected at a time.
-  selectIncident: (id) => set({ selectedIncidentId: id, selectedUnitId: null, panelTab: 'overview' }),
-  selectUnit: (id) => set({ selectedUnitId: id, selectedIncidentId: null }),
+  // A unit pick and an incident pick can coexist. Click a unit, then an incident, assigns it.
+  selectIncident: (id) => set({ selectedIncidentId: id, panelTab: 'overview' }),
+  selectUnit: (id) => set({ selectedUnitId: id }),
   setPanelTab: (panelTab) => set({ panelTab }),
   toggleBrief: () => set((s) => ({ briefOpen: !s.briefOpen })),
   clearSelection: () => set({ selectedIncidentId: null, selectedUnitId: null }),

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOpsStore } from '../ops/opsStore';
 import type { UnitType } from '../ops/types';
 import { useConsoleStore } from './consoleStore';
+import { useDispatch } from './useDispatch';
 import { formatClock } from './format';
 import { deadlineMs, isUrgent, needChips, priorityOf, remainingFraction, sortQueue, titleOf, TYPE_LABEL } from './incidents';
 import { INCIDENT_COLORS, UNIT_COLORS } from './theme';
@@ -47,6 +48,8 @@ export function IncidentQueue({ className = '' }: { className?: string }) {
   const selectedId = useConsoleStore((s) => s.selectedIncidentId);
   const select = useConsoleStore((s) => s.selectIncident);
   const nowMs = useNowMs(lastAt);
+  const dispatch = useDispatch();
+  const unitPick = useConsoleStore((s) => s.selectedUnitId);
 
   const queue = useMemo(() => sortQueue(Object.values(incidents)), [incidents]);
 
@@ -73,7 +76,9 @@ export function IncidentQueue({ className = '' }: { className?: string }) {
           <button
             key={inc.id}
             type="button"
-            onClick={() => select(active ? null : inc.id)}
+            onClick={() => (unitPick ? dispatch(unitPick, inc.id) : select(active ? null : inc.id))}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); const u = e.dataTransfer.getData('text/unit'); if (u) dispatch(u, inc.id); }}
             aria-pressed={active}
             className={`group flex w-full flex-col gap-2 rounded-lg border bg-[#111] p-2.5 text-left transition-colors hover:bg-[#1a1a1a] ${
               active ? 'border-amber-500' : urgent ? 'border-red-400/70' : 'border-white/10'
