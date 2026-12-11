@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useOpsStore } from '../ops/opsStore';
+import type { FeedMode } from '../ops/useOpsFeed';
 import type { UnitType } from '../ops/types';
 import { useConsoleStore } from './consoleStore';
 import { useDispatch } from './useDispatch';
@@ -40,7 +41,7 @@ function Ring({ fraction, urgent, color }: { fraction: number; urgent: boolean; 
 }
 
 /** Left-hand queue, 320 px wide on desktop (spec 11.3). Highest priority first. */
-export function IncidentQueue({ className = '' }: { className?: string }) {
+export function IncidentQueue({ className = '', feed }: { className?: string; feed?: FeedMode }) {
   const incidents = useOpsStore((s) => s.incidents);
   const assignments = useOpsStore((s) => s.assignments);
   const units = useOpsStore((s) => s.units);
@@ -52,6 +53,16 @@ export function IncidentQueue({ className = '' }: { className?: string }) {
   const unitPick = useConsoleStore((s) => s.selectedUnitId);
 
   const queue = useMemo(() => sortQueue(Object.values(incidents)), [incidents]);
+
+  if (queue.length === 0 && feed === 'connecting') {
+    return (
+      <aside className={`flex flex-row gap-2 p-2 md:flex-col ${className}`} aria-busy="true" aria-label="Loading incidents">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-[74px] w-[260px] shrink-0 animate-pulse rounded-lg border border-white/5 bg-[#111] md:w-full" />
+        ))}
+      </aside>
+    );
+  }
 
   if (queue.length === 0) {
     return (

@@ -9,6 +9,7 @@ import { useOpsFeed } from '../ops/useOpsFeed';
 import { TopStrip } from '../console/TopStrip';
 import { IncidentQueue } from '../console/IncidentQueue';
 import { ContextPanel } from '../console/ContextPanel';
+import { StateBanners } from '../console/StateBanners';
 import { UnitTray } from '../console/UnitTray';
 import { useConsoleKeys } from '../console/useConsoleKeys';
 import { useConsoleSounds } from '../console/useConsoleSounds';
@@ -36,9 +37,10 @@ export function ConsolePage() {
         <Layers />
       </MapCanvas>
       <TopStrip feed={mode} />
+      <StateBanners feed={mode} />
       <ContextPanel className="absolute inset-x-0 bottom-[88px] z-20 max-h-[45dvh] rounded-t-xl border-t border-white/10 bg-[#080808]/95 backdrop-blur md:inset-x-auto md:right-0 md:top-12 md:max-h-none md:w-[380px] md:rounded-none md:border-l md:border-t-0" />
       <UnitTray className="absolute inset-x-0 bottom-0 z-10 h-[88px] border-t border-white/10 bg-[#080808]/90 backdrop-blur" />
-      <IncidentQueue className="absolute inset-x-0 top-12 z-10 border-b border-white/10 bg-[#080808]/85 backdrop-blur md:bottom-[88px] md:right-auto md:w-80 md:border-b-0 md:border-r" />
+      <IncidentQueue feed={mode} className="absolute inset-x-0 top-12 z-10 border-b border-white/10 bg-[#080808]/85 backdrop-blur md:bottom-[88px] md:right-auto md:w-80 md:border-b-0 md:border-r" />
     </div>
   );
 }
