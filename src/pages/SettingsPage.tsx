@@ -128,15 +128,15 @@ export function SettingsPage() {
           <StatusCard
             icon={<Cloud size={18} />}
             label="Weather proxy"
-            value={health?.features.weatherProxy ? 'Ready' : 'Fallback'}
-            tone={health?.features.weatherProxy ? 'good' : 'warn'}
+            value={health?.features?.weatherProxy ? 'Ready' : 'Fallback'}
+            tone={health?.features?.weatherProxy ? 'good' : 'warn'}
             detail={settings.enableWeatherUpdates ? 'Updates enabled' : 'Updates disabled'}
           />
           <StatusCard
             icon={<Activity size={18} />}
             label="Google traffic proxy"
-            value={health?.features.trafficProxy ? 'Ready' : 'Fallback'}
-            tone={health?.features.trafficProxy ? 'good' : 'warn'}
+            value={health?.features?.trafficProxy ? 'Ready' : 'Fallback'}
+            tone={health?.features?.trafficProxy ? 'good' : 'warn'}
             detail={settings.enableTrafficUpdates ? 'Updates enabled' : 'Updates disabled'}
           />
         </section>

@@ -1,34 +1,23 @@
-import { Routes, Route } from 'react-router-dom'
-import { Shell } from './components/layout/Shell'
-import { Dashboard } from './pages/Dashboard'
-import { SignalsPage } from './pages/SignalsPage'
-import { CrisesPage } from './pages/CrisesPage'
-import { ResourcesPage } from './pages/ResourcesPage'
-import { TracePage } from './pages/TracePage'
+import { Routes, Route, Navigate, Link } from 'react-router-dom'
 import { ComparePage } from './pages/ComparePage'
-import { SettingsPage } from './pages/SettingsPage'
 import { ConsolePage } from './pages/ConsolePage'
 
+/** One console. Compare stays reachable at /compare until the after-action report replaces it (T-35). */
 function App() {
   return (
     <Routes>
       <Route path="/console" element={<ConsolePage />} />
-      <Route path="*" element={<Shell><LegacyRoutes /></Shell>} />
+      <Route
+        path="/compare"
+        element={(
+          <div className="flex h-[100dvh] flex-col bg-[#080808]">
+            <Link to="/console" className="px-4 py-2 text-xs text-amber-400 hover:underline">Back to the console</Link>
+            <div className="min-h-0 flex-1"><ComparePage /></div>
+          </div>
+        )}
+      />
+      <Route path="*" element={<Navigate to="/console" replace />} />
     </Routes>
-  )
-}
-
-function LegacyRoutes() {
-  return (
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/signals" element={<SignalsPage />} />
-        <Route path="/crises" element={<CrisesPage />} />
-        <Route path="/resources" element={<ResourcesPage />} />
-        <Route path="/trace" element={<TracePage />} />
-        <Route path="/compare" element={<ComparePage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-      </Routes>
   )
 }
 

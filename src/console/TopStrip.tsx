@@ -1,5 +1,4 @@
-import { Settings, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
 import { useCityStore } from '../store/cityStore';
 import { CITY_COORDS } from '../constants/mapStyles';
 import { useOpsStore } from '../ops/opsStore';
@@ -28,6 +27,7 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
   const report = useOpsStore((s) => s.report);
   const soundOn = useConsoleStore((s) => s.soundOn);
   const toggleSound = useConsoleStore((s) => s.toggleSound);
+  const openDrawer = useConsoleStore((s) => s.openDrawer);
 
   const mode = shift?.mode ?? 'live';
   const health = worstHealth(sources);
@@ -80,9 +80,12 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
         >
           {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
         </button>
-        <Link to="/settings" aria-label="Menu" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
+        <button type="button" onClick={() => openDrawer('trace')} aria-label="Agent trace" className="hidden h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10 md:flex">
+          <Terminal size={16} />
+        </button>
+        <button type="button" onClick={() => openDrawer('settings')} aria-label="Settings" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <Settings size={16} />
-        </Link>
+        </button>
       </div>
     </header>
   );

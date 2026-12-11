@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { hasSoundPref, loadSoundPref, saveSoundPref } from '../sound/bank';
 
+export type DrawerName = 'trace' | 'settings' | null;
 export type PanelTab = 'overview' | 'camera' | 'units' | 'log';
 
 interface ConsoleState {
@@ -10,6 +11,8 @@ interface ConsoleState {
   panelTab: PanelTab;
   briefOpen: boolean;
   notice: string | null;
+  drawer: DrawerName;
+  openDrawer: (d: DrawerName) => void;
   setNotice: (n: string | null) => void;
   toggleSound: () => void;
   selectIncident: (id: string | null) => void;
@@ -26,6 +29,8 @@ export const useConsoleStore = create<ConsoleState>((set) => ({
   panelTab: 'overview',
   briefOpen: true,
   notice: null,
+  drawer: null,
+  openDrawer: (drawer) => set({ drawer }),
   setNotice: (notice) => set({ notice }),
   toggleSound: () => set((s) => { saveSoundPref(!s.soundOn); return { soundOn: !s.soundOn }; }),
   // A unit pick and an incident pick can coexist. Click a unit, then an incident, assigns it.

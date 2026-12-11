@@ -181,7 +181,9 @@ async function orchFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export async function fetchOrchestratorHealth(): Promise<OrchestratorHealth | null> {
   try {
-    return await orchFetch<OrchestratorHealth>('/api/health');
+    const h = await orchFetch<OrchestratorHealth>('/api/health');
+    // A proxy error body is not a health report. Treat anything without the expected sections as offline.
+    return h && h.phone && h.whisper ? h : null;
   } catch {
     return null;
   }
