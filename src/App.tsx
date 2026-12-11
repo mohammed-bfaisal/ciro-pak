@@ -7,6 +7,7 @@ import { ResourcesPage } from './pages/ResourcesPage'
 import { TracePage } from './pages/TracePage'
 import { ComparePage } from './pages/ComparePage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ConsolePage } from './pages/ConsolePage'
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/trace" element={<TracePage />} />
         <Route path="/compare" element={<ComparePage />} />
+        <Route path="/console" element={<ConsolePage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </Shell>
