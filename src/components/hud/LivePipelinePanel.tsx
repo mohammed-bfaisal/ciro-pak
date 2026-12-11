@@ -740,7 +740,7 @@ export function MobileLivePipelineBanner() {
 
   return (
     <div
-      className="desktop:hidden absolute top-2 left-2 right-2 z-20 rounded-xl border px-3 py-2"
+      className="desktop:hidden absolute top-4 left-2 right-2 z-20 rounded-xl border px-3 py-2"
       style={{
         background: 'rgba(12,12,12,0.94)',
         borderColor: colors.borderStrong,

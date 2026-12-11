@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { DARK_STYLE, CITY_COORDS } from '../../constants/mapStyles';
+import { getMapStyle, CITY_COORDS } from '../../constants/mapStyles';
 import { useSignalStore } from '../../store/signalStore';
 import { useCrisisStore } from '../../store/crisisStore';
 import { useResourceStore } from '../../store/resourceStore';
@@ -49,6 +49,7 @@ export function CiroMap({ city, onCrisisClick }: CiroMapProps) {
   const showCrisisRadius = useSettingsStore((s) => s.showCrisisRadius);
   const showResourceCoverage = useSettingsStore((s) => s.showResourceCoverage);
   const showTrafficLayer = useSettingsStore((s) => s.showTrafficLayer);
+  const mapStyle = useSettingsStore((s) => s.mapStyle);
   const trafficFlows = useLiveDataStore((s) => s.trafficFlows);
 
   // Initialize map
@@ -57,7 +58,7 @@ export function CiroMap({ city, onCrisisClick }: CiroMapProps) {
     const container = mapRef.current;
     mapInstance.current = new maplibregl.Map({
       container,
-      style: DARK_STYLE,
+      style: getMapStyle(useSettingsStore.getState().mapStyle),
       center: CITY_COORDS[city].center,
       zoom: CITY_COORDS[city].zoom,
       attributionControl: false,
@@ -80,6 +81,12 @@ export function CiroMap({ city, onCrisisClick }: CiroMapProps) {
       mapInstance.current = null;
     };
   }, []);
+
+  // Swap base style (dark/satellite) without tearing down the map — overlays reattach via runWhenStyleReady
+  useEffect(() => {
+    if (!mapInstance.current) return;
+    mapInstance.current.setStyle(getMapStyle(mapStyle));
+  }, [mapStyle]);
 
   // Fly to city on change
   useEffect(() => {

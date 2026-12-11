@@ -13,7 +13,7 @@ import { useSessionStore } from '../store/sessionStore';
 import { useLiveDataStore } from '../store/liveDataStore';
 import { getApiClientOptionsForSettings, useSettingsStore } from '../store/settingsStore';
 import { colors } from '../constants/colors';
-import { Radio, X } from 'lucide-react';
+import { Radio, X, Satellite, Moon } from 'lucide-react';
 import { fetchRoute } from '../api/routing';
 import { fetchTrafficFlow } from '../api/traffic';
 import { fetchWeather } from '../api/weather';
@@ -46,6 +46,7 @@ export function Dashboard() {
   const enableWeatherUpdates = useSettingsStore((s) => s.enableWeatherUpdates);
   const enableTrafficUpdates = useSettingsStore((s) => s.enableTrafficUpdates);
   const preferBackendData = useSettingsStore((s) => s.preferBackendData);
+  const mapStyle          = useSettingsStore((s) => s.mapStyle);
   const trafficSignalCount = useSignalStore((s) => s.signals.filter((signal) => signal.source === 'traffic').length);
 
   // Close local panels when city changes, and reload resources only when the city really changes.
@@ -171,7 +172,7 @@ export function Dashboard() {
       {/* 3-button control bar — top center */}
 
       {/* Signal feed toggle — top left */}
-      <div className="hidden desktop:block absolute top-3 left-3 z-20">
+      <div className="hidden desktop:flex absolute top-4 left-3 z-20 items-center gap-2">
         <button
           onClick={() => setShowSignals(!showSignals)}
           className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all"
@@ -192,6 +193,20 @@ export function Dashboard() {
               {signalCount}
             </span>
           )}
+        </button>
+        <button
+          onClick={() => useSettingsStore.getState().setSetting('mapStyle', mapStyle === 'satellite' ? 'dark' : 'satellite')}
+          className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all"
+          style={{
+            background: 'rgba(17,17,17,0.85)',
+            color: colors.amber,
+            backdropFilter: 'blur(12px)',
+            border: `1px solid ${colors.borderAmber}`,
+          }}
+          title={mapStyle === 'satellite' ? 'Switch to dark map' : 'Switch to satellite imagery'}
+        >
+          {mapStyle === 'satellite' ? <Moon size={16} /> : <Satellite size={16} />}
+          <span className="hidden tablet:inline">{mapStyle === 'satellite' ? 'Dark' : 'Satellite'}</span>
         </button>
       </div>
 
