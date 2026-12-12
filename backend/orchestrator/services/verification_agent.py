@@ -211,7 +211,7 @@ class LocalVerificationAgent:
             audit = await self._gemini_audit(transcript, score, flags)
             if audit:
                 score = round(max(0.0, min(1.0, score + audit["adjust"])), 3)
-                reasons.append(f"Gemini audit ({audit['verdict']}): {audit['note']}")
+                reasons.append(f"{'Gemma' if audit['model'].startswith('gemma') else 'Gemini'} audit ({audit['verdict']}): {audit['note']}")
                 if audit["verdict"] == "doubtful" and "llm_doubtful" not in flags:
                     flags.append("llm_doubtful")
         elif self.openrouter_api_key:
@@ -288,12 +288,13 @@ class LocalVerificationAgent:
                 max_tokens=200, temperature=0.1, timeout=8.0)
         except Exception:
             return None
+        used = str(raw.pop("_model", "gemini"))
         verdict = raw.get("verdict") if raw.get("verdict") in ("credible", "uncertain", "doubtful") else "uncertain"
         try:
             adjust = max(-0.15, min(0.15, float(raw.get("adjust", 0))))
         except (TypeError, ValueError):
             adjust = 0.0
-        return {"verdict": verdict, "adjust": adjust, "note": str(raw.get("note") or "")[:200]}
+        return {"verdict": verdict, "adjust": adjust, "note": str(raw.get("note") or "")[:200], "model": used}
 
     async def _optional_llm_check(self, transcript: str, heuristic_score: float) -> str | None:
         assert self.openrouter_api_key is not None

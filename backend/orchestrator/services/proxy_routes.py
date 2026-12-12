@@ -312,10 +312,14 @@ async def _store_run(body: dict[str, Any], trace: list[dict[str, Any]], final: d
         "verifier": final.get("verifier"), "flags": final.get("flags"), "uncovered": final.get("uncovered"),
         "trace": trace[:120],
     }
+    from . import bigquery_sink
     try:
-        return await firestore_sink.save_agent_run(run)
+        where = await firestore_sink.save_agent_run(run)
     except Exception:
-        return "memory"
+        where = "memory"
+    if await bigquery_sink.save_run(run):
+        where += "+bigquery"
+    return where
 
 
 def build_router() -> APIRouter:
@@ -375,10 +379,34 @@ def build_router() -> APIRouter:
         from . import firestore_sink
         return await firestore_sink.recent_runs(max(1, min(50, limit)))
 
+    @router.get("/api/agents/gemma")
+    async def gemma_check() -> dict[str, Any]:
+        """Confirms the Gemma fallback model answers on this deployment's key."""
+        import time as _t
+        if not gemini.available():
+            return {"gemma": False, "reason": "gemini_key_missing"}
+        t0 = _t.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as c:
+                r = await c.post(f"{gemini.GEMINI_BASE}/{gemini.gemma_model()}:generateContent",
+                                 headers={"x-goog-api-key": gemini.api_key(), "Content-Type": "application/json"},
+                                 json=gemini._gemma_body("You check that you are reachable.", "Reply {\"ok\": true}", 40, 0.0))
+                r.raise_for_status()
+                out = gemini.parse_json(gemini._text_of(r.json()))
+            return {"gemma": bool(out.get("ok")), "model": gemini.gemma_model(), "ms": round((_t.monotonic() - t0) * 1000)}
+        except Exception as exc:
+            return {"gemma": False, "model": gemini.gemma_model(), "error": type(exc).__name__}
+
+    @router.get("/api/analytics")
+    async def analytics() -> dict[str, Any]:
+        """Agent performance over the last 30 days, computed in BigQuery."""
+        from . import bigquery_sink
+        return await bigquery_sink.analytics()
+
     @router.get("/api/storage")
     async def storage_status():
-        from . import firestore_sink
-        return firestore_sink.status()
+        from . import bigquery_sink, firestore_sink
+        return {**firestore_sink.status(), **bigquery_sink.status()}
 
     @router.get("/api/agents")
     async def agent_status() -> dict[str, Any]:

@@ -1,4 +1,5 @@
 import { useSimStore } from './simStore';
+import { triggerScenario } from './sim';
 import { useEffect, useMemo, useState } from 'react';
 import { useOpsStore } from '../ops/opsStore';
 import type { FeedMode } from '../ops/useOpsFeed';
@@ -67,9 +68,21 @@ export function IncidentQueue({ className = '', feed }: { className?: string; fe
 
   if (queue.length === 0) {
     return (
-      <aside className={`hidden flex-col items-center justify-center gap-1 p-6 text-center md:flex ${className}`}>
+      <aside className={`flex flex-col items-center justify-center gap-2 p-4 text-center ${className}`} aria-label="Quiet shift">
         <p className="text-sm font-semibold text-neutral-200">Quiet shift</p>
         <p className="text-xs text-neutral-500">New calls and detections appear here the moment they arrive.</p>
+        <div className="mt-2 w-full rounded-lg border border-sky-500/40 bg-sky-500/5 p-3 text-left">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Try it</p>
+          <p className="mt-1 text-xs text-neutral-300">Start an emergency. In Agents mode a team of Gemini agents triages it, compares real road routes and dispatches. Open the incident's Units tab to watch them work.</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {([['fire', 'Building fire'], ['accident', 'Road accident'], ['medical', 'Medical emergency']] as const).map(([id, label]) => (
+              <button key={id} type="button" onClick={() => { useSimStore.getState().set({ autoMode: 'agents' }); const inc = triggerScenario(id); if (inc) setTimeout(() => { useConsoleStore.getState().selectIncident(inc); useConsoleStore.getState().setPanelTab('units'); }, 600); }}
+                className="min-h-9 rounded-md border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-neutral-100 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400">
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </aside>
     );
   }

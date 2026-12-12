@@ -68,8 +68,9 @@ async def run(role: str, context: dict[str, Any]) -> dict[str, Any]:
     prompt = json.dumps(context, ensure_ascii=False)[:6000]
     try:
         raw = await gemini.agenerate_json(SYSTEM[role], prompt, max_tokens=500, temperature=0.1)
+        used = str(raw.pop("_model", gemini.model_name()))
         body = {"triage": lambda: _clean_triage(raw), "dispatcher": lambda: _clean_dispatcher(raw, context), "verifier": lambda: _clean_verifier(raw)}[role]()
     except Exception as exc:
         logger.warning("gemini %s agent failed, %s", role, exc)
         return _fallback(role, "gemini_unavailable")
-    return {"provider": "gemini", "model": gemini.model_name(), "role": role, **body}
+    return {"provider": "gemma" if used.startswith("gemma") else "gemini", "model": used, "role": role, **body}

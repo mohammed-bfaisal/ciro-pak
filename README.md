@@ -7,6 +7,16 @@ Built for the BuilderSpace Challenge 2026 by team Quadbyte.
 **Live console** https://ciro-orchestrator-pakistan-quadbyte-gxembei3la-uc.a.run.app
 **Live backend** https://ciro-api-gxembei3la-uc.a.run.app (try `/api/agents` and `/api/health`)
 
+## The problem
+
+Karachi is a city of more than 16 million, and its ambulance, fire and police help is split across many services: the government 1122 service, Edhi, Chhipa, Aman, JDC, fire stations and police stations. A dispatcher has to decide in seconds which unit is truly nearest by road, whether a report is credible, and whether sending the closest unit leaves a worse emergency nearby without help.
+
+- Sindh's 1122 service reported an average response time of about 17 minutes 39 seconds in Karachi for 2023 to 2024 (SIEHS yearly highlights, as reproduced in a published copy of the report). Punjab's Rescue 1122 reports about 8 minutes across its districts (Dawn, 3 Jan 2025; Express Tribune, 2 Jan 2025).
+- A study of Karachi hospital patients found most people do not use ambulances at all, and among the reasons were slow response and not knowing how to find one (Razzak, Cone, Rehmani, Prehospital Emergency Care, 2001).
+- From road traffic injury hot spots in Karachi, reaching a government trauma centre took 13.3 minutes on average (Channa et al., International Journal of Emergency Medicine, 2008).
+
+Part of every response time is the decision itself. CIRO-PAK makes that decision fast and explainable. A team of agents works every incident in seconds, compares real road routes with live traffic, keeps nearby severe incidents covered, and shows the operator every step. CIRO-PAK does not claim to have measured a real reduction in response time. The live analytics endpoint reports how fast the agents decide and the road ETAs of the units they send.
+
 ## Team
 
 | Member | Contribution |
@@ -15,6 +25,16 @@ Built for the BuilderSpace Challenge 2026 by team Quadbyte.
 | Issma Sultan Raja | All UI and UX design |
 | Zaryab Ali | Research on the verification system |
 | Varisha Fatima | Agentic pipeline and real resource dispatch |
+
+## Judging criteria, where to look
+
+| Criterion | Evidence |
+|---|---|
+| Problem and innovation | "The problem" above. A multi agent commander that delegates to parallel specialists, with code safety nets, built for Pakistan's mixed public and charity fleets |
+| Functionality, technical, Google | Live backend `/api/agents`, `/api/agent/respond` (streamed team trace), `/api/agent/runs` (Firestore), `/api/analytics` (BigQuery), `/api/route` (Maps Routes with traffic). 166 backend and 115 frontend tests |
+| Event day requirements | Deployed on Cloud Run, technical documentation PDF, Gemini through AI Studio. Stitch, Antigravity and LinkedIn evidence in `docs/evidence/` |
+| UI and UX | Live console, "Try it" buttons on first load, live agent team panel in each incident's Units tab, Agent trace drawer, keyboard shortcuts, satellite and dark map |
+| Demo and potential | 2 to 3 minute demo video (link below). 108 units at real OSM stations in two cities, the same pipeline scales to any city with station data |
 
 ## What works today
 
@@ -53,6 +73,8 @@ Rules that do not depend on any model. Only the commander dispatches, and every 
 | Commander, intel, specialist and verifier agents | Gemini through the Google AI Studio API, function calling |
 | Call verification audit, situation brief, shift coach, call extractor | Gemini |
 | Database | Cloud Firestore, every agent team run with all its steps (`GET /api/agent/runs`), and the ops event log |
+| Analytics | BigQuery table `ciro.agent_runs`, one row per agent team run, `GET /api/analytics` reports decision time, unit ETAs, verifier approval and runs by incident type |
+| Fallback model | Gemma (`gemma-3-27b-it`) on the same AI Studio key answers the verifier, call audit, brief and coach when Gemini is rate limited |
 | Backend and console hosting | Google Cloud Run |
 | Container builds | Google Cloud Build, Artifact Registry |
 | Routing with live traffic | Google Maps Routes API, traffic aware, used live by the agents' get_road_route tool. OSRM is the fallback |

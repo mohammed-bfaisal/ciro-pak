@@ -516,8 +516,8 @@ async def _orchestrate(snap: dict[str, Any], call_model: ModelCall | None, route
                                                     "plan": [{"unit_id": d["unit_id"], "type": d["unit_type"], "callsign": d["callsign"], "road_km": d["road_km"], "eta_min": d["eta_min"], "reason": d["why"]} for d in w.dispatched],
                                                     "nearby_incidents": (w.reports.get("intel") or {}).get("nearby", []),
                                                     "uncovered": uncovered, "intel": {k: (w.reports.get("intel") or {}).get(k) for k in ("risk", "findings")}})
-            if v.get("provider") == "gemini":
-                verdict = {"approve": v.get("approve", True), "concerns": v.get("concerns", []), "provider": "gemini"}
+            if v.get("provider") in ("gemini", "gemma"):
+                verdict = {"approve": v.get("approve", True), "concerns": v.get("concerns", []), "provider": v["provider"], "model": v.get("model")}
         if uncovered:
             verdict["concerns"] = list(verdict["concerns"]) + [f"no unit sent for {', '.join(uncovered)}"]
         emit({"type": "verifier", "agent": "verifier", **verdict})

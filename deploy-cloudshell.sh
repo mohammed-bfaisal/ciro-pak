@@ -9,15 +9,21 @@ WEB_SVC="${WEB_SVC:-ciro-orchestrator-pakistan-quadbyte}"
 
 gcloud config set project "$PROJECT" >/dev/null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  firestore.googleapis.com routes.googleapis.com apikeys.googleapis.com --quiet
+  firestore.googleapis.com routes.googleapis.com apikeys.googleapis.com bigquery.googleapis.com --quiet
 
 echo "0 of 3  Google services, Firestore and the Maps Routes API"
 NUM0=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
 if ! gcloud firestore databases describe --database='(default)' >/dev/null 2>&1; then
   gcloud firestore databases create --location=nam5 --type=firestore-native --quiet || echo "firestore create skipped"
 fi
-gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${NUM0}-compute@developer.gserviceaccount.com" \
-  --role=roles/datastore.user --condition=None --quiet >/dev/null || echo "firestore role skipped"
+# Roles for the backend's service account. Retried, because two policy changes at once are refused.
+for ROLE in roles/datastore.user roles/bigquery.dataEditor roles/bigquery.jobUser; do
+  for TRY in 1 2 3 4; do
+    if gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:${NUM0}-compute@developer.gserviceaccount.com" \
+         --role="$ROLE" --condition=None --quiet >/dev/null 2>&1; then echo "role $ROLE ok"; break; fi
+    sleep $((TRY * 3))
+  done
+done
 KEY_NAME=$(gcloud services api-keys list --filter="displayName=ciro-routes" --format='value(name)' 2>/dev/null | head -1 || true)
 if [ -z "$KEY_NAME" ]; then
   gcloud services api-keys create --display-name=ciro-routes --api-target=service=routes.googleapis.com --quiet >/dev/null || true
@@ -35,7 +41,7 @@ ORIGINS="https://${WEB_SVC}-${NUM}.${REGION}.run.app,https://ciro-web-${NUM}.${R
 echo "1 of 3  backend ($API_SVC)"
 gcloud run deploy "$API_SVC" --source backend --region "$REGION" --allow-unauthenticated \
   --memory 1Gi --cpu 1 --timeout 300 --min-instances 1 --quiet \
-  --update-env-vars "^@^${GEMINI_API_KEY:+GEMINI_API_KEY=${GEMINI_API_KEY}@}${MAPS_KEY:+GOOGLE_MAPS_API_KEY=${MAPS_KEY}@}FIRESTORE_ENABLED=1@GOOGLE_CLOUD_PROJECT=${PROJECT}@GEMINI_MODEL=gemini-flash-lite-latest@ALLOWED_ORIGINS=${ORIGINS}"
+  --update-env-vars "^@^${GEMINI_API_KEY:+GEMINI_API_KEY=${GEMINI_API_KEY}@}${MAPS_KEY:+GOOGLE_MAPS_API_KEY=${MAPS_KEY}@}FIRESTORE_ENABLED=1@BIGQUERY_ENABLED=1@GOOGLE_CLOUD_PROJECT=${PROJECT}@GEMINI_MODEL=gemini-flash-lite-latest@ALLOWED_ORIGINS=${ORIGINS}"
 API=$(gcloud run services describe "$API_SVC" --region "$REGION" --format='value(status.url)')
 echo "backend at $API"
 curl -fsS "$API/api/agents" && echo
