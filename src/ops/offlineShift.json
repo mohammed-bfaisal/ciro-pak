@@ -284,7 +284,25 @@
      ],
      "assignment_ids": [],
      "verdict_ids": [],
-     "created_at": "2026-01-01T09:00:16Z"
+     "created_at": "2026-01-01T09:00:16Z",
+     "extracted": {
+      "type": {
+       "value": "Road accident",
+       "confidence": 0.93
+      },
+      "location": {
+       "value": "Tariq Road, near Bahadurabad",
+       "confidence": 0.85
+      },
+      "injured": {
+       "value": "Two people",
+       "confidence": 0.62
+      },
+      "hazards": {
+       "value": "Not mentioned",
+       "confidence": 0.3
+      }
+     }
     }
    }
   },
@@ -479,9 +497,29 @@
    }
   },
   {
-   "t": 44,
+   "t": 42,
    "event": {
     "seq": 27,
+    "at": "2026-01-01T09:00:42Z",
+    "type": "call.transcript.partial",
+    "callId": "c2",
+    "text": "Saddar mein Zainab Market"
+   }
+  },
+  {
+   "t": 43,
+   "event": {
+    "seq": 28,
+    "at": "2026-01-01T09:00:43Z",
+    "type": "call.transcript.partial",
+    "callId": "c2",
+    "text": "Saddar mein Zainab Market ke paas dukaan mein aag lagi hai"
+   }
+  },
+  {
+   "t": 44,
+   "event": {
+    "seq": 29,
     "at": "2026-01-01T09:00:44Z",
     "type": "call.transcript.final",
     "callId": "c2",
@@ -492,7 +530,7 @@
   {
    "t": 45,
    "event": {
-    "seq": 28,
+    "seq": 30,
     "at": "2026-01-01T09:00:45Z",
     "type": "incident.created",
     "incident": {
@@ -512,14 +550,32 @@
      ],
      "assignment_ids": [],
      "verdict_ids": [],
-     "created_at": "2026-01-01T09:00:45Z"
+     "created_at": "2026-01-01T09:00:45Z",
+     "extracted": {
+      "type": {
+       "value": "Fire",
+       "confidence": 0.95
+      },
+      "location": {
+       "value": "Zainab Market, Saddar",
+       "confidence": 0.8
+      },
+      "injured": {
+       "value": "Not mentioned",
+       "confidence": 0.3
+      },
+      "hazards": {
+       "value": "Heavy smoke, crowd outside",
+       "confidence": 0.7
+      }
+     }
     }
    }
   },
   {
    "t": 46,
    "event": {
-    "seq": 29,
+    "seq": 31,
     "at": "2026-01-01T09:00:46Z",
     "type": "verdict.pending",
     "verdict": {
@@ -536,7 +592,7 @@
   {
    "t": 47,
    "event": {
-    "seq": 30,
+    "seq": 32,
     "at": "2026-01-01T09:00:47Z",
     "type": "suggestion.created",
     "suggestion": {
@@ -555,7 +611,7 @@
   {
    "t": 52,
    "event": {
-    "seq": 31,
+    "seq": 33,
     "at": "2026-01-01T09:00:52Z",
     "type": "verdict.ready",
     "verdict": {
@@ -587,7 +643,7 @@
   {
    "t": 53,
    "event": {
-    "seq": 32,
+    "seq": 34,
     "at": "2026-01-01T09:00:53Z",
     "type": "incident.updated",
     "incident": {
@@ -616,7 +672,7 @@
   {
    "t": 55,
    "event": {
-    "seq": 33,
+    "seq": 35,
     "at": "2026-01-01T09:00:55Z",
     "type": "suggestion.resolved",
     "suggestion": {
@@ -635,7 +691,7 @@
   {
    "t": 55,
    "event": {
-    "seq": 34,
+    "seq": 36,
     "at": "2026-01-01T09:00:55Z",
     "type": "assignment.created",
     "assignment": {
@@ -676,7 +732,7 @@
   {
    "t": 55,
    "event": {
-    "seq": 35,
+    "seq": 37,
     "at": "2026-01-01T09:00:55Z",
     "type": "incident.updated",
     "incident": {
@@ -707,7 +763,7 @@
   {
    "t": 58,
    "event": {
-    "seq": 36,
+    "seq": 38,
     "at": "2026-01-01T09:00:58Z",
     "type": "unit.updated",
     "unit": {
@@ -725,7 +781,7 @@
   {
    "t": 60,
    "event": {
-    "seq": 37,
+    "seq": 39,
     "at": "2026-01-01T09:01:00Z",
     "type": "pressure.updated",
     "value": 52.0,
@@ -735,7 +791,7 @@
   {
    "t": 60,
    "event": {
-    "seq": 38,
+    "seq": 40,
     "at": "2026-01-01T09:01:00Z",
     "type": "brief.updated",
     "brief": {
@@ -751,7 +807,7 @@
   {
    "t": 66,
    "event": {
-    "seq": 39,
+    "seq": 41,
     "at": "2026-01-01T09:01:06Z",
     "type": "unit.updated",
     "unit": {
@@ -769,7 +825,7 @@
   {
    "t": 70,
    "event": {
-    "seq": 40,
+    "seq": 42,
     "at": "2026-01-01T09:01:10Z",
     "type": "call.received",
     "call": {
@@ -783,7 +839,7 @@
   {
    "t": 73,
    "event": {
-    "seq": 41,
+    "seq": 43,
     "at": "2026-01-01T09:01:13Z",
     "type": "call.transcript.final",
     "callId": "c3",
@@ -794,7 +850,7 @@
   {
    "t": 74,
    "event": {
-    "seq": 42,
+    "seq": 44,
     "at": "2026-01-01T09:01:14Z",
     "type": "unit.updated",
     "unit": {
@@ -812,7 +868,7 @@
   {
    "t": 74,
    "event": {
-    "seq": 43,
+    "seq": 45,
     "at": "2026-01-01T09:01:14Z",
     "type": "suggestion.created",
     "suggestion": {
@@ -831,7 +887,7 @@
   {
    "t": 76,
    "event": {
-    "seq": 44,
+    "seq": 46,
     "at": "2026-01-01T09:01:16Z",
     "type": "suggestion.resolved",
     "suggestion": {
@@ -850,7 +906,7 @@
   {
    "t": 76,
    "event": {
-    "seq": 45,
+    "seq": 47,
     "at": "2026-01-01T09:01:16Z",
     "type": "incident.updated",
     "incident": {
@@ -882,7 +938,7 @@
   {
    "t": 80,
    "event": {
-    "seq": 46,
+    "seq": 48,
     "at": "2026-01-01T09:01:20Z",
     "type": "unit.updated",
     "unit": {
@@ -899,7 +955,7 @@
   {
    "t": 86,
    "event": {
-    "seq": 47,
+    "seq": 49,
     "at": "2026-01-01T09:01:26Z",
     "type": "unit.updated",
     "unit": {
@@ -916,7 +972,7 @@
   {
    "t": 88,
    "event": {
-    "seq": 48,
+    "seq": 50,
     "at": "2026-01-01T09:01:28Z",
     "type": "pressure.updated",
     "value": 44.0,
@@ -926,7 +982,7 @@
   {
    "t": 95,
    "event": {
-    "seq": 49,
+    "seq": 51,
     "at": "2026-01-01T09:01:35Z",
     "type": "assignment.cleared",
     "assignment": {
@@ -971,7 +1027,7 @@
   {
    "t": 95,
    "event": {
-    "seq": 50,
+    "seq": 52,
     "at": "2026-01-01T09:01:35Z",
     "type": "incident.updated",
     "incident": {
@@ -1000,7 +1056,7 @@
   {
    "t": 95,
    "event": {
-    "seq": 51,
+    "seq": 53,
     "at": "2026-01-01T09:01:35Z",
     "type": "unit.updated",
     "unit": {
@@ -1016,7 +1072,7 @@
   {
    "t": 100,
    "event": {
-    "seq": 52,
+    "seq": 54,
     "at": "2026-01-01T09:01:40Z",
     "type": "source.health",
     "source": "osrm",
@@ -1026,7 +1082,7 @@
   {
    "t": 110,
    "event": {
-    "seq": 53,
+    "seq": 55,
     "at": "2026-01-01T09:01:50Z",
     "type": "pressure.updated",
     "value": 28.0,
@@ -1036,7 +1092,7 @@
   {
    "t": 120,
    "event": {
-    "seq": 54,
+    "seq": 56,
     "at": "2026-01-01T09:02:00Z",
     "type": "shift.ended",
     "report": {

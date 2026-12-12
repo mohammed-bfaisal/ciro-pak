@@ -27,10 +27,13 @@ def pt(lat, lon):
     return {"lat": lat, "lon": lon}
 
 
-def inc(i, typ, status, lat, lon, addr, sev, cred, t, sigs, asg=(), ver=()):
-    return {"id": i, "type": typ, "status": status, "location": pt(lat, lon), "location_confidence": 0.85,
+def inc(i, typ, status, lat, lon, addr, sev, cred, t, sigs, asg=(), ver=(), ext=None):
+    d = {"id": i, "type": typ, "status": status, "location": pt(lat, lon), "location_confidence": 0.85,
             "address_text": addr, "severity": sev, "credibility": cred, "signal_ids": list(sigs),
             "assignment_ids": list(asg), "verdict_ids": list(ver), "created_at": iso(t)}
+    if ext:
+        d["extracted"] = ext
+    return d
 
 
 ROUTES = {
@@ -70,7 +73,7 @@ ev(8, "call.received", call={"id": "c1", "from_masked": "0300 *** 4417", "starte
 ev(10, "call.transcript.partial", callId="c1", text="Tariq Road par gaari")
 ev(12, "call.transcript.partial", callId="c1", text="Tariq Road par gaari ka accident hua hai, do log zakhmi")
 ev(15, "call.transcript.final", callId="c1", text="Tariq Road par gaari ka accident hua hai, do log zakhmi hain, bike wala neeche gira hua hai", lang="ur")
-ev(16, "incident.created", incident=inc("i1", "road_accident", "new", 24.8731, 67.0612, "Tariq Road, near Bahadurabad", "high", 82.0, 16, ["c1"]))
+ev(16, "incident.created", incident=inc("i1", "road_accident", "new", 24.8731, 67.0612, "Tariq Road, near Bahadurabad", "high", 82.0, 16, ["c1"], ext={"type": {"value": "Road accident", "confidence": 0.93}, "location": {"value": "Tariq Road, near Bahadurabad", "confidence": 0.85}, "injured": {"value": "Two people", "confidence": 0.62}, "hazards": {"value": "Not mentioned", "confidence": 0.3}}))
 ev(17, "suggestion.created", suggestion={"id": "g1", "kind": "dispatch", "payload": {"incident_id": "i1", "unit_id": "amb-3"}, "reason": "Ambulance 3 is 2.1 km away and free. Police 2 is the second choice.", "confidence": 0.78, "status": "open"})
 ev(19, "suggestion.resolved", suggestion={"id": "g1", "kind": "dispatch", "payload": {"incident_id": "i1", "unit_id": "amb-3"}, "reason": "Accepted by the operator.", "confidence": 0.78, "status": "accepted"})
 ev(19, "assignment.created", assignment=asg("a1", "amb-3", "i1", 300, 19))
@@ -81,8 +84,10 @@ ev(42, "pressure.updated", value=31.0, trend=1)
 
 # Call 2, fire at Saddar with a camera verdict
 ev(40, "call.received", call={"id": "c2", "from_masked": "0321 *** 9082", "started_at": iso(40), "language_hint": "ur"})
+ev(42, "call.transcript.partial", callId="c2", text="Saddar mein Zainab Market")
+ev(43, "call.transcript.partial", callId="c2", text="Saddar mein Zainab Market ke paas dukaan mein aag lagi hai")
 ev(44, "call.transcript.final", callId="c2", text="Saddar mein Zainab Market ke paas dukaan mein aag lagi hai, dhuan bahut hai", lang="ur")
-ev(45, "incident.created", incident=inc("i2", "fire", "new", 24.8607, 67.0200, "Zainab Market, Saddar", "critical", 74.0, 45, ["c2"]))
+ev(45, "incident.created", incident=inc("i2", "fire", "new", 24.8607, 67.0200, "Zainab Market, Saddar", "critical", 74.0, 45, ["c2"], ext={"type": {"value": "Fire", "confidence": 0.95}, "location": {"value": "Zainab Market, Saddar", "confidence": 0.8}, "injured": {"value": "Not mentioned", "confidence": 0.3}, "hazards": {"value": "Heavy smoke, crowd outside", "confidence": 0.7}}))
 ev(46, "verdict.pending", verdict={"id": "v1", "camera_id": "cam-saddar-1", "incident_id": "i2", "detections": [], "labels": [], "method": "demo", "created_at": iso(46)})
 ev(47, "suggestion.created", suggestion={"id": "g2", "kind": "dispatch", "payload": {"incident_id": "i2", "unit_id": "fire-1"}, "reason": "Fire truck 1 is the closest at 1.4 km. A second truck is advised for a critical fire.", "confidence": 0.81, "status": "open"})
 ev(52, "verdict.ready", verdict={"id": "v1", "camera_id": "cam-saddar-1", "incident_id": "i2", "frame_ref": "demo-frame-1", "detections": [{"label": "smoke", "confidence": 0.71, "box": [0.32, 0.1, 0.7, 0.55]}], "labels": ["smoke"], "confidence": 0.71, "method": "demo scripted verdict", "created_at": iso(52)})
