@@ -52,9 +52,10 @@ Rules that do not depend on any model. Only the commander dispatches, and every 
 |---|---|
 | Commander, intel, specialist and verifier agents | Gemini through the Google AI Studio API, function calling |
 | Call verification audit, situation brief, shift coach, call extractor | Gemini |
+| Database | Cloud Firestore, every agent team run with all its steps (`GET /api/agent/runs`), and the ops event log |
 | Backend and console hosting | Google Cloud Run |
 | Container builds | Google Cloud Build, Artifact Registry |
-| Routing with live traffic | Google Maps Routes API when `GOOGLE_MAPS_API_KEY` is set, OSRM otherwise (OSRM in the live deploy) |
+| Routing with live traffic | Google Maps Routes API, traffic aware, used live by the agents' get_road_route tool. OSRM is the fallback |
 
 Not used, so not claimed. BigQuery, Gemma, Google Stitch. The development history is in git, built with Claude Code.
 
@@ -93,7 +94,8 @@ cd camera-verification && python -m pytest tests -q
 - Vehicle speeds are rough estimates from box size on stock footage. The speed limit shown is a demo limit, not a legal one.
 - The detector knows cars, trucks, buses and bikes, not rickshaws.
 - Karachi camera frames are real stills with detections and counts, no speeds.
-- Units sit at real OpenStreetMap station positions, but the fleet size and statuses are simulated.
+- 63 Karachi and 45 Islamabad units sit at real OpenStreetMap stations (fire, police, Edhi, Chhipa, Aman, JDC, Rescue 1122, hospitals), see `src/ops/fleet.json`. How many units each station has, and their statuses, are simulated.
+- No live weather key is set, so the agents are told weather is unknown rather than given canned weather.
 - The agent tests use scripted models. Live quality was checked by hand on the deployed backend.
 - The demo plays drives faster than real time and says by how much.
 
