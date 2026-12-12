@@ -3,12 +3,14 @@ import { Flag, Siren, Video, X } from 'lucide-react';
 import { flaggedVehicle, frameAt, nextStreaks, type Timeline } from './cctv';
 import { autoDispatch, openCctv, setFlag, stopSim } from './sim';
 import { useSimStore } from './simStore';
+import { StillsView } from './StillsView';
 import { formatEta, formatKm } from './routes';
 
 export const CLIPS = [
   { id: 'clips/clip1', label: 'Freeway overpass' },
   { id: 'clips/clip3', label: 'Double lane highway' },
   { id: 'clips/clip4', label: 'Urban road' },
+  { id: 'karachi', label: 'Karachi frames' },
   { id: 'traffic-sim', label: 'Simulated' },
 ];
 
@@ -39,7 +41,7 @@ export function CctvPanel() {
   const showVideo = stage === 'cctv' || stage === 'flagged' || stage === 'dispatched' || stage === 'arrived';
 
   useEffect(() => {
-    if (!showVideo) return;
+    if (!showVideo || clip === 'karachi') return;
     let live = true;
     setMissing(false);
     void loadTimeline(clip).then((r) => { if (!live) return; if (r) setSrc(r); else { setSrc(null); setMissing(true); } });
@@ -122,25 +124,28 @@ export function CctvPanel() {
       {showVideo && (
         <>
           {/* Once dispatched the video folds away so the map is clear. */}
-          {missing && <p className="rounded-md border border-red-400/40 bg-red-400/10 p-2 text-xs text-red-200">This clip is not in public/demo/clips. Pick another.</p>}
-          {src && (
+          {clip === 'karachi' && <StillsView />}
+          {missing && clip !== 'karachi' && <p className="rounded-md border border-red-400/40 bg-red-400/10 p-2 text-xs text-red-200">This clip is not in public/demo/clips. Pick another.</p>}
+          {src && clip !== 'karachi' && (
             <div className={`relative overflow-hidden rounded-md border border-white/10 bg-black ${stage === 'dispatched' || stage === 'arrived' ? 'hidden' : ''}`}>
               <video ref={videoRef} src={src.video} autoPlay muted loop playsInline className="block w-full" aria-label="CCTV footage with vehicle detections" />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
               <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{src.tl.source === 'simulated' ? 'Simulated footage' : 'Real footage'}</span>
             </div>
           )}
-          {stage === 'cctv' && (
+          {(stage === 'cctv' || stage === 'flagged') && (
             <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Choose a camera clip">
               {CLIPS.map((c) => (
-                <button key={c.id} type="button" onClick={() => setClip(c.id)} aria-pressed={clip === c.id} className={`min-h-11 rounded-md px-3 text-xs font-semibold ${clip === c.id ? 'bg-amber-500 text-black' : 'bg-[#1a1a1a] text-neutral-300 hover:bg-[#222]'}`}>{c.label}</button>
+                <button key={c.id} type="button" onClick={() => { setClip(c.id); const st = useSimStore.getState(); if (st.flag && st.active) st.set({ flag: null, active: { ...st.active, stage: 'cctv' } }); }} aria-pressed={clip === c.id} className={`min-h-11 rounded-md px-3 text-xs font-semibold ${clip === c.id ? 'bg-amber-500 text-black' : 'bg-[#1a1a1a] text-neutral-300 hover:bg-[#222]'}`}>{c.label}</button>
               ))}
             </div>
           )}
+          {clip !== 'karachi' && (
           <p className="mt-1 text-[11px] text-neutral-500">
             {src?.tl.source === 'real' ? `Footage by ${src.tl.credit ?? 'Pexels'} (Pexels licence). Detections by YOLOv4-tiny. ` : ''}
             Limit {limit} km/h. {src?.tl.limit_note ?? ''} Speeds are rough estimates from box size, not measured.
           </p>
+          )}
 
           {stage === 'cctv' && <p className="mt-2 text-xs text-neutral-300">Watching for vehicles over the limit.</p>}
           {flag && (
