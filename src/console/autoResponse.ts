@@ -17,8 +17,8 @@ import { buildRoute, distanceM, pointAt, type LngLat } from './units/geometry';
 
 export type ResponseMode = 'off' | 'rules' | 'agents';
 export interface Pick { unitId: string; callsign: string; type: UnitType; straightM: number; roadM?: number; etaS?: number; coords?: LngLat[]; why: string }
-export type TraceKind = 'start' | 'think' | 'tool' | 'result' | 'dispatch' | 'refused' | 'flag' | 'verify' | 'done' | 'fallback';
-export interface TraceLine { kind: TraceKind; text: string; why?: string }
+export type TraceKind = 'start' | 'spawn' | 'report' | 'think' | 'tool' | 'result' | 'dispatch' | 'refused' | 'flag' | 'verify' | 'done' | 'fallback';
+export interface TraceLine { kind: TraceKind; text: string; why?: string; agent?: string }
 export interface Plan { incidentId: string; mode: ResponseMode; picks: Pick[]; unmet: UnitType[]; log: string[]; at: string; trace?: TraceLine[]; summary?: string; flags?: string[]; engine?: string }
 
 type Located = UnitDelta & { position: { lat: number; lon: number } };
@@ -131,30 +131,55 @@ const TOOL_TEXT: Record<string, (a: Record<string, unknown>, cs: (id: unknown) =
   get_conditions: () => 'Checking weather and traffic',
   check_cameras: () => 'Checking cameras at the scene',
   dispatch_unit: (a, cs) => `Dispatching ${cs(a.unit_id)}`,
+  report: () => 'Reporting to the commander',
+  recommend: (a, cs) => `Recommending ${cs(a.unit_id)}`,
   request_human_review: () => 'Flagging the incident for the operator',
   finish: () => 'Wrapping up',
 };
 
-/** Turns one commander event into a line for the operator, or null when it adds nothing. Exported for tests. */
+/** Human name of an agent. */
+export function agentName(agent?: string): string {
+  if (!agent || agent === 'commander') return 'Commander';
+  if (agent === 'intel') return 'Intel';
+  if (agent === 'verifier') return 'Verifier';
+  if (agent.startsWith('specialist:')) { const t = agent.slice(11).replace('_', ' '); return `${t[0].toUpperCase()}${t.slice(1)} specialist`; }
+  return agent;
+}
+
+const SPAWN_TOOLS = new Set(['ask_intel_agent', 'ask_unit_specialist']);
+
+/** Turns one agent event into a line for the operator, or null when it adds nothing. Exported for tests. */
 export function traceLine(e: CommanderEvent, cs: (id: unknown) => string): TraceLine | null {
+  const agent = e.agent ?? 'commander';
+  const line = (l: Omit<TraceLine, 'agent'>): TraceLine => ({ ...l, agent });
   switch (e.type) {
-    case 'start': return { kind: 'start', text: `Commander agent on ${e.model ?? 'Gemini'} takes the incident.` };
-    case 'thought': case 'note': return { kind: 'think', text: e.text };
-    case 'tool_call': return { kind: 'tool', text: (TOOL_TEXT[e.name] ?? (() => e.name))(e.args, cs), why: e.why || undefined };
-    case 'tool_result': {
+    case 'start': return line({ kind: 'start', text: `Commander takes the incident on ${e.model ?? 'Gemini'} and assembles a team.` });
+    case 'spawn': return line({ kind: 'spawn', text: `${agentName(agent)} agent spawned. ${e.task}` });
+    case 'agent_done': {
       const r = e.result as Record<string, any>;
-      if (r.error) return { kind: 'refused', text: `Refused. ${r.error}` };
-      if (e.name === 'find_units') return { kind: 'result', text: r.units?.length ? `Found ${r.units.map((u: any) => `${u.callsign} ${u.straight_km} km`).join(', ')}` : `No free ${String(r.unit_type).replace('_', ' ')}` };
-      if (e.name === 'get_road_route') return { kind: 'result', text: `${cs(r.unit_id)} is ${r.road_km} km by road, about ${r.eta_min} min${r.provider === 'estimate' ? ' (estimate)' : ''}` };
-      if (e.name === 'check_nearby_incidents') return { kind: 'result', text: r.incidents?.length ? `${r.incidents.length} other incident${r.incidents.length > 1 ? 's' : ''} nearby, closest ${r.incidents[0].type} ${r.incidents[0].severity ?? ''} at ${r.incidents[0].km} km` : 'No other incidents nearby' };
-      if (e.name === 'get_conditions') return { kind: 'result', text: `${r.weather?.text ?? 'Weather unavailable'}. Traffic ${r.traffic?.congestion ?? 'unknown'}` };
-      if (e.name === 'check_cameras') return { kind: 'result', text: r.cameras?.length ? `${r.cameras.length} camera${r.cameras.length > 1 ? 's' : ''} cover the scene` : 'No public camera covers the scene' };
+      const how = e.source === 'code' ? ' (model unavailable, plain code did it)' : '';
+      if (agent === 'intel') return line({ kind: 'report', text: `Risk ${r.risk ?? 'unknown'}. ${(r.findings ?? []).join('. ')}${r.keep_free?.length ? `. Keep free ${r.keep_free.join(', ')}` : ''}${how}` });
+      return line({ kind: 'report', text: r.unit_id ? `Recommends ${r.callsign}${r.backup_unit_id ? `, backup ${cs(r.backup_unit_id)}` : ''}${how}` : `No free unit${how}`, why: r.why || undefined });
+    }
+    case 'thought': case 'note': return line({ kind: 'think', text: e.text });
+    case 'tool_call':
+      if (SPAWN_TOOLS.has(e.name) || e.name === 'report' || e.name === 'recommend') return null;
+      return line({ kind: 'tool', text: (TOOL_TEXT[e.name] ?? (() => e.name))(e.args, cs), why: e.why || undefined });
+    case 'tool_result': {
+      if (SPAWN_TOOLS.has(e.name)) return null;
+      const r = e.result as Record<string, any>;
+      if (r.error) return line({ kind: 'refused', text: `Refused. ${r.error}` });
+      if (e.name === 'find_units') return line({ kind: 'result', text: r.units?.length ? `Found ${r.units.map((u: any) => `${u.callsign} ${u.straight_km} km`).join(', ')}` : `No free ${String(r.unit_type).replace('_', ' ')}` });
+      if (e.name === 'get_road_route') return line({ kind: 'result', text: `${cs(r.unit_id)} is ${r.road_km} km by road, about ${r.eta_min} min${r.provider === 'estimate' ? ' (estimate)' : ''}` });
+      if (e.name === 'check_nearby_incidents') return line({ kind: 'result', text: r.incidents?.length ? `${r.incidents.length} other incident${r.incidents.length > 1 ? 's' : ''} nearby, closest ${r.incidents[0].type} ${r.incidents[0].severity ?? ''} at ${r.incidents[0].km} km` : 'No other incidents nearby' });
+      if (e.name === 'get_conditions') return line({ kind: 'result', text: `${r.weather?.text ?? 'Weather unavailable'}. Traffic ${r.traffic?.congestion ?? 'unknown'}` });
+      if (e.name === 'check_cameras') return line({ kind: 'result', text: r.cameras?.length ? `${r.cameras.length} camera${r.cameras.length > 1 ? 's' : ''} cover the scene` : 'No public camera covers the scene' });
       return null;
     }
-    case 'dispatch': return { kind: 'dispatch', text: `${e.callsign} sent${e.road_km != null ? `, ${e.road_km} km by road, ETA ${e.eta_min} min` : ''}`, why: e.why || undefined };
-    case 'flag': return { kind: 'flag', text: `Operator review requested. ${e.text}` };
-    case 'verifier': return { kind: 'verify', text: `Verifier agent${e.provider === 'gemini' ? ' (Gemini)' : ''}: ${e.approve ? 'plan cleared' : 'raises concerns'}${e.concerns.length ? '. ' + e.concerns.join('; ') : ''}` };
-    case 'final': return e.provider === 'fallback' ? null : { kind: 'done', text: e.summary ?? 'Done.' };
+    case 'dispatch': return line({ kind: 'dispatch', text: `${e.callsign} sent${e.road_km != null ? `, ${e.road_km} km by road, ETA ${e.eta_min} min` : ''}`, why: e.why || undefined });
+    case 'flag': return line({ kind: 'flag', text: `Operator review requested. ${e.text}` });
+    case 'verifier': return line({ kind: 'verify', text: `${e.approve ? 'Plan cleared' : 'Raises concerns'}${e.concerns.length ? '. ' + e.concerns.join('; ') : ''}${e.provider === 'gemini' ? '' : ' (local checks)'}` });
+    case 'final': return e.provider === 'fallback' ? null : { kind: 'done', agent: 'commander', text: `${e.summary ?? 'Done.'}${e.agents?.length ? ` ${e.agents.length} agents, ${e.seconds ?? '?'} s.` : ''}` };
   }
   return null;
 }

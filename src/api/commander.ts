@@ -6,17 +6,20 @@ export interface CommanderDispatch {
   unit_id: string; unit_type: string; callsign: string; why: string;
   straight_km: number; road_km: number | null; eta_min: number | null; coords?: [number, number][] | null;
 }
+type A = { agent?: string };
 export type CommanderEvent =
-  | { type: 'start'; model?: string; planned?: string[] }
-  | { type: 'thought'; text: string }
-  | { type: 'note'; text: string }
-  | { type: 'tool_call'; step: number; name: string; args: Record<string, unknown>; why: string }
-  | { type: 'tool_result'; step: number; name: string; result: Record<string, unknown> }
-  | ({ type: 'dispatch' } & CommanderDispatch)
-  | { type: 'flag'; text: string }
-  | { type: 'verifier'; approve: boolean; concerns: string[]; provider: string }
-  | { type: 'final'; provider: 'gemini' | 'agent' | 'fallback'; fallbackReason?: string; model?: string; dispatches: CommanderDispatch[];
-      flags: string[]; uncovered?: string[]; summary?: string; steps?: number; seconds?: number };
+  | (A & { type: 'start'; model?: string; planned?: string[] })
+  | (A & { type: 'spawn'; parent?: string; task: string })
+  | (A & { type: 'agent_done'; steps: number; source: 'gemini' | 'code'; result: Record<string, unknown> })
+  | (A & { type: 'thought'; text: string })
+  | (A & { type: 'note'; text: string })
+  | (A & { type: 'tool_call'; step: number; name: string; args: Record<string, unknown>; why: string })
+  | (A & { type: 'tool_result'; step: number; name: string; result: Record<string, unknown> })
+  | (A & { type: 'dispatch' } & CommanderDispatch)
+  | (A & { type: 'flag'; text: string })
+  | (A & { type: 'verifier'; approve: boolean; concerns: string[]; provider: string })
+  | (A & { type: 'final'; provider: 'gemini' | 'agent' | 'fallback'; fallbackReason?: string; model?: string; dispatches: CommanderDispatch[];
+      flags: string[]; uncovered?: string[]; summary?: string; steps?: number; seconds?: number; agents?: string[] });
 
 export type CommanderFinal = Extract<CommanderEvent, { type: 'final' }>;
 

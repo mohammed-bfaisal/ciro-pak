@@ -174,7 +174,9 @@ export function ContextPanel({ className = '' }: { className?: string }) {
 }
 
 const KIND: Record<string, { label: string; cls: string }> = {
-  start: { label: 'AGENT', cls: 'text-sky-400' },
+  start: { label: 'LEAD', cls: 'text-sky-400' },
+  spawn: { label: 'SPAWN', cls: 'text-fuchsia-400' },
+  report: { label: 'REPORT', cls: 'text-teal-300' },
   think: { label: 'THINK', cls: 'text-neutral-400' },
   tool: { label: 'TOOL', cls: 'text-violet-400' },
   result: { label: 'SEES', cls: 'text-neutral-500' },
@@ -185,24 +187,47 @@ const KIND: Record<string, { label: string; cls: string }> = {
   done: { label: 'DONE', cls: 'text-sky-300' },
   fallback: { label: 'BACKUP', cls: 'text-neutral-400' },
 };
+const AGENT_CLS = (a?: string) => !a || a === 'commander' ? 'border-sky-500/50 text-sky-300' : a === 'intel' ? 'border-teal-500/50 text-teal-300'
+  : a === 'verifier' ? 'border-amber-500/50 text-amber-300' : 'border-fuchsia-500/50 text-fuchsia-300';
+const agentLabel = (a?: string) => !a || a === 'commander' ? 'Commander' : a === 'intel' ? 'Intel' : a === 'verifier' ? 'Verifier'
+  : a.startsWith('specialist:') ? a.slice(11).replace('_', ' ') : a;
 
-/** Live reasoning trace of the commander agent. Each line is one step the agent took. */
-function AgentTrace({ plan }: { plan: { trace?: { kind: string; text: string; why?: string }[]; engine?: string; summary?: string } }) {
+/** Live trace of the agent team. One chip per agent at the top, then every step tagged with the agent that took it. */
+function AgentTrace({ plan }: { plan: { trace?: { kind: string; text: string; why?: string; agent?: string }[]; engine?: string } }) {
   const lines = plan.trace ?? [];
-  const working = plan.engine === 'commander' && !lines.some((l) => l.kind === 'done' || l.kind === 'fallback');
+  const finished = lines.some((l) => l.kind === 'done' || l.kind === 'fallback');
+  const working = plan.engine === 'commander' && !finished;
+  const team: { agent: string; done: boolean }[] = [];
+  for (const l of lines) {
+    const a = l.agent ?? 'commander';
+    if (!team.some((t) => t.agent === a)) team.push({ agent: a, done: false });
+    if (l.kind === 'report' || l.kind === 'verify') team.find((t) => t.agent === a)!.done = true;
+  }
+  if (finished) team.forEach((t) => { t.done = true; });
   return (
     <div className="rounded-md border border-sky-500/40 bg-sky-500/5 p-2" aria-live="polite">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Commander agent</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Agent team</p>
         {working && <span className="flex items-center gap-1 text-[10px] text-sky-300"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" />working</span>}
       </div>
-      <ol className="mt-1 space-y-1">
+      {team.length > 0 && (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {team.map((t) => (
+            <span key={t.agent} className={`flex items-center gap-1 rounded-full border px-1.5 py-px text-[10px] capitalize ${AGENT_CLS(t.agent)}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${t.done ? 'bg-emerald-400' : 'animate-pulse bg-current'}`} />{agentLabel(t.agent)}
+            </span>
+          ))}
+        </div>
+      )}
+      <ol className="mt-1.5 space-y-1">
         {lines.map((l, i) => {
           const k = KIND[l.kind] ?? KIND.think;
+          const sub = l.agent && l.agent !== 'commander';
           return (
-            <li key={i} className="grid grid-cols-[52px_1fr] gap-1 text-[11px] leading-snug">
+            <li key={i} className={`grid grid-cols-[52px_1fr] gap-1 text-[11px] leading-snug ${sub ? 'ml-2 border-l border-white/10 pl-1.5' : ''}`}>
               <span className={`font-mono text-[9px] font-bold tracking-wider ${k.cls}`}>{k.label}</span>
               <span className={l.kind === 'result' ? 'text-neutral-400' : 'text-neutral-200'}>
+                {sub && <span className={`mr-1 text-[9px] font-semibold uppercase ${AGENT_CLS(l.agent).split(' ')[1]}`}>{agentLabel(l.agent)}</span>}
                 {l.text}{l.why && <span className="block text-neutral-500 italic">{l.why}</span>}
               </span>
             </li>

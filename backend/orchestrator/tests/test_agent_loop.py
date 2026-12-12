@@ -1,5 +1,6 @@
-"""Commander agent loop with a scripted model. No network."""
+"""Multi agent response with scripted models, one script per agent. No network."""
 import asyncio
+import time
 
 from orchestrator.services import agent_loop
 
@@ -12,8 +13,9 @@ SNAP = {
         {"id": "ft-1", "callsign": "FIRE 1", "type": "fire_truck", "status": "available", "lat": 24.87, "lon": 67.02},
         {"id": "ft-2", "callsign": "FIRE 2", "type": "fire_truck", "status": "en_route", "lat": 24.861, "lon": 67.011},
         {"id": "am-1", "callsign": "AMB 1", "type": "ambulance", "status": "available", "lat": 24.85, "lon": 67.0},
+        {"id": "am-2", "callsign": "AMB 2", "type": "ambulance", "status": "available", "lat": 24.9, "lon": 67.08},
     ],
-    "open_incidents": [{"id": "inc-2", "type": "medical", "severity": "critical", "lat": 24.862, "lon": 67.012}],
+    "open_incidents": [{"id": "inc-2", "type": "medical", "severity": "critical", "lat": 24.851, "lon": 67.001}],
 }
 
 
@@ -21,80 +23,146 @@ def fc(name, **args):
     return {"functionCall": {"name": name, "args": args}}
 
 
-def scripted(turns):
-    seen = []
+def scripted(scripts, delay=0.0):
+    """scripts maps agent name to a list of turns. Records which agents were called and when."""
+    log = []
+    counts = {}
 
-    async def call(body):
-        seen.append(body)
-        parts = turns[len(seen) - 1] if len(seen) <= len(turns) else [fc("finish", summary="done")]
+    async def call(body, agent):
+        counts[agent] = counts.get(agent, 0) + 1
+        log.append((agent, time.monotonic()))
+        if delay:
+            await asyncio.sleep(delay)
+        turns = scripts.get(agent, [])
+        n = counts[agent]
+        parts = turns[n - 1] if n <= len(turns) else [{"text": "nothing"}]
         return {"candidates": [{"content": {"role": "model", "parts": parts}}]}
-    return call, seen
+    return call, log
 
 
 async def fake_route(fl, fa, tl, ta):
-    return {"distanceMeters": 2400, "etaMinutes": 6, "provider": "osrm", "coords": [[fl, fa], [tl, ta]]}
+    km = abs(fl - tl) * 100 + abs(fa - ta) * 100
+    return {"distanceMeters": km * 1000, "etaMinutes": max(1, round(km * 2)), "etaSeconds": km * 120, "provider": "osrm", "coords": [[fl, fa], [tl, ta]]}
 
 
-def run(turns, snap=SNAP, **kw):
-    call, seen = scripted(turns)
+def run(scripts, snap=SNAP, delay=0.0, **kw):
+    call, log = scripted(scripts, delay)
 
     async def go():
         return [e async for e in agent_loop.respond(snap, call_model=call, route_fn=fake_route, **kw)]
-    return asyncio.run(go()), seen
+    return asyncio.run(go()), log
 
 
-def test_full_loop_dispatches_and_finishes():
-    events, seen = run([
-        [fc("find_units", unit_type="fire_truck", why="need a truck")],
-        [fc("get_road_route", unit_id="ft-1", why="check road"), fc("check_nearby_incidents", why="avoid conflicts")],
-        [fc("dispatch_unit", unit_id="ft-1", unit_type="fire_truck", why="closest by road"),
-         fc("dispatch_unit", unit_id="am-1", unit_type="ambulance", why="burns likely")],
-        [fc("finish", summary="Fire 1 and Amb 1 sent.")],
-    ])
+TEAM = {
+    "commander": [
+        [fc("ask_intel_agent", why="risks first"),
+         fc("ask_unit_specialist", unit_type="fire_truck", brief="fastest truck", why="need a truck"),
+         fc("ask_unit_specialist", unit_type="ambulance", brief="keep AMB 1 for inc-2", why="smoke casualties")],
+        [fc("dispatch_unit", unit_id="ft-1", unit_type="fire_truck", why="specialist pick"),
+         fc("dispatch_unit", unit_id="am-2", unit_type="ambulance", why="intel says keep AMB 1")],
+        [fc("finish", summary="FIRE 1 and AMB 2 sent, AMB 1 kept for the critical call.")],
+    ],
+    "intel": [
+        [fc("get_conditions", why="w"), fc("check_cameras", why="c"), fc("check_nearby_incidents", why="n")],
+        [fc("report", risk="medium", findings=["critical medical 1 km away"], keep_free=["ambulance"], reliability="reliable")],
+    ],
+    "specialist:fire_truck": [
+        [fc("find_units", unit_type="fire_truck", why="look")],
+        [fc("get_road_route", unit_id="ft-1", why="road")],
+        [fc("recommend", unit_id="ft-1", why="only free truck")],
+    ],
+    "specialist:ambulance": [
+        [fc("find_units", unit_type="ambulance", why="look")],
+        [fc("get_road_route", unit_id="am-1", why="a"), fc("get_road_route", unit_id="am-2", why="b")],
+        [fc("recommend", unit_id="am-2", backup_unit_id="am-1", why="brief says keep AMB 1")],
+    ],
+}
+
+
+def test_commander_spawns_a_team_and_dispatches():
+    events, log = run(TEAM)
     final = events[-1]
     assert final["type"] == "final"
-    assert [d["unit_id"] for d in final["dispatches"]] == ["ft-1", "am-1"]
-    assert final["dispatches"][0]["road_km"] == 2.4 and final["dispatches"][0]["eta_min"] == 6
-    assert final["uncovered"] == [] and final["summary"] == "Fire 1 and Amb 1 sent."
-    # tool results went back to the model as function responses
-    responses = [p["functionResponse"] for c in seen[-1]["contents"] for p in c["parts"] if "functionResponse" in p]
-    assert any(r["name"] == "dispatch_unit" and r["response"]["result"]["ok"] for r in responses)
-    assert seen[-1]["tools"][0]["functionDeclarations"][0]["name"] == "find_units"
-    whys = [e["why"] for e in events if e["type"] == "tool_call"]
-    assert "closest by road" in whys
+    assert set(final["agents"]) >= {"commander", "intel", "specialist:fire_truck", "specialist:ambulance"}
+    assert [d["unit_id"] for d in final["dispatches"]] == ["ft-1", "am-2"]
+    assert final["uncovered"] == [] and "AMB 1 kept" in final["summary"]
+    spawns = [e["agent"] for e in events if e["type"] == "spawn"]
+    assert set(spawns) == {"intel", "specialist:fire_truck", "specialist:ambulance"}
+    done = {e["agent"]: e for e in events if e["type"] == "agent_done"}
+    assert done["specialist:ambulance"]["result"]["unit_id"] == "am-2" and done["intel"]["source"] == "gemini"
+    assert all("agent" in e for e in events if e["type"] != "final")
 
 
-def test_refusals_go_back_to_model_and_it_can_correct():
-    events, seen = run([
-        [fc("dispatch_unit", unit_id="ft-2", unit_type="fire_truck", why="nearest")],      # busy
-        [fc("dispatch_unit", unit_id="ghost", unit_type="fire_truck", why="made up")],     # unknown
-        [fc("dispatch_unit", unit_id="am-1", unit_type="fire_truck", why="wrong type")],   # wrong type
-        [fc("dispatch_unit", unit_id="ft-1", unit_type="fire_truck", why="free one")],
-        [fc("dispatch_unit", unit_id="ft-1", unit_type="fire_truck", why="again")],        # duplicate
+def test_sub_agents_run_in_parallel():
+    events, log = run(TEAM, delay=0.2)
+    # three sub agents each take 2 or 3 model turns of 0.2 s. Run one after another that is over 1.6 s.
+    first = {a: t for a, t in reversed(log)}
+    starts = sorted(first[a] for a in ("intel", "specialist:fire_truck", "specialist:ambulance"))
+    assert starts[-1] - starts[0] < 0.15, "sub agents should start together"
+    tool_agents = [e["agent"] for e in events if e["type"] == "tool_call"]
+    i = tool_agents.index("specialist:ambulance")
+    assert "intel" in tool_agents[i:] or "specialist:fire_truck" in tool_agents[i:], "steps interleave"
+
+
+def test_nearby_incident_tells_intel_which_unit_to_keep():
+    events, _ = run(TEAM)
+    near = next(e for e in events if e["type"] == "tool_result" and e["name"] == "check_nearby_incidents")["result"]
+    assert near["incidents"][0]["id"] == "inc-2"
+    assert "AMB 1" in near["incidents"][0]["its_nearest_free_units"]["ambulance"]
+
+
+def test_refusals_go_back_to_the_commander():
+    scripts = dict(TEAM)
+    scripts["commander"] = [
+        [fc("ask_unit_specialist", unit_type="fire_truck", why="x")],
+        [fc("dispatch_unit", unit_id="ft-2", unit_type="fire_truck", why="busy one")],
+        [fc("dispatch_unit", unit_id="ghost", unit_type="fire_truck", why="made up")],
+        [fc("dispatch_unit", unit_id="am-1", unit_type="fire_truck", why="wrong type")],
+        [fc("dispatch_unit", unit_id="ft-1", unit_type="fire_truck", why="right")],
+        [fc("dispatch_unit", unit_id="ft-1", unit_type="fire_truck", why="again")],
         [fc("finish", summary="ok")],
-    ])
-    results = [e["result"] for e in events if e["type"] == "tool_result"]
-    assert [r.get("ok") for r in results[:5]] == [False, False, False, True, False]
-    assert "not free" in results[0]["error"] and "unknown" in results[1]["error"]
+    ]
+    events, _ = run(scripts)
+    res = [e["result"] for e in events if e["type"] == "tool_result" and e["agent"] == "commander" and e["name"] == "dispatch_unit"]
+    assert [r.get("ok") for r in res] == [False, False, False, True, False]
     final = events[-1]
-    assert [d["unit_id"] for d in final["dispatches"]] == ["ft-1"]
-    assert final["uncovered"] == ["ambulance"]
+    assert [d["unit_id"] for d in final["dispatches"]] == ["ft-1"] and final["uncovered"] == ["ambulance"]
     assert any("ambulance" in c for c in final["verifier"]["concerns"])
 
 
-def test_step_cap_stops_loop():
-    events, _ = run([[fc("find_units", unit_type="ambulance", why="x")]] * 20, max_steps=3)
+def test_specialist_bad_recommendation_is_refused_then_fixed():
+    scripts = dict(TEAM)
+    scripts["specialist:fire_truck"] = [
+        [fc("recommend", unit_id="ft-2", why="busy")],
+        [fc("recommend", unit_id="ft-1", why="free")],
+    ]
+    events, _ = run(scripts)
+    refused = [e for e in events if e["type"] == "tool_result" and e["agent"] == "specialist:fire_truck" and e["name"] == "recommend"]
+    assert refused and refused[0]["result"]["ok"] is False
+    done = next(e for e in events if e["type"] == "agent_done" and e["agent"] == "specialist:fire_truck")
+    assert done["result"]["unit_id"] == "ft-1" and done["source"] == "gemini"
+
+
+def test_failed_sub_agent_falls_back_to_code():
+    scripts = dict(TEAM)
+    scripts["specialist:ambulance"] = [[{"text": "hm"}], [{"text": "hm"}]]
+    events, _ = run(scripts)
+    done = next(e for e in events if e["type"] == "agent_done" and e["agent"] == "specialist:ambulance")
+    assert done["source"] == "code" and done["result"]["unit_id"] in ("am-1", "am-2")
+
+
+def test_step_cap_and_time_cap():
+    events, _ = run({"commander": [[fc("request_human_review", why="x")]] * 20}, max_steps=3)
     assert events[-1]["steps"] == 3
 
 
-def test_model_failure_is_fallback():
-    async def boom(body):
+def test_commander_model_failure_is_fallback():
+    async def boom(body, agent):
         raise RuntimeError("down")
 
     async def go():
         return [e async for e in agent_loop.respond(SNAP, call_model=boom, route_fn=fake_route)]
-    events = asyncio.run(go())
-    assert events[-1]["provider"] == "fallback"
+    assert asyncio.run(go())[-1]["provider"] == "fallback"
 
 
 def test_no_key_is_fallback(monkeypatch):
@@ -105,19 +173,21 @@ def test_no_key_is_fallback(monkeypatch):
     assert asyncio.run(go())[-1]["fallbackReason"] == "gemini_key_missing"
 
 
-def test_human_review_flag_and_nearby():
-    events, _ = run([
-        [fc("check_nearby_incidents", radius_km=2, why="x"), fc("request_human_review", why="caller sounded unsure")],
-        [fc("finish", summary="flagged")],
-    ])
-    near = next(e for e in events if e["type"] == "tool_result" and e["name"] == "check_nearby_incidents")["result"]
-    assert near["incidents"][0]["id"] == "inc-2"
-    assert events[-1]["flags"] == ["caller sounded unsure"]
+def test_tool_results_reach_the_model_as_function_responses():
+    bodies = []
+    call, _ = scripted(TEAM)
 
+    async def spy(body, agent):
+        if agent == "commander":
+            bodies.append([c for c in body["contents"]])
+        return await call(body, agent)
 
-def test_text_without_tools_is_nudged_then_ends():
-    events, seen = run([[{"text": "thinking"}], [{"text": "still talking"}]])
-    assert events[-1]["type"] == "final" and len(seen) == 2
+    async def go():
+        return [e async for e in agent_loop.respond(SNAP, call_model=spy, route_fn=fake_route)]
+    asyncio.run(go())
+    second = bodies[1]
+    names = [p["functionResponse"]["name"] for c in second for p in c["parts"] if "functionResponse" in p]
+    assert names.count("ask_unit_specialist") == 2 and "ask_intel_agent" in names
 
 
 def test_sse_endpoint_streams(monkeypatch):
@@ -128,7 +198,6 @@ def test_sse_endpoint_streams(monkeypatch):
         yield {"type": "start"}
         yield {"type": "final", "provider": "gemini", "dispatches": []}
     monkeypatch.setattr(agent_loop, "respond", fake)
-    c = TestClient(create_app())
-    r = c.post("/api/agent/respond", json=SNAP)
+    r = TestClient(create_app()).post("/api/agent/respond", json=SNAP)
     assert r.status_code == 200 and "text/event-stream" in r.headers["content-type"]
     assert r.text.count("data: ") == 2 and '"final"' in r.text

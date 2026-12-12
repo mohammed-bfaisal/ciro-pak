@@ -205,8 +205,16 @@ class LocalVerificationAgent:
         raw_score = specificity + geographic_clarity + coherence + corroboration - penalty
         score = round(max(0.0, min(1.0, raw_score)), 3)
 
-        # Optional LLM review when OPENROUTER_API_KEY is explicitly configured
-        if self.openrouter_api_key:
+        # Gemini review. A second opinion on credibility that can move the score a little, never decide alone.
+        from . import gemini as _gemini
+        if _gemini.available():
+            audit = await self._gemini_audit(transcript, score, flags)
+            if audit:
+                score = round(max(0.0, min(1.0, score + audit["adjust"])), 3)
+                reasons.append(f"Gemini audit ({audit['verdict']}): {audit['note']}")
+                if audit["verdict"] == "doubtful" and "llm_doubtful" not in flags:
+                    flags.append("llm_doubtful")
+        elif self.openrouter_api_key:
             llm_note = await self._optional_llm_check(transcript, score)
             if llm_note:
                 reasons.append(llm_note)
@@ -267,6 +275,25 @@ class LocalVerificationAgent:
             extracted_incident=extracted,
             agent_source="zaryab-compatible-local",
         )
+
+    async def _gemini_audit(self, transcript: str, heuristic_score: float, flags: list[str]) -> dict[str, Any] | None:
+        """Gemini reads the call like a senior call taker. Its adjustment is clamped to plus or minus 0.15."""
+        from . import gemini as _gemini
+        try:
+            raw = await _gemini.agenerate_json(
+                "You audit emergency call transcripts from Pakistan in English, Urdu or Roman Urdu for a dispatch centre. "
+                "Judge whether the caller describes a real, specific, consistent emergency. Watch for retractions, contradictions, "
+                "jokes, vague places. Reply with JSON only, {\"verdict\":\"credible\"|\"uncertain\"|\"doubtful\",\"adjust\":number between -0.15 and 0.15,\"note\":\"one short sentence\"}.",
+                json.dumps({"transcript": transcript[:3000], "heuristic_score": heuristic_score, "heuristic_flags": flags}, ensure_ascii=False),
+                max_tokens=200, temperature=0.1, timeout=8.0)
+        except Exception:
+            return None
+        verdict = raw.get("verdict") if raw.get("verdict") in ("credible", "uncertain", "doubtful") else "uncertain"
+        try:
+            adjust = max(-0.15, min(0.15, float(raw.get("adjust", 0))))
+        except (TypeError, ValueError):
+            adjust = 0.0
+        return {"verdict": verdict, "adjust": adjust, "note": str(raw.get("note") or "")[:200]}
 
     async def _optional_llm_check(self, transcript: str, heuristic_score: float) -> str | None:
         assert self.openrouter_api_key is not None
