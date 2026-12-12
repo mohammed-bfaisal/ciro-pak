@@ -1,4 +1,5 @@
-import { Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
+import { FileText, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useCityStore } from '../store/cityStore';
 import { CITY_COORDS } from '../constants/mapStyles';
 import { useOpsStore } from '../ops/opsStore';
@@ -83,6 +84,9 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
         <button type="button" onClick={() => openDrawer('trace')} aria-label="Agent trace" className="hidden h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10 md:flex">
           <Terminal size={16} />
         </button>
+        <Link to="/report" aria-label="After-action report" title="After-action report" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
+          <FileText size={16} />
+        </Link>
         <button type="button" onClick={() => openDrawer('settings')} aria-label="Settings" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <Settings size={16} />
         </button>
