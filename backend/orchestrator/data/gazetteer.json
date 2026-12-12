@@ -1,0 +1,529 @@
+[
+ {
+  "name": "Empress Market",
+  "city": "karachi",
+  "lat": 24.8622,
+  "lon": 67.0281,
+  "aliases": [
+   "empress market",
+   "empress mkt",
+   "امپریس مارکیٹ"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Saddar",
+  "city": "karachi",
+  "lat": 24.8607,
+  "lon": 67.0261,
+  "aliases": [
+   "saddar",
+   "sadar",
+   "صدر"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Zainab Market",
+  "city": "karachi",
+  "lat": 24.8575,
+  "lon": 67.0235,
+  "aliases": [
+   "zainab market"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Tariq Road",
+  "city": "karachi",
+  "lat": 24.8719,
+  "lon": 67.0598,
+  "aliases": [
+   "tariq road",
+   "tariq rd",
+   "طارق روڈ"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Bahadurabad",
+  "city": "karachi",
+  "lat": 24.882,
+  "lon": 67.068,
+  "aliases": [
+   "bahadurabad",
+   "bahadur abad"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Gulshan-e-Iqbal",
+  "city": "karachi",
+  "lat": 24.9204,
+  "lon": 67.0942,
+  "aliases": [
+   "gulshan-e-iqbal",
+   "gulshan e iqbal",
+   "gulshan",
+   "گلشن اقبال"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Gulshan Chowrangi",
+  "city": "karachi",
+  "lat": 24.917,
+  "lon": 67.099,
+  "aliases": [
+   "gulshan chowrangi",
+   "gulshan chorangi"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Nipa Chowrangi",
+  "city": "karachi",
+  "lat": 24.9047,
+  "lon": 67.081,
+  "aliases": [
+   "nipa chowrangi",
+   "nipa",
+   "نیپا"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Clifton",
+  "city": "karachi",
+  "lat": 24.8138,
+  "lon": 67.0299,
+  "aliases": [
+   "clifton",
+   "کلفٹن"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Dolmen Mall Clifton",
+  "city": "karachi",
+  "lat": 24.803,
+  "lon": 67.031,
+  "aliases": [
+   "dolmen mall",
+   "dolmen"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Lyari",
+  "city": "karachi",
+  "lat": 24.8742,
+  "lon": 66.9945,
+  "aliases": [
+   "lyari",
+   "liyari",
+   "لیاری"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Chakiwara",
+  "city": "karachi",
+  "lat": 24.8721,
+  "lon": 66.9938,
+  "aliases": [
+   "chakiwara"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Korangi",
+  "city": "karachi",
+  "lat": 24.835,
+  "lon": 67.132,
+  "aliases": [
+   "korangi",
+   "کورنگی"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Landhi",
+  "city": "karachi",
+  "lat": 24.843,
+  "lon": 67.206,
+  "aliases": [
+   "landhi"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Malir Halt",
+  "city": "karachi",
+  "lat": 24.894,
+  "lon": 67.198,
+  "aliases": [
+   "malir halt",
+   "malir"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Orangi Town",
+  "city": "karachi",
+  "lat": 24.95,
+  "lon": 67.0,
+  "aliases": [
+   "orangi town",
+   "orangi",
+   "اورنگی"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "SITE Town",
+  "city": "karachi",
+  "lat": 24.91,
+  "lon": 66.978,
+  "aliases": [
+   "site town",
+   "site area",
+   "sindh industrial trading estate"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Shahrah-e-Faisal",
+  "city": "karachi",
+  "lat": 24.8678,
+  "lon": 67.0825,
+  "aliases": [
+   "shahrah-e-faisal",
+   "shahra-e-faisal",
+   "sharea faisal",
+   "shahrah e faisal",
+   "شاہراہ فیصل"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Nazimabad",
+  "city": "karachi",
+  "lat": 24.913,
+  "lon": 67.0338,
+  "aliases": [
+   "nazimabad",
+   "ناظم آباد"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "North Nazimabad",
+  "city": "karachi",
+  "lat": 24.94,
+  "lon": 67.04,
+  "aliases": [
+   "north nazimabad"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Gulistan-e-Jauhar",
+  "city": "karachi",
+  "lat": 24.92,
+  "lon": 67.13,
+  "aliases": [
+   "gulistan-e-jauhar",
+   "gulistan e johar",
+   "jauhar",
+   "johar"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Civil Hospital",
+  "city": "karachi",
+  "lat": 24.8594,
+  "lon": 67.0117,
+  "aliases": [
+   "civil hospital",
+   "سول ہسپتال"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Jinnah Hospital",
+  "city": "karachi",
+  "lat": 24.852,
+  "lon": 67.0439,
+  "aliases": [
+   "jinnah hospital",
+   "jpmc"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Karachi Airport",
+  "city": "karachi",
+  "lat": 24.9065,
+  "lon": 67.1608,
+  "aliases": [
+   "jinnah airport",
+   "karachi airport"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Super Highway",
+  "city": "karachi",
+  "lat": 25.01,
+  "lon": 67.13,
+  "aliases": [
+   "super highway",
+   "superhighway"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "DHA Defence",
+  "city": "karachi",
+  "lat": 24.8048,
+  "lon": 67.0577,
+  "aliases": [
+   "dha",
+   "defence"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Blue Area",
+  "city": "islamabad",
+  "lat": 33.7077,
+  "lon": 73.0501,
+  "aliases": [
+   "blue area",
+   "بلیو ایریا"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Centaurus Mall",
+  "city": "islamabad",
+  "lat": 33.7079,
+  "lon": 73.0498,
+  "aliases": [
+   "centaurus"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "F-6 Super Market",
+  "city": "islamabad",
+  "lat": 33.7294,
+  "lon": 73.0734,
+  "aliases": [
+   "f-6",
+   "f6",
+   "super market"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "F-7 Jinnah Super",
+  "city": "islamabad",
+  "lat": 33.721,
+  "lon": 73.056,
+  "aliases": [
+   "f-7",
+   "f7",
+   "jinnah super"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "F-8 Markaz",
+  "city": "islamabad",
+  "lat": 33.7095,
+  "lon": 73.041,
+  "aliases": [
+   "f-8",
+   "f8"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "F-10 Markaz",
+  "city": "islamabad",
+  "lat": 33.696,
+  "lon": 73.0124,
+  "aliases": [
+   "f-10",
+   "f10"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "G-9 Markaz",
+  "city": "islamabad",
+  "lat": 33.6889,
+  "lon": 73.0315,
+  "aliases": [
+   "g-9",
+   "g9",
+   "karachi company"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "G-11 Markaz",
+  "city": "islamabad",
+  "lat": 33.668,
+  "lon": 72.988,
+  "aliases": [
+   "g-11",
+   "g11"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "I-8 Markaz",
+  "city": "islamabad",
+  "lat": 33.667,
+  "lon": 73.07,
+  "aliases": [
+   "i-8",
+   "i8"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Zero Point",
+  "city": "islamabad",
+  "lat": 33.6938,
+  "lon": 73.0652,
+  "aliases": [
+   "zero point"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Faizabad",
+  "city": "islamabad",
+  "lat": 33.6639,
+  "lon": 73.0816,
+  "aliases": [
+   "faizabad",
+   "فیض آباد"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "PIMS Hospital",
+  "city": "islamabad",
+  "lat": 33.7022,
+  "lon": 73.0528,
+  "aliases": [
+   "pims"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Aabpara",
+  "city": "islamabad",
+  "lat": 33.7074,
+  "lon": 73.0846,
+  "aliases": [
+   "aabpara",
+   "abpara"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Faisal Mosque",
+  "city": "islamabad",
+  "lat": 33.7295,
+  "lon": 73.0372,
+  "aliases": [
+   "faisal mosque",
+   "faisal masjid",
+   "فیصل مسجد"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Rawal Lake",
+  "city": "islamabad",
+  "lat": 33.702,
+  "lon": 73.12,
+  "aliases": [
+   "rawal lake",
+   "rawal dam"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "Islamabad Highway",
+  "city": "islamabad",
+  "lat": 33.65,
+  "lon": 73.07,
+  "aliases": [
+   "islamabad highway",
+   "islamabad expressway"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ },
+ {
+  "name": "IST Institute of Space Technology",
+  "city": "islamabad",
+  "lat": 33.646,
+  "lon": 73.153,
+  "aliases": [
+   "institute of space technology",
+   "ist campus"
+  ],
+  "origin": "ASSUMPTION from public map memory, verify against OSM (T-27 style review)",
+  "verified": false
+ }
+]
