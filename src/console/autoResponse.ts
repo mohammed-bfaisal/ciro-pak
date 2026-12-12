@@ -4,6 +4,8 @@
 //  agents : four small agents hand work along (triage, resources, routing, verifier) and write a trace.
 //           Triage may ask the model for extra needs, it falls back to the rules when the model is not reachable.
 import { askAgent } from '../api/agents';
+import { runCommander, type CommanderEvent } from '../api/commander';
+import { useCityStore } from '../store/cityStore';
 import { useOpsStore } from '../ops/opsStore';
 import type { Incident, UnitDelta, UnitType } from '../ops/types';
 import { useConsoleStore } from './consoleStore';
@@ -15,7 +17,9 @@ import { buildRoute, distanceM, pointAt, type LngLat } from './units/geometry';
 
 export type ResponseMode = 'off' | 'rules' | 'agents';
 export interface Pick { unitId: string; callsign: string; type: UnitType; straightM: number; roadM?: number; etaS?: number; coords?: LngLat[]; why: string }
-export interface Plan { incidentId: string; mode: ResponseMode; picks: Pick[]; unmet: UnitType[]; log: string[]; at: string }
+export type TraceKind = 'start' | 'think' | 'tool' | 'result' | 'dispatch' | 'refused' | 'flag' | 'verify' | 'done' | 'fallback';
+export interface TraceLine { kind: TraceKind; text: string; why?: string }
+export interface Plan { incidentId: string; mode: ResponseMode; picks: Pick[]; unmet: UnitType[]; log: string[]; at: string; trace?: TraceLine[]; summary?: string; flags?: string[]; engine?: string }
 
 type Located = UnitDelta & { position: { lat: number; lon: number } };
 const posOf = (p: { lat: number; lon: number }): LngLat => [p.lon, p.lat];
@@ -69,8 +73,9 @@ async function triageAgent(incident: Incident, base: UnitType[], log: string[]):
   return need;
 }
 
-/** Agents. Triage, resources, routing on real roads, a Gemini dispatcher that chooses, and a verifier that can veto. */
-export async function planAgents(incident: Incident, units: Record<string, UnitDelta>, assignedUnitIds: string[]): Promise<Plan> {
+/** Older agent pipeline. Triage, resources, routing on real roads, a Gemini dispatcher that chooses, and a verifier that can veto.
+ *  Used when the commander agent is not reachable. */
+export async function planAgentsPipeline(incident: Incident, units: Record<string, UnitDelta>, assignedUnitIds: string[]): Promise<Plan> {
   const log: string[] = [];
   const unmet: UnitType[] = [];
   const taken = new Set(assignedUnitIds);
@@ -117,6 +122,94 @@ export async function planAgents(incident: Incident, units: Record<string, UnitD
   // A veto from the model is shown to the operator but never blocks the primary unit. A crisis must always get a response.
   log.push(`Verifier agent (${v ? 'Gemini' : 'local checks'}): ${dup ? 'double booking found, plan rejected' : v?.approve === false ? 'raises concerns, units still sent. ' + (v.concerns ?? []).join('; ') : 'plan cleared'}${v?.approve !== false && v?.concerns?.length ? '. Notes ' + v.concerns.join('; ') : ''}${unmet.length ? '. Still missing ' + unmet.join(', ') : ''}.`);
   return { incidentId: incident.id, mode: 'agents', picks: dup ? [] : picks, unmet, log, at: new Date().toISOString() };
+}
+
+const TOOL_TEXT: Record<string, (a: Record<string, unknown>, cs: (id: unknown) => string) => string> = {
+  find_units: (a) => `Looking for free ${String(a.unit_type ?? 'units').replace('_', ' ')}`,
+  get_road_route: (a, cs) => `Routing ${cs(a.unit_id)} by road`,
+  check_nearby_incidents: () => 'Checking nearby open incidents',
+  get_conditions: () => 'Checking weather and traffic',
+  check_cameras: () => 'Checking cameras at the scene',
+  dispatch_unit: (a, cs) => `Dispatching ${cs(a.unit_id)}`,
+  request_human_review: () => 'Flagging the incident for the operator',
+  finish: () => 'Wrapping up',
+};
+
+/** Turns one commander event into a line for the operator, or null when it adds nothing. Exported for tests. */
+export function traceLine(e: CommanderEvent, cs: (id: unknown) => string): TraceLine | null {
+  switch (e.type) {
+    case 'start': return { kind: 'start', text: `Commander agent on ${e.model ?? 'Gemini'} takes the incident.` };
+    case 'thought': case 'note': return { kind: 'think', text: e.text };
+    case 'tool_call': return { kind: 'tool', text: (TOOL_TEXT[e.name] ?? (() => e.name))(e.args, cs), why: e.why || undefined };
+    case 'tool_result': {
+      const r = e.result as Record<string, any>;
+      if (r.error) return { kind: 'refused', text: `Refused. ${r.error}` };
+      if (e.name === 'find_units') return { kind: 'result', text: r.units?.length ? `Found ${r.units.map((u: any) => `${u.callsign} ${u.straight_km} km`).join(', ')}` : `No free ${String(r.unit_type).replace('_', ' ')}` };
+      if (e.name === 'get_road_route') return { kind: 'result', text: `${cs(r.unit_id)} is ${r.road_km} km by road, about ${r.eta_min} min${r.provider === 'estimate' ? ' (estimate)' : ''}` };
+      if (e.name === 'check_nearby_incidents') return { kind: 'result', text: r.incidents?.length ? `${r.incidents.length} other incident${r.incidents.length > 1 ? 's' : ''} nearby, closest ${r.incidents[0].type} ${r.incidents[0].severity ?? ''} at ${r.incidents[0].km} km` : 'No other incidents nearby' };
+      if (e.name === 'get_conditions') return { kind: 'result', text: `${r.weather?.text ?? 'Weather unavailable'}. Traffic ${r.traffic?.congestion ?? 'unknown'}` };
+      if (e.name === 'check_cameras') return { kind: 'result', text: r.cameras?.length ? `${r.cameras.length} camera${r.cameras.length > 1 ? 's' : ''} cover the scene` : 'No public camera covers the scene' };
+      return null;
+    }
+    case 'dispatch': return { kind: 'dispatch', text: `${e.callsign} sent${e.road_km != null ? `, ${e.road_km} km by road, ETA ${e.eta_min} min` : ''}`, why: e.why || undefined };
+    case 'flag': return { kind: 'flag', text: `Operator review requested. ${e.text}` };
+    case 'verifier': return { kind: 'verify', text: `Verifier agent${e.provider === 'gemini' ? ' (Gemini)' : ''}: ${e.approve ? 'plan cleared' : 'raises concerns'}${e.concerns.length ? '. ' + e.concerns.join('; ') : ''}` };
+    case 'final': return e.provider === 'fallback' ? null : { kind: 'done', text: e.summary ?? 'Done.' };
+  }
+  return null;
+}
+
+/** Agents. A Gemini commander agent works the incident with tools on the server and streams its reasoning.
+ *  When it cannot be reached, the older pipeline answers, and that falls back to rules. */
+export async function planAgents(incident: Incident, units: Record<string, UnitDelta>, assignedUnitIds: string[]): Promise<Plan> {
+  const taken = new Set(assignedUnitIds);
+  const need = missingTypes(incident, units, assignedUnitIds);
+  const pool: Record<string, unknown>[] = [];
+  for (const t of UNIT_TYPES) {
+    for (const u of candidates(incident, units, t, taken).slice(0, 6)) pool.push({ id: u.id, callsign: u.callsign ?? u.id, type: t, status: 'available', lat: u.position.lat, lon: u.position.lon });
+  }
+  const ops = useOpsStore.getState();
+  const open = Object.values(ops.incidents).filter((o) => o.id !== incident.id && o.location && o.status !== 'resolved' && o.status !== 'dismissed')
+    .map((o) => ({ id: o.id, type: o.type, severity: o.severity, status: o.status, lat: o.location!.lat, lon: o.location!.lon }));
+  const snapshot = {
+    city: useCityStore.getState().city,
+    incident: { id: incident.id, type: incident.type, severity: incident.severity ?? 'medium', place: incident.address_text, lat: incident.location!.lat, lon: incident.location!.lon,
+      credibility: incident.credibility, hazards: incident.extracted?.hazards?.value, description: incident.extracted?.summary?.value ?? incident.extracted?.description?.value },
+    planned_needs: need,
+    assigned_types: assignedUnitIds.map((id) => units[id]?.type).filter(Boolean),
+    units: pool, open_incidents: open,
+    verification: incident.credibility !== undefined ? { credibility: incident.credibility } : undefined,
+  };
+  const names = new Map(pool.map((u) => [u.id as string, u.callsign as string]));
+  const cs = (id: unknown) => names.get(String(id)) ?? units[String(id)]?.callsign ?? String(id);
+  const plan: Plan = { incidentId: incident.id, mode: 'agents', picks: [], unmet: [], log: [], at: new Date().toISOString(), trace: [], engine: 'commander' };
+  const publish = () => useSimStore.getState().set({ plans: { ...useSimStore.getState().plans, [incident.id]: { ...plan, trace: [...(plan.trace ?? [])], log: [...plan.log] } } });
+  publish();
+  const final = await runCommander(snapshot, (e) => {
+    const line = traceLine(e, cs);
+    if (line) { plan.trace!.push(line); plan.log.push(line.why ? `${line.text}. ${line.why}` : line.text); publish(); }
+  });
+  if (!final) {
+    const old = await planAgentsPipeline(incident, units, assignedUnitIds);
+    return { ...old, engine: 'pipeline', trace: [{ kind: 'fallback', text: 'Commander agent not reachable, the step by step agents answered.' }, ...old.log.map((l) => ({ kind: 'result' as TraceKind, text: l }))] };
+  }
+  for (const d of final.dispatches) {
+    const u = units[d.unit_id];
+    if (!u?.position || !canDispatch(u, incident).ok || plan.picks.some((p) => p.unitId === d.unit_id)) continue;
+    plan.picks.push({ unitId: d.unit_id, callsign: d.callsign, type: d.unit_type as UnitType, straightM: d.straight_km * 1000,
+      roadM: d.road_km != null ? d.road_km * 1000 : undefined, etaS: d.eta_min != null ? d.eta_min * 60 : undefined,
+      coords: d.coords?.length ? d.coords as LngLat[] : undefined, why: d.why });
+  }
+  // Safety net. A crisis always gets a response, even if the agent sent nothing.
+  if (!plan.picks.length && need.length) {
+    const r = planRules(incident, units, assignedUnitIds);
+    plan.picks = r.picks;
+    plan.trace!.push({ kind: 'fallback', text: `Agent sent no unit, rules sent ${r.picks.map((p) => p.callsign).join(', ') || 'nothing (none free)'}.` });
+  }
+  plan.unmet = (final.uncovered ?? []).filter((t): t is UnitType => UNIT_TYPES.includes(t as UnitType) && !plan.picks.some((p) => p.type === t));
+  plan.summary = final.summary;
+  plan.flags = final.flags;
+  return plan;
 }
 
 const drivers = new Map<string, ReturnType<typeof setInterval>>();

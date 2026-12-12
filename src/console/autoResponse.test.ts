@@ -9,13 +9,27 @@ describe('planRules', () => {
   it('sends the nearest free unit of each needed type', () => {
     const units = Object.fromEntries([u('F-far', 'fire_truck', 67.1), u('F-near', 'fire_truck', 67.01), u('A1', 'ambulance', 67.02), u('P1', 'police_unit', 67.03)].map((x) => [x.id, x]));
     const plan = planRules(inc, units, []);
-    expect(plan.picks.map((p) => p.unitId)).toEqual(['F-near', 'A1', 'P1']);
+    expect(plan.picks.map((p) => p.unitId)).toEqual(['F-near', 'A1']);
     expect(plan.unmet).toEqual([]);
   });
   it('reports what it could not fill', () => {
     const units = { F1: u('F1', 'fire_truck', 67.01) };
     const plan = planRules(inc, units, []);
     expect(plan.picks.length).toBe(1);
-    expect(plan.unmet).toEqual(['ambulance', 'police_unit']);
+    expect(plan.unmet).toEqual(['ambulance']);
+  });
+});
+
+import { traceLine } from './autoResponse';
+describe('traceLine', () => {
+  const cs = (id: unknown) => (id === 'ft-1' ? 'FIRE 1' : String(id));
+  it('describes tool calls with the reason', () => {
+    expect(traceLine({ type: 'tool_call', step: 1, name: 'get_road_route', args: { unit_id: 'ft-1' }, why: 'compare roads' }, cs)).toEqual({ kind: 'tool', text: 'Routing FIRE 1 by road', why: 'compare roads' });
+  });
+  it('shows refusals so the operator sees the agent correct itself', () => {
+    expect(traceLine({ type: 'tool_result', step: 2, name: 'dispatch_unit', result: { ok: false, error: 'unit is en_route, not free' } }, cs)?.kind).toBe('refused');
+  });
+  it('hides fallback finals', () => {
+    expect(traceLine({ type: 'final', provider: 'fallback', dispatches: [], flags: [] }, cs)).toBeNull();
   });
 });

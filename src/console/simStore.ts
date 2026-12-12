@@ -21,7 +21,8 @@ export interface SimActive { incidentId: string; scenarioId: string; place: stri
 
 interface SimState {
   autoMode: 'off' | 'rules' | 'agents';
-  plans: Record<string, { incidentId: string; mode: string; log: string[]; unmet: string[]; picks: { callsign: string; type: string; why: string }[] }>;
+  plans: Record<string, { incidentId: string; mode: string; log: string[]; unmet: string[]; picks: { callsign: string; type: string; why: string }[];
+    trace?: { kind: string; text: string; why?: string }[]; summary?: string; flags?: string[]; engine?: string }>;
   menuOpen: boolean;
   active: SimActive | null;
   focus: { lat: number; lon: number; n: number } | null;

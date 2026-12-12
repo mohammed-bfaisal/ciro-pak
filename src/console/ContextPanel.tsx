@@ -141,10 +141,11 @@ export function ContextPanel({ className = '' }: { className?: string }) {
         {tab === 'units' && (
           <div className="space-y-2">
             {plan && (
+              plan.trace?.length ? <AgentTrace plan={plan} /> : (
               <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Auto response, {plan.mode === 'agents' ? 'agents' : 'rules'}</p>
                 {plan.log.map((l, i) => <p key={i} className="mt-1 text-[11px] text-neutral-300">{l}</p>)}
-              </div>
+              </div>)
             )}
             {mine.length === 0 && !plan && <p className="text-xs text-neutral-500">No units sent yet. Drag one from the tray onto the incident.</p>}
             {mine.map((a) => {
@@ -169,5 +170,45 @@ export function ContextPanel({ className = '' }: { className?: string }) {
         )}
       </div>
     </section>
+  );
+}
+
+const KIND: Record<string, { label: string; cls: string }> = {
+  start: { label: 'AGENT', cls: 'text-sky-400' },
+  think: { label: 'THINK', cls: 'text-neutral-400' },
+  tool: { label: 'TOOL', cls: 'text-violet-400' },
+  result: { label: 'SEES', cls: 'text-neutral-500' },
+  dispatch: { label: 'SEND', cls: 'text-emerald-400' },
+  refused: { label: 'REFUSED', cls: 'text-orange-400' },
+  flag: { label: 'FLAG', cls: 'text-red-400' },
+  verify: { label: 'CHECK', cls: 'text-amber-400' },
+  done: { label: 'DONE', cls: 'text-sky-300' },
+  fallback: { label: 'BACKUP', cls: 'text-neutral-400' },
+};
+
+/** Live reasoning trace of the commander agent. Each line is one step the agent took. */
+function AgentTrace({ plan }: { plan: { trace?: { kind: string; text: string; why?: string }[]; engine?: string; summary?: string } }) {
+  const lines = plan.trace ?? [];
+  const working = plan.engine === 'commander' && !lines.some((l) => l.kind === 'done' || l.kind === 'fallback');
+  return (
+    <div className="rounded-md border border-sky-500/40 bg-sky-500/5 p-2" aria-live="polite">
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Commander agent</p>
+        {working && <span className="flex items-center gap-1 text-[10px] text-sky-300"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" />working</span>}
+      </div>
+      <ol className="mt-1 space-y-1">
+        {lines.map((l, i) => {
+          const k = KIND[l.kind] ?? KIND.think;
+          return (
+            <li key={i} className="grid grid-cols-[52px_1fr] gap-1 text-[11px] leading-snug">
+              <span className={`font-mono text-[9px] font-bold tracking-wider ${k.cls}`}>{k.label}</span>
+              <span className={l.kind === 'result' ? 'text-neutral-400' : 'text-neutral-200'}>
+                {l.text}{l.why && <span className="block text-neutral-500 italic">{l.why}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

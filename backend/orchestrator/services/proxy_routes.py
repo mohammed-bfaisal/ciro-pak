@@ -328,6 +328,22 @@ def build_router() -> APIRouter:
             raise HTTPException(404, {"error": "unknown_agent"})
         return await gemini_agents.run(role, body)
 
+    @router.post("/api/agent/respond")
+    async def agent_respond(body: dict[str, Any] = Body(...)):
+        """Incident commander agent. Streams its trace as server sent events, one JSON event per line."""
+        import json as _json
+        from fastapi.responses import StreamingResponse
+        from . import agent_loop
+
+        async def stream():
+            try:
+                async for ev in agent_loop.respond(body):
+                    yield f"data: {_json.dumps(ev, ensure_ascii=False)}\n\n"
+            except Exception as exc:  # never leave the console waiting
+                logger.warning("agent stream failed, %s", exc)
+                yield "data: " + _json.dumps({"type": "final", "provider": "fallback", "fallbackReason": "agent_error", "dispatches": [], "flags": []}) + "\n\n"
+        return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
     @router.get("/api/storage")
     async def storage_status():
         from . import firestore_sink
@@ -335,7 +351,8 @@ def build_router() -> APIRouter:
 
     @router.get("/api/agents")
     async def agent_status() -> dict[str, Any]:
-        return {"gemini": gemini.available(), "model": gemini.model_name(), "roles": list(gemini_agents.SYSTEM)}
+        return {"gemini": gemini.available(), "model": gemini.model_name(), "roles": list(gemini_agents.SYSTEM),
+                "commander": {"endpoint": "/api/agent/respond", "model": (os.getenv("GEMINI_AGENT_MODEL") or gemini.model_name()).strip(), "tools": [t["name"] for t in __import__("orchestrator.services.agent_loop", fromlist=["TOOLS"]).TOOLS[0]["functionDeclarations"]]}}
 
     @router.post("/api/brief")
     def brief(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
