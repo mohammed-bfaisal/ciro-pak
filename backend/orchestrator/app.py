@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import (
+    Depends,
     FastAPI,
+    Header,
     File,
     Form,
     HTTPException,
@@ -63,6 +65,14 @@ class CameraFeedback(BaseModel):
     incident_id: str
     camera_id: str
     matches: bool
+
+
+def require_token(x_api_token: str | None = Header(default=None)) -> None:
+    """Shared secret for calls that change state. Off when API_TOKEN is not set, so local demos stay simple."""
+    import hmac
+    want = (os.getenv("API_TOKEN") or "").strip()
+    if want and not hmac.compare_digest(want, x_api_token or ""):
+        raise HTTPException(status_code=401, detail="Missing or wrong X-API-Token")
 
 
 def create_app(
@@ -208,7 +218,7 @@ def create_app(
             "websocketClients": ws_manager.client_count,
         }
 
-    @app.patch("/api/config")
+    @app.patch("/api/config", dependencies=[Depends(require_token)])
     async def update_config(body: RuntimeConfigUpdate) -> dict[str, Any]:
         if body.require_human_approval is not None:
             orchestrator.require_human_approval = body.require_human_approval
@@ -450,7 +460,7 @@ def create_app(
             raise HTTPException(status_code=404, detail="Incident not found")
         return [ev.model_dump(mode="json") for ev in db.get_trace_events(incident_id)]
 
-    @app.post("/api/incidents/{incident_id}/approve")
+    @app.post("/api/incidents/{incident_id}/approve", dependencies=[Depends(require_token)])
     async def approve_incident_dispatch(incident_id: str, _body: DispatchRequest) -> dict[str, Any]:
         incident = db.get_incident(incident_id)
         if not incident:
@@ -460,7 +470,7 @@ def create_app(
         updated = await orchestrator.dispatch_for_incident(incident_id)
         return updated.model_dump(mode="json")
 
-    @app.post("/api/incidents/{incident_id}/reject")
+    @app.post("/api/incidents/{incident_id}/reject", dependencies=[Depends(require_token)])
     async def reject_incident_dispatch(incident_id: str, body: RejectRequest) -> dict[str, Any]:
         incident = db.get_incident(incident_id)
         if not incident:
@@ -479,7 +489,7 @@ def create_app(
             for r in db.list_resources(city=city, only_available=available_only)
         ]
 
-    @app.post("/api/resources/{resource_id}/release")
+    @app.post("/api/resources/{resource_id}/release", dependencies=[Depends(require_token)])
     async def release_resource(resource_id: str) -> dict[str, Any]:
         released = await db.release_resource(resource_id)
         if not released:
@@ -494,7 +504,7 @@ def create_app(
         )
         return released.model_dump(mode="json")
 
-    @app.post("/api/resources/reset")
+    @app.post("/api/resources/reset", dependencies=[Depends(require_token)])
     async def reset_resources() -> dict[str, Any]:
         count = db.reseed_resources()
         return {"ok": True, "reseeded": count}

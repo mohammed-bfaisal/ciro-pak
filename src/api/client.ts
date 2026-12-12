@@ -39,7 +39,9 @@ export async function apiFetch<T>(
     ? options.baseUrl
     : getConfiguredApiBaseUrl();
   const url = apiUrl(path, baseUrl);
-  const response = await fetcher(url, init);
+  const token = (import.meta.env.VITE_API_TOKEN as string | undefined)?.trim();
+  const headers = token ? { ...(init.headers as Record<string, string> | undefined), 'X-API-Token': token } : init.headers;
+  const response = await fetcher(url, { ...init, headers });
   if (!response.ok) {
     throw new Error(`Backend API ${response.status}`);
   }

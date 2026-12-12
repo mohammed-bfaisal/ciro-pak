@@ -3,7 +3,7 @@
 //  rules  : plain code. Work out what the incident needs, take the nearest free unit of each type.
 //  agents : four small agents hand work along (triage, resources, routing, verifier) and write a trace.
 //           Triage may ask the model for extra needs, it falls back to the rules when the model is not reachable.
-import { chatWithOpenRouter } from '../api/openRouter';
+import { askAgent } from '../api/agents';
 import { useOpsStore } from '../ops/opsStore';
 import type { Incident, UnitDelta, UnitType } from '../ops/types';
 import { useConsoleStore } from './consoleStore';
@@ -55,55 +55,67 @@ export function planRules(incident: Incident, units: Record<string, UnitDelta>, 
 
 const UNIT_TYPES: UnitType[] = ['ambulance', 'fire_truck', 'rescue_team', 'police_unit', 'water_tanker', 'medical_outreach'];
 
-/** Agent 1. Reads the incident, may add one extra need after asking the model. Never removes a need. */
+/** Agent 1. Gemini reads the incident and may add up to two needs. It never removes one. Offline rules answer when it cannot. */
 async function triageAgent(incident: Incident, base: UnitType[], log: string[]): Promise<UnitType[]> {
   const need = [...base];
-  try {
-    const ask = chatWithOpenRouter({
-      systemPrompt: 'You are an emergency triage agent. Reply with JSON only, like {"extra":["ambulance"]}. Allowed values: ' + UNIT_TYPES.join(', ') + '. Use an empty list when the listed needs are enough.',
-      prompt: `Incident type ${incident.type}, severity ${incident.severity ?? 'medium'}, place ${incident.address_text ?? 'unknown'}. Units already planned: ${base.join(', ') || 'none'}.`,
-      maxTokens: 60, temperature: 0,
-    });
-    const res = await Promise.race([ask, new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
-    if (res && res.provider === 'openrouter') {
-      const m = /\{[^}]*\}/.exec(res.content);
-      const extra = (m ? (JSON.parse(m[0]) as { extra?: unknown }).extra : []) as unknown;
-      const ok = Array.isArray(extra) ? extra.filter((x): x is UnitType => UNIT_TYPES.includes(x as UnitType)).slice(0, 1) : [];
-      need.push(...ok);
-      log.push(`Triage agent (model): ${ok.length ? 'adds ' + ok.join(', ') : 'agrees with the planned needs'}.`);
-      return need;
-    }
-  } catch { /* fall through to the offline triage */ }
+  const r = await askAgent('triage', { incident: { type: incident.type, severity: incident.severity ?? 'medium', place: incident.address_text ?? 'unknown', hazards: incident.extracted?.hazards?.value }, planned: base });
+  if (r?.extra) {
+    const ok = r.extra.filter((x): x is UnitType => UNIT_TYPES.includes(x as UnitType)).slice(0, 2);
+    need.push(...ok);
+    log.push(`Triage agent (Gemini): ${ok.length ? 'adds ' + ok.join(', ') : 'agrees with the planned needs'}${r.reason ? '. ' + r.reason : '.'}`);
+    return need;
+  }
   log.push(`Triage agent (offline rules): ${incident.type.replace('_', ' ')}, ${incident.severity ?? 'medium'}, needs ${need.join(', ') || 'nothing more'}.`);
   return need;
 }
 
-/** Agents. Triage, then resources, then routing on real roads, then a verifier that checks the result. */
+/** Agents. Triage, resources, routing on real roads, a Gemini dispatcher that chooses, and a verifier that can veto. */
 export async function planAgents(incident: Incident, units: Record<string, UnitDelta>, assignedUnitIds: string[]): Promise<Plan> {
   const log: string[] = [];
-  const picks: Pick[] = [];
   const unmet: UnitType[] = [];
   const taken = new Set(assignedUnitIds);
   const need = await triageAgent(incident, missingTypes(incident, units, assignedUnitIds), log);
+  // Resource and routing agents. For each need, the nearest three free units with their road distance.
+  type Routed = { u: Located & { straightM: number }; roadM: number; coords?: LngLat[]; real: boolean };
+  const pools = new Map<UnitType, Routed[]>();
+  const reserved = new Set(taken);
   for (const t of need) {
-    const pool = candidates(incident, units, t, taken).slice(0, 3);
+    const pool = candidates(incident, units, t, reserved).slice(0, 3);
     if (!pool.length) { unmet.push(t); log.push(`Resource agent: no free ${t.replace('_', ' ')}.`); continue; }
-    // Routing agent compares the nearest three by road, because the nearest on the map is not always the quickest.
-    const routed = await Promise.all(pool.map(async (u) => {
+    const routed: Routed[] = await Promise.all(pool.map(async (u) => {
       const r = await roadRoute(u.position.lon, u.position.lat, incident.location!.lon, incident.location!.lat);
       return { u, roadM: r?.distanceMeters ?? u.straightM * 1.3, coords: r?.coords, real: !!r };
     }));
     routed.sort((a, b) => a.roadM - b.roadM);
-    const best = routed[0];
-    taken.add(best.u.id);
-    picks.push({ unitId: best.u.id, callsign: best.u.callsign ?? best.u.id, type: t, straightM: best.u.straightM, roadM: best.roadM, coords: best.coords, why: `shortest road route of ${routed.length}, ${km(best.roadM)}` });
-    log.push(`Routing agent: ${t.replace('_', ' ')} candidates ${routed.map((r) => `${r.u.callsign} ${km(r.roadM)}`).join(', ')}. Picked ${best.u.callsign}${best.real ? '' : ' (estimate, road service unreachable)'}.`);
+    pools.set(t, routed);
+    pool.forEach((u) => reserved.add(u.id));
+    log.push(`Routing agent: ${t.replace('_', ' ')} candidates ${routed.map((r) => `${r.u.callsign} ${km(r.roadM)}`).join(', ')}.`);
   }
-  // Verifier agent. Nobody double booked, the primary need covered, anything missing is flagged for the operator.
-  const ids = picks.map((p) => p.unitId);
-  const dup = ids.length !== new Set(ids).size;
-  const primaryMissing = unmet.length > 0 && picks.length === 0;
-  log.push(`Verifier agent: ${dup ? 'double booking found, plan rejected' : 'no double booking'}, ${primaryMissing ? 'nothing could be sent, operator must act' : picks.length + ' unit(s) cleared'}${unmet.length ? ', still missing ' + unmet.join(', ') : ''}.`);
+  // Dispatcher agent. Gemini chooses one unit per need. Its answer is checked against the candidate list, so it cannot invent a unit.
+  const chosen = new Map<UnitType, Routed>();
+  const types = [...pools.keys()];
+  const ai = types.length ? await askAgent('dispatcher', {
+    incident: { type: incident.type, severity: incident.severity ?? 'medium', place: incident.address_text ?? 'unknown' },
+    candidates: Object.fromEntries(types.map((t) => [t, pools.get(t)!.map((r) => ({ id: r.u.id, callsign: r.u.callsign ?? r.u.id, road_km: +(r.roadM / 1000).toFixed(1) }))])),
+  }) : null;
+  const used = new Set<string>();
+  for (const p of ai?.picks ?? []) {
+    const hit = pools.get(p.type as UnitType)?.find((r) => r.u.id === p.unit_id);
+    if (hit && !chosen.has(p.type as UnitType) && !used.has(hit.u.id)) { chosen.set(p.type as UnitType, hit); used.add(hit.u.id); log.push(`Dispatcher agent (Gemini): ${hit.u.callsign} for ${p.type.replace('_', ' ')}${p.reason ? '. ' + p.reason : '.'}`); }
+  }
+  for (const t of types) {
+    if (chosen.has(t)) continue;
+    const best = pools.get(t)!.find((r) => !used.has(r.u.id));
+    if (!best) { unmet.push(t); continue; }
+    chosen.set(t, best); used.add(best.u.id);
+    log.push(`Dispatcher agent (${ai ? 'Gemini gave no valid pick, rules' : 'offline rules'}): ${best.u.callsign}, shortest road route ${km(best.roadM)}.`);
+  }
+  const picks: Pick[] = [...chosen.entries()].map(([t, r]) => ({ unitId: r.u.id, callsign: r.u.callsign ?? r.u.id, type: t, straightM: r.u.straightM, roadM: r.roadM, coords: r.coords, why: `${km(r.roadM)} by road` }));
+  // Verifier agent. Local checks always run. Gemini may add a veto on top.
+  const dup = picks.length !== new Set(picks.map((p) => p.unitId)).size;
+  const v = picks.length ? await askAgent('verifier', { incident: { type: incident.type, severity: incident.severity ?? 'medium' }, plan: picks.map((p) => ({ type: p.type, callsign: p.callsign, road_km: +((p.roadM ?? 0) / 1000).toFixed(1) })), unmet }) : null;
+  // A veto from the model is shown to the operator but never blocks the primary unit. A crisis must always get a response.
+  log.push(`Verifier agent (${v ? 'Gemini' : 'local checks'}): ${dup ? 'double booking found, plan rejected' : v?.approve === false ? 'raises concerns, units still sent. ' + (v.concerns ?? []).join('; ') : 'plan cleared'}${v?.approve !== false && v?.concerns?.length ? '. Notes ' + v.concerns.join('; ') : ''}${unmet.length ? '. Still missing ' + unmet.join(', ') : ''}.`);
   return { incidentId: incident.id, mode: 'agents', picks: dup ? [] : picks, unmet, log, at: new Date().toISOString() };
 }
 

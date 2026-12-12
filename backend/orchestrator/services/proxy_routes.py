@@ -13,6 +13,8 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, Body, HTTPException
 
+from . import agents as gemini_agents, gemini
+
 OSRM_BASE_URL = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org").rstrip("/")
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -72,6 +74,33 @@ def estimate_route(from_lng: float, from_lat: float, to_lng: float, to_lat: floa
     }
 
 
+async def google_route(from_lng: float, from_lat: float, to_lng: float, to_lat: float) -> dict[str, Any] | None:
+    """Google Routes API with live traffic. Used when GOOGLE_MAPS_API_KEY is set, OSRM answers otherwise."""
+    key = (os.getenv("GOOGLE_MAPS_API_KEY") or "").strip()
+    if not key:
+        return None
+    body = {
+        "origin": {"location": {"latLng": {"latitude": from_lat, "longitude": from_lng}}},
+        "destination": {"location": {"latLng": {"latitude": to_lat, "longitude": to_lng}}},
+        "travelMode": "DRIVE", "routingPreference": "TRAFFIC_AWARE", "polylineEncoding": "GEO_JSON_LINESTRING",
+    }
+    headers = {"X-Goog-Api-Key": key, "Content-Type": "application/json",
+               "X-Goog-FieldMask": "routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.geoJsonLinestring"}
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as c:
+            r = await c.post("https://routes.googleapis.com/directions/v2:computeRoutes", headers=headers, json=body)
+            r.raise_for_status()
+            route = (r.json().get("routes") or [None])[0]
+        if not route:
+            return None
+        secs = max(1, math.ceil(float(str(route["duration"]).rstrip("s"))))
+        free = max(1, math.ceil(float(str(route.get("staticDuration", route["duration"])).rstrip("s"))))
+        return {"coords": route["polyline"]["geoJsonLinestring"]["coordinates"], "etaSeconds": secs, "etaMinutes": max(1, math.ceil(secs / 60)),
+                "distanceMeters": route.get("distanceMeters"), "provider": "google", "trafficDelaySeconds": max(0, secs - free), "freeFlowEtaSeconds": free}
+    except Exception:
+        return None
+
+
 async def get_route(from_lng: float, from_lat: float, to_lng: float, to_lat: float, now: float | None = None) -> dict[str, Any]:
     import time
 
@@ -80,6 +109,10 @@ async def get_route(from_lng: float, from_lat: float, to_lng: float, to_lat: flo
     hit = _route_cache.get(key)
     if hit and t - hit[0] < ROUTE_CACHE_TTL_S:
         return hit[1]
+    g = await google_route(from_lng, from_lat, to_lng, to_lat)
+    if g:
+        _route_cache[key] = (t, g)
+        return g
     url = f"{OSRM_BASE_URL}/route/v1/driving/{from_lng},{from_lat};{to_lng},{to_lat}?overview=full&geometries=geojson"
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
@@ -236,6 +269,26 @@ async def openrouter_chat(body: dict[str, Any]) -> dict[str, Any]:
                       "totalTokens": u.get("total_tokens")}}
 
 
+def _brief_llm(snap: Any) -> dict[str, Any]:
+    import dataclasses
+    out = gemini.generate_json("Write a 3 sentence situation brief for an emergency dispatcher. Use only numbers present in the data. "
+                               "Reply with JSON only, {\"sentences\":[s1,s2,s3]}, each under 200 characters.", __import__("json").dumps(dataclasses.asdict(snap)))
+    out["generated_by"] = "gemini"
+    return out
+
+
+def _coach_llm(summary: dict[str, Any]) -> dict[str, Any]:
+    out = gemini.generate_json("Give 3 short coaching lines to a dispatcher from their shift log. Use only numbers present in the log. "
+                               "Reply with JSON only, {\"lines\":[l1,l2,l3]}.", __import__("json").dumps(summary))
+    out["generated_by"] = "gemini"
+    return out
+
+
+def _extract_llm(transcript: str) -> dict[str, Any]:
+    return gemini.generate_json("Extract incident facts from an emergency call transcript in English, Urdu or Roman Urdu. Only facts stated in the "
+                                "transcript. Reply with JSON only using keys type, location, injured, hazards, each {\"value\":str,\"confidence\":0..1} or null.", transcript)
+
+
 def build_router() -> APIRouter:
     router = APIRouter()
 
@@ -259,6 +312,36 @@ def build_router() -> APIRouter:
         if not (math.isfinite(lat) and math.isfinite(lng)):
             raise HTTPException(400, {"error": "invalid_coordinates"})
         return simulated_traffic(lat, lng)
+
+    @router.post("/api/agents/{role}")
+    async def agent(role: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        if role not in gemini_agents.SYSTEM:
+            raise HTTPException(404, {"error": "unknown_agent"})
+        return await gemini_agents.run(role, body)
+
+    @router.get("/api/agents")
+    async def agent_status() -> dict[str, Any]:
+        return {"gemini": gemini.available(), "model": gemini.model_name(), "roles": list(gemini_agents.SYSTEM)}
+
+    @router.post("/api/brief")
+    def brief(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        from .brief import Snapshot, BriefService
+        try:
+            snap = Snapshot(**{k: body[k] for k in Snapshot.__dataclass_fields__ if k in body})
+        except TypeError:
+            raise HTTPException(400, {"error": "invalid_snapshot"})
+        return BriefService(llm=_brief_llm if gemini.available() else None).get(snap)
+
+    @router.post("/api/coach")
+    def coach_route(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        from .coach import coach
+        return coach(body, llm=_coach_llm if gemini.available() else None)
+
+    @router.post("/api/extract")
+    def extract_route(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        from .extractor import extract
+        text = _clean_text(body.get("transcript"), "transcript", 4000)
+        return extract(text, llm=_extract_llm if gemini.available() else None)
 
     @router.post("/api/openrouter/chat")
     async def chat(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
