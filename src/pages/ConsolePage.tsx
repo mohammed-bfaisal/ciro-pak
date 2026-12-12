@@ -9,6 +9,7 @@ import { useCityStore } from '../store/cityStore';
 import { useOpsStore } from '../ops/opsStore';
 import { useOpsFeed } from '../ops/useOpsFeed';
 import { TopStrip } from '../console/TopStrip';
+import { BriefCard } from '../console/BriefCard';
 import { IncidentQueue } from '../console/IncidentQueue';
 import { ContextPanel } from '../console/ContextPanel';
 import { StateBanners } from '../console/StateBanners';
@@ -50,6 +51,7 @@ export function ConsolePage() {
       </MapCanvas>
       <TopStrip feed={mode} />
       <StateBanners feed={mode} />
+      <BriefCard className="absolute left-1/2 top-[120px] z-10 hidden w-[min(420px,50vw)] -translate-x-1/2 md:block md:top-14" />
       <CallCard />
       <ContextPanel className="absolute inset-x-0 bottom-[88px] z-20 max-h-[45dvh] rounded-t-xl border-t border-white/10 bg-[#080808]/95 backdrop-blur md:inset-x-auto md:right-0 md:top-12 md:max-h-none md:w-[380px] md:rounded-none md:border-l md:border-t-0" />
       <UnitTray className="absolute inset-x-0 bottom-0 z-10 h-[88px] border-t border-white/10 bg-[#080808]/90 backdrop-blur" />
