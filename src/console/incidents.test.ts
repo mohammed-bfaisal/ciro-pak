@@ -18,18 +18,18 @@ describe('incidents', () => {
     expect(priorityOf({ ...base, severity: 'critical', credibility: 80 }) > priorityOf({ ...base, severity: 'low', credibility: 80 })).toBe(true);
   });
   it('uses a severity deadline when none is given', () => {
-    expect(deadlineMs(base) - at(0)).toBe(300000);
+    expect(deadlineMs(base) - at(0)).toBe(240000);
     expect(deadlineMs({ ...base, deadline_at: '2026-01-01T09:10:00Z' })).toBe(at(600));
   });
   it('counts down the remaining fraction', () => {
     expect(remainingFraction(base, at(0))).toBe(1);
-    expect(remainingFraction(base, at(150))).toBe(0.5);
+    expect(remainingFraction(base, at(120))).toBe(0.5);
     expect(remainingFraction(base, at(999))).toBe(0);
   });
   it('is urgent under 20 percent, only while undispatched', () => {
     expect(isUrgent(base, at(100))).toBe(false);
-    expect(isUrgent(base, at(250))).toBe(true);
-    expect(isUrgent({ ...base, status: 'dispatched' }, at(250))).toBe(false);
+    expect(isUrgent(base, at(200))).toBe(true);
+    expect(isUrgent({ ...base, status: 'dispatched' }, at(200))).toBe(false);
   });
   it('sorts by priority then age and hides closed ones', () => {
     const list = [

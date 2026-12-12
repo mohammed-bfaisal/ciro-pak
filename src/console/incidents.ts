@@ -8,7 +8,7 @@ export const TYPE_LABEL: Record<IncidentType, string> = {
 };
 
 const SEVERITY_WEIGHT: Record<Severity, number> = { low: 1, medium: 2, high: 3, critical: 4 };
-const DEADLINE_S: Record<Severity, number> = { low: 900, medium: 600, high: 420, critical: 300 };
+const DEADLINE_S: Record<Severity, number> = { low: 1800, medium: 900, high: 480, critical: 240 };
 
 /** Primary need, secondary needs and default counts for low, high and critical (ASSUMPTION priors, spec 5.2). */
 const NEEDS: Record<IncidentType, { primary: UnitType; secondary: UnitType[]; counts: [number, number, number] }> = {
