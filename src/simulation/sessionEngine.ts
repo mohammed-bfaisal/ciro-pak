@@ -115,7 +115,7 @@ export function resolveIncident(
 ): LiveSimulationState {
   const incidents = state.incidents.map((incident) =>
     incident.crisisId === crisisId && (incident.status === 'active' || incident.status === 'responding')
-      ? { ...incident, status: 'resolved' as const }
+      ? { ...incident, status: 'resolved' as const, concludedAtMinute: state.elapsedMinutes, responseMinutes }
       : incident
   );
   const handledIncidents = state.score.handledIncidents + 1;
@@ -137,7 +137,7 @@ export function missExpiredIncidents(state: LiveSimulationState): LiveSimulation
   const incidents = state.incidents.map((incident) => {
     if ((incident.status === 'active' || incident.status === 'responding') && state.elapsedMinutes > incident.deadlineMinute) {
       missed += 1;
-      return { ...incident, status: 'missed' as const };
+      return { ...incident, status: 'missed' as const, concludedAtMinute: state.elapsedMinutes };
     }
     return incident;
   });

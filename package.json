@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run --dir src",
+    "ops:types": "node scripts/gen-ops-types.mjs",
+    "ops:types:check": "node scripts/gen-ops-types.mjs --check",
     "stations:generate": "node scripts/generate-station-snapshot.mjs",
     "preview": "vite preview"
   },

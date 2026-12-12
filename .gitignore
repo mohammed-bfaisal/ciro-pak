@@ -33,3 +33,20 @@ dist-ssr
 
 # Capacitor
 .capacitor/
+
+# Python orchestrator runtime storage & caches
+backend/orchestrator/storage/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Repo hygiene (EC-08)
+graphify-out/
+*.db
+*.sqlite
+*.sqlite3
+# Recorded audio and video stay out of git. Share them through release assets or storage instead.
+shifts/recordings/
+*.wav
+*.mp3
+*.m4a

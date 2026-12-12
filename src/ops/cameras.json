@@ -1,0 +1,109 @@
+{
+ "note": "Catalog of cameras. FR-CAM-001, a camera with no licence is never shown or sampled.",
+ "cameras": [
+  {
+   "id": "khi-cam-saddar",
+   "label": "Saddar Market (virtual)",
+   "city": "karachi",
+   "lat": 24.86,
+   "lon": 67.03,
+   "bearing_deg": 300,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
+   "feed_url": null
+  },
+  {
+   "id": "khi-cam-clifton",
+   "label": "Clifton Beachfront (virtual)",
+   "city": "karachi",
+   "lat": 24.8138,
+   "lon": 67.03,
+   "bearing_deg": 0,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
+   "feed_url": null
+  },
+  {
+   "id": "khi-cam-korangi",
+   "label": "Korangi Industrial Area (virtual)",
+   "city": "karachi",
+   "lat": 24.8438,
+   "lon": 67.125,
+   "bearing_deg": 90,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
+   "feed_url": null
+  },
+  {
+   "id": "khi-cam-tariq",
+   "label": "Tariq Road (virtual)",
+   "city": "karachi",
+   "lat": 24.87,
+   "lon": 67.059,
+   "bearing_deg": 45,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
+   "feed_url": null
+  },
+  {
+   "id": "isb-cam-g9",
+   "label": "G-9 Markaz (virtual)",
+   "city": "islamabad",
+   "lat": 33.6938,
+   "lon": 73.0387,
+   "bearing_deg": 180,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
+   "feed_url": null
+  },
+  {
+   "id": "isb-cam-bluearea",
+   "label": "Blue Area (virtual)",
+   "city": "islamabad",
+   "lat": 33.709,
+   "lon": 73.055,
+   "bearing_deg": 270,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
+   "feed_url": null
+  },
+  {
+   "id": "isb-cam-expressway",
+   "label": "Islamabad Expressway (virtual)",
+   "city": "islamabad",
+   "lat": 33.673,
+   "lon": 73.079,
+   "bearing_deg": 0,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
+   "feed_url": null
+  },
+  {
+   "id": "demo-phone",
+   "label": "Phone camera (live demo)",
+   "city": "karachi",
+   "lat": 24.8607,
+   "lon": 67.0261,
+   "bearing_deg": 0,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "phone",
+   "licence": "Own device, team owned",
+   "feed_url": null
+  }
+ ]
+}

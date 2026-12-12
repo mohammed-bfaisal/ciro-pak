@@ -1,0 +1,1107 @@
+{
+ "name": "offline-demo",
+ "label": "OFFLINE DEMO",
+ "duration_s": 120,
+ "events": [
+  {
+   "t": 0,
+   "event": {
+    "seq": 0,
+    "at": "2026-01-01T09:00:00Z",
+    "type": "shift.started",
+    "shift": {
+     "id": "offline-demo",
+     "mode": "training",
+     "city": "karachi",
+     "started_at": "2026-01-01T09:00:00Z",
+     "speed": 1
+    }
+   }
+  },
+  {
+   "t": 1,
+   "event": {
+    "seq": 1,
+    "at": "2026-01-01T09:00:01Z",
+    "type": "source.health",
+    "source": "osrm",
+    "status": "ok"
+   }
+  },
+  {
+   "t": 1,
+   "event": {
+    "seq": 2,
+    "at": "2026-01-01T09:00:01Z",
+    "type": "source.health",
+    "source": "whisper",
+    "status": "ok"
+   }
+  },
+  {
+   "t": 2,
+   "event": {
+    "seq": 3,
+    "at": "2026-01-01T09:00:02Z",
+    "type": "pressure.updated",
+    "value": 12.0,
+    "trend": 0
+   }
+  },
+  {
+   "t": 2,
+   "event": {
+    "seq": 4,
+    "at": "2026-01-01T09:00:02Z",
+    "type": "brief.updated",
+    "brief": {
+     "sentences": [
+      "The shift has just started and the city is quiet.",
+      "All 8 demo units are available.",
+      "No active incidents."
+     ],
+     "generated_by": "scripted demo"
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 5,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "amb-3",
+     "type": "ambulance",
+     "callsign": "Ambulance 3",
+     "status": "available",
+     "position": {
+      "lat": 24.856,
+      "lon": 67.04
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 6,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "amb-1",
+     "type": "ambulance",
+     "callsign": "Ambulance 1",
+     "status": "available",
+     "position": {
+      "lat": 24.888,
+      "lon": 67.072
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 7,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "fire-1",
+     "type": "fire_truck",
+     "callsign": "Fire truck 1",
+     "status": "available",
+     "position": {
+      "lat": 24.852,
+      "lon": 67.015
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 8,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "fire-2",
+     "type": "fire_truck",
+     "callsign": "Fire truck 2",
+     "status": "available",
+     "position": {
+      "lat": 24.9,
+      "lon": 67.03
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 9,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "pol-2",
+     "type": "police_unit",
+     "callsign": "Police 2",
+     "status": "available",
+     "position": {
+      "lat": 24.865,
+      "lon": 67.045
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 10,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "pol-4",
+     "type": "police_unit",
+     "callsign": "Police 4",
+     "status": "available",
+     "position": {
+      "lat": 24.84,
+      "lon": 67.005
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 11,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "res-1",
+     "type": "rescue_team",
+     "callsign": "Rescue 1",
+     "status": "available",
+     "position": {
+      "lat": 24.87,
+      "lon": 67.01
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 3,
+   "event": {
+    "seq": 12,
+    "at": "2026-01-01T09:00:03Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "med-1",
+     "type": "medical_outreach",
+     "callsign": "Outreach 1",
+     "status": "available",
+     "position": {
+      "lat": 24.83,
+      "lon": 67.05
+     },
+     "heading": 0.0
+    }
+   }
+  },
+  {
+   "t": 8,
+   "event": {
+    "seq": 13,
+    "at": "2026-01-01T09:00:08Z",
+    "type": "call.received",
+    "call": {
+     "id": "c1",
+     "from_masked": "0300 *** 4417",
+     "started_at": "2026-01-01T09:00:08Z",
+     "language_hint": "ur"
+    }
+   }
+  },
+  {
+   "t": 10,
+   "event": {
+    "seq": 14,
+    "at": "2026-01-01T09:00:10Z",
+    "type": "call.transcript.partial",
+    "callId": "c1",
+    "text": "Tariq Road par gaari"
+   }
+  },
+  {
+   "t": 12,
+   "event": {
+    "seq": 15,
+    "at": "2026-01-01T09:00:12Z",
+    "type": "call.transcript.partial",
+    "callId": "c1",
+    "text": "Tariq Road par gaari ka accident hua hai, do log zakhmi"
+   }
+  },
+  {
+   "t": 15,
+   "event": {
+    "seq": 16,
+    "at": "2026-01-01T09:00:15Z",
+    "type": "call.transcript.final",
+    "callId": "c1",
+    "text": "Tariq Road par gaari ka accident hua hai, do log zakhmi hain, bike wala neeche gira hua hai",
+    "lang": "ur"
+   }
+  },
+  {
+   "t": 16,
+   "event": {
+    "seq": 17,
+    "at": "2026-01-01T09:00:16Z",
+    "type": "incident.created",
+    "incident": {
+     "id": "i1",
+     "type": "road_accident",
+     "status": "new",
+     "location": {
+      "lat": 24.8731,
+      "lon": 67.0612
+     },
+     "location_confidence": 0.85,
+     "address_text": "Tariq Road, near Bahadurabad",
+     "severity": "high",
+     "credibility": 82.0,
+     "signal_ids": [
+      "c1"
+     ],
+     "assignment_ids": [],
+     "verdict_ids": [],
+     "created_at": "2026-01-01T09:00:16Z",
+     "extracted": {
+      "type": {
+       "value": "Road accident",
+       "confidence": 0.93
+      },
+      "location": {
+       "value": "Tariq Road, near Bahadurabad",
+       "confidence": 0.85
+      },
+      "injured": {
+       "value": "Two people",
+       "confidence": 0.62
+      },
+      "hazards": {
+       "value": "Not mentioned",
+       "confidence": 0.3
+      }
+     }
+    }
+   }
+  },
+  {
+   "t": 17,
+   "event": {
+    "seq": 18,
+    "at": "2026-01-01T09:00:17Z",
+    "type": "suggestion.created",
+    "suggestion": {
+     "id": "g1",
+     "kind": "dispatch",
+     "payload": {
+      "incident_id": "i1",
+      "unit_id": "amb-3"
+     },
+     "reason": "Ambulance 3 is 2.1 km away and free. Police 2 is the second choice.",
+     "confidence": 0.78,
+     "status": "open"
+    }
+   }
+  },
+  {
+   "t": 19,
+   "event": {
+    "seq": 19,
+    "at": "2026-01-01T09:00:19Z",
+    "type": "suggestion.resolved",
+    "suggestion": {
+     "id": "g1",
+     "kind": "dispatch",
+     "payload": {
+      "incident_id": "i1",
+      "unit_id": "amb-3"
+     },
+     "reason": "Accepted by the operator.",
+     "confidence": 0.78,
+     "status": "accepted"
+    }
+   }
+  },
+  {
+   "t": 19,
+   "event": {
+    "seq": 20,
+    "at": "2026-01-01T09:00:19Z",
+    "type": "assignment.created",
+    "assignment": {
+     "id": "a1",
+     "unit_id": "amb-3",
+     "incident_id": "i1",
+     "eta_s": 300,
+     "created_by": "operator",
+     "confirmed_at": "2026-01-01T09:00:19Z",
+     "route_geojson": {
+      "type": "LineString",
+      "coordinates": [
+       [
+        67.04,
+        24.856
+       ],
+       [
+        67.048,
+        24.86
+       ],
+       [
+        67.056,
+        24.866
+       ],
+       [
+        67.0585,
+        24.8695
+       ],
+       [
+        67.0605,
+        24.872
+       ],
+       [
+        67.0612,
+        24.8731
+       ]
+      ]
+     }
+    }
+   }
+  },
+  {
+   "t": 19,
+   "event": {
+    "seq": 21,
+    "at": "2026-01-01T09:00:19Z",
+    "type": "incident.updated",
+    "incident": {
+     "id": "i1",
+     "type": "road_accident",
+     "status": "dispatched",
+     "location": {
+      "lat": 24.8731,
+      "lon": 67.0612
+     },
+     "location_confidence": 0.85,
+     "address_text": "Tariq Road, near Bahadurabad",
+     "severity": "high",
+     "credibility": 82.0,
+     "signal_ids": [
+      "c1"
+     ],
+     "assignment_ids": [
+      "a1"
+     ],
+     "verdict_ids": [],
+     "created_at": "2026-01-01T09:00:16Z"
+    }
+   }
+  },
+  {
+   "t": 22,
+   "event": {
+    "seq": 22,
+    "at": "2026-01-01T09:00:22Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "amb-3",
+     "status": "en_route",
+     "position": {
+      "lat": 24.866,
+      "lon": 67.056
+     },
+     "heading": 40.0,
+     "assignment_id": "a1"
+    }
+   }
+  },
+  {
+   "t": 30,
+   "event": {
+    "seq": 23,
+    "at": "2026-01-01T09:00:30Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "amb-3",
+     "status": "en_route",
+     "position": {
+      "lat": 24.8695,
+      "lon": 67.0585
+     },
+     "heading": 40.0,
+     "assignment_id": "a1"
+    }
+   }
+  },
+  {
+   "t": 38,
+   "event": {
+    "seq": 24,
+    "at": "2026-01-01T09:00:38Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "amb-3",
+     "status": "en_route",
+     "position": {
+      "lat": 24.872,
+      "lon": 67.0605
+     },
+     "heading": 40.0,
+     "assignment_id": "a1"
+    }
+   }
+  },
+  {
+   "t": 40,
+   "event": {
+    "seq": 25,
+    "at": "2026-01-01T09:00:40Z",
+    "type": "call.received",
+    "call": {
+     "id": "c2",
+     "from_masked": "0321 *** 9082",
+     "started_at": "2026-01-01T09:00:40Z",
+     "language_hint": "ur"
+    }
+   }
+  },
+  {
+   "t": 42,
+   "event": {
+    "seq": 26,
+    "at": "2026-01-01T09:00:42Z",
+    "type": "pressure.updated",
+    "value": 31.0,
+    "trend": 1
+   }
+  },
+  {
+   "t": 42,
+   "event": {
+    "seq": 27,
+    "at": "2026-01-01T09:00:42Z",
+    "type": "call.transcript.partial",
+    "callId": "c2",
+    "text": "Saddar mein Zainab Market"
+   }
+  },
+  {
+   "t": 43,
+   "event": {
+    "seq": 28,
+    "at": "2026-01-01T09:00:43Z",
+    "type": "call.transcript.partial",
+    "callId": "c2",
+    "text": "Saddar mein Zainab Market ke paas dukaan mein aag lagi hai"
+   }
+  },
+  {
+   "t": 44,
+   "event": {
+    "seq": 29,
+    "at": "2026-01-01T09:00:44Z",
+    "type": "call.transcript.final",
+    "callId": "c2",
+    "text": "Saddar mein Zainab Market ke paas dukaan mein aag lagi hai, dhuan bahut hai",
+    "lang": "ur"
+   }
+  },
+  {
+   "t": 45,
+   "event": {
+    "seq": 30,
+    "at": "2026-01-01T09:00:45Z",
+    "type": "incident.created",
+    "incident": {
+     "id": "i2",
+     "type": "fire",
+     "status": "new",
+     "location": {
+      "lat": 24.8607,
+      "lon": 67.02
+     },
+     "location_confidence": 0.85,
+     "address_text": "Zainab Market, Saddar",
+     "severity": "critical",
+     "credibility": 74.0,
+     "signal_ids": [
+      "c2"
+     ],
+     "assignment_ids": [],
+     "verdict_ids": [],
+     "created_at": "2026-01-01T09:00:45Z",
+     "extracted": {
+      "type": {
+       "value": "Fire",
+       "confidence": 0.95
+      },
+      "location": {
+       "value": "Zainab Market, Saddar",
+       "confidence": 0.8
+      },
+      "injured": {
+       "value": "Not mentioned",
+       "confidence": 0.3
+      },
+      "hazards": {
+       "value": "Heavy smoke, crowd outside",
+       "confidence": 0.7
+      }
+     }
+    }
+   }
+  },
+  {
+   "t": 46,
+   "event": {
+    "seq": 31,
+    "at": "2026-01-01T09:00:46Z",
+    "type": "verdict.pending",
+    "verdict": {
+     "id": "v1",
+     "camera_id": "cam-saddar-1",
+     "incident_id": "i2",
+     "detections": [],
+     "labels": [],
+     "method": "demo",
+     "created_at": "2026-01-01T09:00:46Z"
+    }
+   }
+  },
+  {
+   "t": 47,
+   "event": {
+    "seq": 32,
+    "at": "2026-01-01T09:00:47Z",
+    "type": "suggestion.created",
+    "suggestion": {
+     "id": "g2",
+     "kind": "dispatch",
+     "payload": {
+      "incident_id": "i2",
+      "unit_id": "fire-1"
+     },
+     "reason": "Fire truck 1 is the closest at 1.4 km. A second truck is advised for a critical fire.",
+     "confidence": 0.81,
+     "status": "open"
+    }
+   }
+  },
+  {
+   "t": 52,
+   "event": {
+    "seq": 33,
+    "at": "2026-01-01T09:00:52Z",
+    "type": "verdict.ready",
+    "verdict": {
+     "id": "v1",
+     "camera_id": "cam-saddar-1",
+     "incident_id": "i2",
+     "frame_ref": "demo-frame-1",
+     "detections": [
+      {
+       "label": "smoke",
+       "confidence": 0.71,
+       "box": [
+        0.32,
+        0.1,
+        0.7,
+        0.55
+       ]
+      }
+     ],
+     "labels": [
+      "smoke"
+     ],
+     "confidence": 0.71,
+     "method": "demo scripted verdict",
+     "created_at": "2026-01-01T09:00:52Z"
+    }
+   }
+  },
+  {
+   "t": 53,
+   "event": {
+    "seq": 34,
+    "at": "2026-01-01T09:00:53Z",
+    "type": "incident.updated",
+    "incident": {
+     "id": "i2",
+     "type": "fire",
+     "status": "new",
+     "location": {
+      "lat": 24.8607,
+      "lon": 67.02
+     },
+     "location_confidence": 0.85,
+     "address_text": "Zainab Market, Saddar",
+     "severity": "critical",
+     "credibility": 91.0,
+     "signal_ids": [
+      "c2"
+     ],
+     "assignment_ids": [],
+     "verdict_ids": [
+      "v1"
+     ],
+     "created_at": "2026-01-01T09:00:45Z"
+    }
+   }
+  },
+  {
+   "t": 55,
+   "event": {
+    "seq": 35,
+    "at": "2026-01-01T09:00:55Z",
+    "type": "suggestion.resolved",
+    "suggestion": {
+     "id": "g2",
+     "kind": "dispatch",
+     "payload": {
+      "incident_id": "i2",
+      "unit_id": "fire-1"
+     },
+     "reason": "Accepted by the operator.",
+     "confidence": 0.81,
+     "status": "accepted"
+    }
+   }
+  },
+  {
+   "t": 55,
+   "event": {
+    "seq": 36,
+    "at": "2026-01-01T09:00:55Z",
+    "type": "assignment.created",
+    "assignment": {
+     "id": "a2",
+     "unit_id": "fire-1",
+     "incident_id": "i2",
+     "eta_s": 220,
+     "created_by": "operator",
+     "confirmed_at": "2026-01-01T09:00:55Z",
+     "route_geojson": {
+      "type": "LineString",
+      "coordinates": [
+       [
+        67.015,
+        24.852
+       ],
+       [
+        67.018,
+        24.857
+       ],
+       [
+        67.0192,
+        24.8592
+       ],
+       [
+        67.0198,
+        24.8603
+       ],
+       [
+        67.02,
+        24.8607
+       ]
+      ]
+     }
+    }
+   }
+  },
+  {
+   "t": 55,
+   "event": {
+    "seq": 37,
+    "at": "2026-01-01T09:00:55Z",
+    "type": "incident.updated",
+    "incident": {
+     "id": "i2",
+     "type": "fire",
+     "status": "dispatched",
+     "location": {
+      "lat": 24.8607,
+      "lon": 67.02
+     },
+     "location_confidence": 0.85,
+     "address_text": "Zainab Market, Saddar",
+     "severity": "critical",
+     "credibility": 91.0,
+     "signal_ids": [
+      "c2"
+     ],
+     "assignment_ids": [
+      "a2"
+     ],
+     "verdict_ids": [
+      "v1"
+     ],
+     "created_at": "2026-01-01T09:00:45Z"
+    }
+   }
+  },
+  {
+   "t": 58,
+   "event": {
+    "seq": 38,
+    "at": "2026-01-01T09:00:58Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "fire-1",
+     "status": "en_route",
+     "position": {
+      "lat": 24.857,
+      "lon": 67.018
+     },
+     "heading": 100.0,
+     "assignment_id": "a2"
+    }
+   }
+  },
+  {
+   "t": 60,
+   "event": {
+    "seq": 39,
+    "at": "2026-01-01T09:01:00Z",
+    "type": "pressure.updated",
+    "value": 52.0,
+    "trend": 1
+   }
+  },
+  {
+   "t": 60,
+   "event": {
+    "seq": 40,
+    "at": "2026-01-01T09:01:00Z",
+    "type": "brief.updated",
+    "brief": {
+     "sentences": [
+      "Two incidents are active, a road accident on Tariq Road and a critical fire in Saddar.",
+      "A camera near Saddar sees smoke, which supports the caller.",
+      "Ambulance 3 and Fire truck 1 are both en route."
+     ],
+     "generated_by": "scripted demo"
+    }
+   }
+  },
+  {
+   "t": 66,
+   "event": {
+    "seq": 41,
+    "at": "2026-01-01T09:01:06Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "fire-1",
+     "status": "en_route",
+     "position": {
+      "lat": 24.8592,
+      "lon": 67.0192
+     },
+     "heading": 100.0,
+     "assignment_id": "a2"
+    }
+   }
+  },
+  {
+   "t": 70,
+   "event": {
+    "seq": 42,
+    "at": "2026-01-01T09:01:10Z",
+    "type": "call.received",
+    "call": {
+     "id": "c3",
+     "from_masked": "0333 *** 1120",
+     "started_at": "2026-01-01T09:01:10Z",
+     "language_hint": "en"
+    }
+   }
+  },
+  {
+   "t": 73,
+   "event": {
+    "seq": 43,
+    "at": "2026-01-01T09:01:13Z",
+    "type": "call.transcript.final",
+    "callId": "c3",
+    "text": "There is a big fire near Zainab Market, people are running out",
+    "lang": "en"
+   }
+  },
+  {
+   "t": 74,
+   "event": {
+    "seq": 44,
+    "at": "2026-01-01T09:01:14Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "fire-1",
+     "status": "en_route",
+     "position": {
+      "lat": 24.8603,
+      "lon": 67.0198
+     },
+     "heading": 100.0,
+     "assignment_id": "a2"
+    }
+   }
+  },
+  {
+   "t": 74,
+   "event": {
+    "seq": 45,
+    "at": "2026-01-01T09:01:14Z",
+    "type": "suggestion.created",
+    "suggestion": {
+     "id": "g3",
+     "kind": "merge",
+     "payload": {
+      "incident_id": "i2",
+      "signal_id": "c3"
+     },
+     "reason": "Same street and the same type within 40 seconds. This looks like the Zainab Market fire.",
+     "confidence": 0.9,
+     "status": "open"
+    }
+   }
+  },
+  {
+   "t": 76,
+   "event": {
+    "seq": 46,
+    "at": "2026-01-01T09:01:16Z",
+    "type": "suggestion.resolved",
+    "suggestion": {
+     "id": "g3",
+     "kind": "merge",
+     "payload": {
+      "incident_id": "i2",
+      "signal_id": "c3"
+     },
+     "reason": "Accepted by the operator.",
+     "confidence": 0.9,
+     "status": "accepted"
+    }
+   }
+  },
+  {
+   "t": 76,
+   "event": {
+    "seq": 47,
+    "at": "2026-01-01T09:01:16Z",
+    "type": "incident.updated",
+    "incident": {
+     "id": "i2",
+     "type": "fire",
+     "status": "dispatched",
+     "location": {
+      "lat": 24.8607,
+      "lon": 67.02
+     },
+     "location_confidence": 0.85,
+     "address_text": "Zainab Market, Saddar",
+     "severity": "critical",
+     "credibility": 95.0,
+     "signal_ids": [
+      "c2",
+      "c3"
+     ],
+     "assignment_ids": [
+      "a2"
+     ],
+     "verdict_ids": [
+      "v1"
+     ],
+     "created_at": "2026-01-01T09:00:45Z"
+    }
+   }
+  },
+  {
+   "t": 80,
+   "event": {
+    "seq": 48,
+    "at": "2026-01-01T09:01:20Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "amb-3",
+     "status": "on_scene",
+     "position": {
+      "lat": 24.8731,
+      "lon": 67.0612
+     },
+     "assignment_id": "a1"
+    }
+   }
+  },
+  {
+   "t": 86,
+   "event": {
+    "seq": 49,
+    "at": "2026-01-01T09:01:26Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "fire-1",
+     "status": "on_scene",
+     "position": {
+      "lat": 24.8607,
+      "lon": 67.02
+     },
+     "assignment_id": "a2"
+    }
+   }
+  },
+  {
+   "t": 88,
+   "event": {
+    "seq": 50,
+    "at": "2026-01-01T09:01:28Z",
+    "type": "pressure.updated",
+    "value": 44.0,
+    "trend": -1
+   }
+  },
+  {
+   "t": 95,
+   "event": {
+    "seq": 51,
+    "at": "2026-01-01T09:01:35Z",
+    "type": "assignment.cleared",
+    "assignment": {
+     "id": "a1",
+     "unit_id": "amb-3",
+     "incident_id": "i1",
+     "eta_s": 0,
+     "created_by": "operator",
+     "confirmed_at": "2026-01-01T09:01:35Z",
+     "route_geojson": {
+      "type": "LineString",
+      "coordinates": [
+       [
+        67.04,
+        24.856
+       ],
+       [
+        67.048,
+        24.86
+       ],
+       [
+        67.056,
+        24.866
+       ],
+       [
+        67.0585,
+        24.8695
+       ],
+       [
+        67.0605,
+        24.872
+       ],
+       [
+        67.0612,
+        24.8731
+       ]
+      ]
+     }
+    }
+   }
+  },
+  {
+   "t": 95,
+   "event": {
+    "seq": 52,
+    "at": "2026-01-01T09:01:35Z",
+    "type": "incident.updated",
+    "incident": {
+     "id": "i1",
+     "type": "road_accident",
+     "status": "resolved",
+     "location": {
+      "lat": 24.8731,
+      "lon": 67.0612
+     },
+     "location_confidence": 0.85,
+     "address_text": "Tariq Road, near Bahadurabad",
+     "severity": "high",
+     "credibility": 82.0,
+     "signal_ids": [
+      "c1"
+     ],
+     "assignment_ids": [
+      "a1"
+     ],
+     "verdict_ids": [],
+     "created_at": "2026-01-01T09:00:16Z"
+    }
+   }
+  },
+  {
+   "t": 95,
+   "event": {
+    "seq": 53,
+    "at": "2026-01-01T09:01:35Z",
+    "type": "unit.updated",
+    "unit": {
+     "id": "amb-3",
+     "status": "returning",
+     "position": {
+      "lat": 24.8731,
+      "lon": 67.0612
+     }
+    }
+   }
+  },
+  {
+   "t": 100,
+   "event": {
+    "seq": 54,
+    "at": "2026-01-01T09:01:40Z",
+    "type": "source.health",
+    "source": "osrm",
+    "status": "degraded"
+   }
+  },
+  {
+   "t": 110,
+   "event": {
+    "seq": 55,
+    "at": "2026-01-01T09:01:50Z",
+    "type": "pressure.updated",
+    "value": 28.0,
+    "trend": -1
+   }
+  },
+  {
+   "t": 120,
+   "event": {
+    "seq": 56,
+    "at": "2026-01-01T09:02:00Z",
+    "type": "shift.ended",
+    "report": {
+     "shift_id": "offline-demo",
+     "incidents_total": 2,
+     "median_pickup_to_dispatch_s": 3.0,
+     "score": 78.0
+    }
+   }
+  }
+ ]
+}

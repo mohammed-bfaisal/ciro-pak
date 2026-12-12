@@ -1,0 +1,214 @@
+{
+ "generated_from": "src/data/stationResources.ts",
+ "note": "Positions are real OSM stations. Unit counts per station are one each, a team size assumption.",
+ "fleet": {
+  "karachi": [
+   {
+    "id": "karachi-rescue-team",
+    "type": "rescue_team",
+    "callsign": "Rescue 1",
+    "status": "available",
+    "position": {
+     "lat": 24.859445,
+     "lon": 67.011678
+    },
+    "station": "Civil hospital, Karachi (sourced fallback)",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4610363491",
+     "confidence": 0.75,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "karachi-police-unit",
+    "type": "police_unit",
+    "callsign": "Police 1",
+    "status": "available",
+    "position": {
+     "lat": 24.81363,
+     "lon": 67.029032
+    },
+    "station": "Police Station Clifton",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/3813611062",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "karachi-ambulance",
+    "type": "ambulance",
+    "callsign": "Ambulance 1",
+    "status": "available",
+    "position": {
+     "lat": 24.869719,
+     "lon": 67.034665
+    },
+    "station": "Hashmanis Hospital",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4769325040",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "karachi-fire-truck",
+    "type": "fire_truck",
+    "callsign": "Fire truck 1",
+    "status": "available",
+    "position": {
+     "lat": 24.913734,
+     "lon": 67.091135
+    },
+    "station": "Gulshan-e-Iqbal Fire Station",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4762522310",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "karachi-medical-outreach",
+    "type": "medical_outreach",
+    "callsign": "Outreach 1",
+    "status": "available",
+    "position": {
+     "lat": 24.892719,
+     "lon": 67.030985
+    },
+    "station": "Wazeer Patti Wala",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4734023579",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "karachi-water-tanker",
+    "type": "water_tanker",
+    "callsign": "Water 1",
+    "status": "available",
+    "position": {
+     "lat": 24.825926,
+     "lon": 67.069402
+    },
+    "station": "Karachi public facility",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4759811680",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   }
+  ],
+  "islamabad": [
+   {
+    "id": "islamabad-rescue-team",
+    "type": "rescue_team",
+    "callsign": "Rescue 1",
+    "status": "available",
+    "position": {
+     "lat": 33.699499,
+     "lon": 73.059737
+    },
+    "station": "Rescue 15",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/255913888",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "islamabad-police-unit",
+    "type": "police_unit",
+    "callsign": "Police 1",
+    "status": "available",
+    "position": {
+     "lat": 33.685099,
+     "lon": 73.038457
+    },
+    "station": "Post Office",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4889712223",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "islamabad-ambulance",
+    "type": "ambulance",
+    "callsign": "Ambulance 1",
+    "status": "available",
+    "position": {
+     "lat": 33.689503,
+     "lon": 73.040088
+    },
+    "station": "Dr. Taliya's Clinic",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4889744126",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "islamabad-fire-truck",
+    "type": "fire_truck",
+    "callsign": "Fire truck 1",
+    "status": "available",
+    "position": {
+     "lat": 33.699597,
+     "lon": 73.073139
+    },
+    "station": "Islamabad Fire Department",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/297647905",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "islamabad-medical-outreach",
+    "type": "medical_outreach",
+    "callsign": "Outreach 1",
+    "status": "available",
+    "position": {
+     "lat": 33.696041,
+     "lon": 73.041279
+    },
+    "station": "National Institute for Handicapped",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4899052823",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   },
+   {
+    "id": "islamabad-water-tanker",
+    "type": "water_tanker",
+    "callsign": "Water 1",
+    "status": "available",
+    "position": {
+     "lat": 33.647704,
+     "lon": 73.07567
+    },
+    "station": "Islamabad public facility",
+    "origin": {
+     "source": "OpenStreetMap/Overpass snapshot",
+     "sourceId": "node/4902683173",
+     "confidence": 0.95,
+     "updatedAt": "2026-05-18T00:00:00.000Z"
+    }
+   }
+  ]
+ }
+}

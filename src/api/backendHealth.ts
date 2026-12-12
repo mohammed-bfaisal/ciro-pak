@@ -14,7 +14,9 @@ export interface BackendHealth {
 
 export async function fetchBackendHealth(options: ApiClientOptions = {}): Promise<BackendHealth | null> {
   try {
-    return await apiFetch<BackendHealth>('/api/health', {}, options);
+    const h = await apiFetch<BackendHealth>('/api/health', {}, options);
+    // A proxy that answers with something else (an HTML page, an error object) is not a healthy backend.
+    return h && h.status === 'ok' && h.features && typeof h.features === 'object' ? h : null;
   } catch {
     return null;
   }

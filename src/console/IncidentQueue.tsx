@@ -1,0 +1,132 @@
+import { useSimStore } from './simStore';
+import { useEffect, useMemo, useState } from 'react';
+import { useOpsStore } from '../ops/opsStore';
+import type { FeedMode } from '../ops/useOpsFeed';
+import type { UnitType } from '../ops/types';
+import { useConsoleStore } from './consoleStore';
+import { useDispatch } from './useDispatch';
+import { formatClock } from './format';
+import { deadlineMs, isUrgent, needChips, priorityOf, remainingFraction, sortQueue, titleOf, TYPE_LABEL } from './incidents';
+import { INCIDENT_COLORS, UNIT_COLORS } from './theme';
+
+const UNIT_SHORT: Record<UnitType, string> = {
+  ambulance: 'AMB', fire_truck: 'FIRE', rescue_team: 'RESC', police_unit: 'POL', water_tanker: 'WTR', medical_outreach: 'MED',
+};
+
+/**
+ * Event time is the clock. Between events it keeps moving with the wall clock, so deadline rings
+ * count down smoothly even when the feed is quiet. Each new event re-anchors it.
+ */
+function useNowMs(anchorAt: string | null): number {
+  const [, force] = useState(0);
+  const wallAtAnchor = useMemo(() => Date.now(), [anchorAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const t = setInterval(() => force((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return anchorAt ? Date.parse(anchorAt) + (Date.now() - wallAtAnchor) : 0;
+}
+
+function Ring({ fraction, urgent, color }: { fraction: number; urgent: boolean; color: string }) {
+  const r = 9;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden className={urgent ? 'animate-pulse' : ''}>
+      <circle cx="12" cy="12" r={r} fill="none" stroke="#2a2a2a" strokeWidth="3" />
+      <circle
+        cx="12" cy="12" r={r} fill="none" stroke={urgent ? '#f87171' : color} strokeWidth="3" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} transform="rotate(-90 12 12)"
+      />
+    </svg>
+  );
+}
+
+/** Left-hand queue, 320 px wide on desktop (spec 11.3). Highest priority first. */
+export function IncidentQueue({ className = '', feed }: { className?: string; feed?: FeedMode }) {
+  const incidents = useOpsStore((s) => s.incidents);
+  const assignments = useOpsStore((s) => s.assignments);
+  const units = useOpsStore((s) => s.units);
+  const lastAt = useOpsStore((s) => s.lastAt);
+  const selectedId = useConsoleStore((s) => s.selectedIncidentId);
+  const select = useConsoleStore((s) => s.selectIncident);
+  const nowMs = useNowMs(lastAt);
+  const dispatch = useDispatch();
+  const unitPick = useConsoleStore((s) => s.selectedUnitId);
+
+  const queue = useMemo(() => sortQueue(Object.values(incidents)), [incidents]);
+
+  if (queue.length === 0 && feed === 'connecting') {
+    return (
+      <aside className={`flex flex-row gap-2 p-2 md:flex-col ${className}`} aria-busy="true" aria-label="Loading incidents">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-[74px] w-[260px] shrink-0 animate-pulse rounded-lg border border-white/5 bg-[#111] md:w-full" />
+        ))}
+      </aside>
+    );
+  }
+
+  if (queue.length === 0) {
+    return (
+      <aside className={`hidden flex-col items-center justify-center gap-1 p-6 text-center md:flex ${className}`}>
+        <p className="text-sm font-semibold text-neutral-200">Quiet shift</p>
+        <p className="text-xs text-neutral-500">New calls and detections appear here the moment they arrive.</p>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className={`flex flex-row gap-2 overflow-x-auto p-2 md:flex-col md:overflow-x-hidden md:overflow-y-auto ${className}`} aria-label="Incident queue">
+      {queue.map((inc) => {
+        const color = INCIDENT_COLORS[inc.type] ?? INCIDENT_COLORS.unknown;
+        const assigned = Object.values(assignments).filter((a) => a.incident_id === inc.id);
+        const assignedTypes = assigned.map((a) => units[a.unit_id]?.type).filter(Boolean) as UnitType[];
+        const chips = needChips(inc, assignedTypes);
+        const urgent = isUrgent(inc, nowMs);
+        const left = Math.max(0, (deadlineMs(inc) - nowMs) / 1000);
+        const active = selectedId === inc.id;
+        return (
+          <button
+            key={inc.id}
+            type="button"
+            onClick={() => {
+              if (unitPick) { dispatch(unitPick, inc.id); return; }
+              select(active ? null : inc.id);
+              if (!active && inc.location) useSimStore.getState().set({ focus: { lat: inc.location.lat, lon: inc.location.lon, n: Date.now() } });
+            }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => { e.preventDefault(); const u = e.dataTransfer.getData('text/unit'); if (u) dispatch(u, inc.id); }}
+            aria-pressed={active}
+            className={`group flex w-[260px] shrink-0 flex-col gap-2 md:w-full md:shrink rounded-lg border bg-[#111] p-2.5 text-left transition-colors hover:bg-[#1a1a1a] ${
+              active ? 'border-amber-500' : urgent ? 'border-red-400/70' : 'border-white/10'
+            }`}
+          >
+            <div className="flex items-start gap-2">
+              <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} aria-label={TYPE_LABEL[inc.type]} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-neutral-100">{titleOf(inc)}</p>
+                <p className="text-[11px] uppercase tracking-wider text-neutral-500">
+                  {inc.severity ?? 'medium'} · priority {priorityOf(inc)}
+                </p>
+              </div>
+              <div className="flex flex-col items-center">
+                <Ring fraction={remainingFraction(inc, nowMs)} urgent={urgent} color={color} />
+                <span className={`font-mono text-[10px] tabular-nums ${urgent ? 'text-red-300' : 'text-neutral-400'}`}>{formatClock(left)}</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1" aria-label="Units needed">
+              {chips.map((c, i) => (
+                <span
+                  key={i}
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${c.filled ? 'text-[#080808]' : 'border border-dashed text-neutral-400'}`}
+                  style={c.filled ? { background: UNIT_COLORS[c.unit] } : { borderColor: UNIT_COLORS[c.unit] }}
+                >
+                  {UNIT_SHORT[c.unit]}{c.primary ? '' : ''}
+                </span>
+              ))}
+            </div>
+          </button>
+        );
+      })}
+    </aside>
+  );
+}

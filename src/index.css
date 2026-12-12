@@ -2,6 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
+/* App-wide baseline smoothness: every button eases its hover/active state
+ * instead of snapping, and gives a light tactile press — the small touch that
+ * makes a UI feel like a responsive, game-like control surface rather than a
+ * static form. Anything with its own transition timing (Tailwind's
+ * transition-colors, framer-motion, etc.) simply overrides this by being more
+ * specific, so this only fills in buttons that don't already set one. */
+button:not(:disabled) {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease, opacity 0.15s ease, transform 0.08s ease-out;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
 :root {
   --font-display: 'DM Serif Display', serif;
   --font-mono: 'IBM Plex Mono', monospace;
@@ -386,6 +401,13 @@ body::before {
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Drag-to-dispatch: highlights a crisis marker while a dragged unit hovers over it as a valid drop target */
+.crisis-drop-target-active {
+  transform: scale(1.35) !important;
+  filter: drop-shadow(0 0 10px #f59e0b);
+  transition: transform 0.12s ease-out;
 }
 
 /* Vehicle marker animations */

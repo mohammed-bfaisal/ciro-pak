@@ -1,0 +1,21 @@
+# Self hosted OSRM with the Pakistan extract (T-24). Run once with `docker compose run prepare`, then `docker compose up -d osrm`.
+# Then set OSRM_BASE_URL=http://127.0.0.1:5000 in .env. The extract is ODbL data from Geofabrik, the software is BSD-2.
+services:
+  prepare:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    profiles: ["prepare"]
+    volumes: ["./data:/data"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        [ -f /data/pakistan-latest.osm.pbf ] || wget -O /data/pakistan-latest.osm.pbf https://download.geofabrik.de/asia/pakistan-latest.osm.pbf
+        osrm-extract -p /opt/car.lua /data/pakistan-latest.osm.pbf
+        osrm-partition /data/pakistan-latest.osrm
+        osrm-customize /data/pakistan-latest.osrm
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    command: osrm-routed --algorithm mld /data/pakistan-latest.osrm
+    ports: ["127.0.0.1:5000:5000"]
+    volumes: ["./data:/data:ro"]
+    restart: unless-stopped

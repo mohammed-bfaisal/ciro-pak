@@ -8,7 +8,7 @@ import {
 } from './client';
 
 describe('backend API client', () => {
-  it('uses the deployed Cloud Run backend when no env override is present', () => {
+  it('uses the local orchestrator when no env override is present', () => {
     expect(getConfiguredApiBaseUrl()).toBe(DEFAULT_API_BASE_URL);
   });
 

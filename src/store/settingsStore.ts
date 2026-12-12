@@ -8,6 +8,7 @@ export interface AppSettings {
   enableWeatherUpdates: boolean;
   enableTrafficUpdates: boolean;
   preferBackendData: boolean;
+  mapStyle: 'satellite' | 'dark';
 }
 
 export type SettingKey = keyof AppSettings;
@@ -28,6 +29,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enableWeatherUpdates: true,
   enableTrafficUpdates: false,
   preferBackendData: true,
+  mapStyle: 'dark',
 };
 
 export const useSettingsStore = create<SettingsState>((set) => ({
@@ -70,6 +72,7 @@ function pickSettings(state: AppSettings): AppSettings {
     enableWeatherUpdates: state.enableWeatherUpdates,
     enableTrafficUpdates: state.enableTrafficUpdates,
     preferBackendData: state.preferBackendData,
+    mapStyle: state.mapStyle,
   };
 }
 
@@ -84,7 +87,9 @@ function readStoredSettings(): AppSettings {
     return {
       ...DEFAULT_SETTINGS,
       ...Object.fromEntries(
-        Object.entries(parsed).filter(([, value]) => typeof value === 'boolean'),
+        Object.entries(parsed).filter(([key, value]) =>
+          typeof value === 'boolean' || (key === 'mapStyle' && (value === 'satellite' || value === 'dark')),
+        ),
       ),
     };
   } catch {

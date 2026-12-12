@@ -36,3 +36,26 @@ export function formatRouteEta(totalSeconds: number): string {
 export function capitalize(s: string): string {
   return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+/**
+ * How busy a unit is right now, 0-100. Prefers currentLoad/capacity;
+ * falls back to a status-based estimate when capacity isn't tracked.
+ */
+export function getOccupancyPercent(resource: { status: string; capacity?: number; currentLoad?: number }): number {
+  // currentLoad is tracked separately from dispatch status and is 0 for every resource in this
+  // app's data today, so only trust the capacity ratio once something has actually set a load;
+  // otherwise fall back to the dispatch-status estimate below, which is what actually reflects
+  // whether a unit is free or occupied right now.
+  if (resource.currentLoad && resource.capacity && resource.capacity > 0) {
+    return Math.max(0, Math.min(100, Math.round((resource.currentLoad / resource.capacity) * 100)));
+  }
+  switch (resource.status) {
+    case 'available': return 0;
+    case 'returning': return 35;
+    case 'dispatched': return 60;
+    case 'en_route': return 80;
+    case 'on_scene': return 100;
+    default: return 0;
+  }
+}
+

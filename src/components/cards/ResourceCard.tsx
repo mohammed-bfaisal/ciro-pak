@@ -1,8 +1,9 @@
 import type { Resource } from '../../types';
 import { Badge } from '../ui/Badge';
 import { colors, getStatusColor } from '../../constants/colors';
-import { capitalize, formatRouteEta } from '../../utils/formatting';
-import { Truck, Shield, Heart, Flame, Droplets, Radio, Navigation } from 'lucide-react';
+import { capitalize, formatRouteEta, getOccupancyPercent } from '../../utils/formatting';
+import { getNearbyFacilities } from '../../utils/facilities';
+import { Truck, Shield, Heart, Flame, Droplets, Radio, Navigation, MapPinned } from 'lucide-react';
 
 const typeIcons: Record<string, typeof Truck> = {
   ambulance: Heart,
@@ -16,11 +17,14 @@ const typeIcons: Record<string, typeof Truck> = {
 
 interface ResourceCardProps {
   resource: Resource;
+  allResources?: Resource[];
 }
 
-export function ResourceCard({ resource }: ResourceCardProps) {
+export function ResourceCard({ resource, allResources = [] }: ResourceCardProps) {
   const Icon = typeIcons[resource.type] || Truck;
   const statusColor = getStatusColor(resource.status);
+  const occupancy = getOccupancyPercent(resource);
+  const nearbyFacilities = getNearbyFacilities(resource, allResources);
   const remainingEtaSeconds = (resource.etaSeconds ?? ((resource.etaMinutes ?? 0) * 60)) * (1 - resource.movementProgress);
   const routeBadge = resource.routeProvider === 'google'
     ? `Google traffic${resource.trafficDelaySeconds ? ` +${Math.ceil(resource.trafficDelaySeconds / 60)}m` : ''}`
@@ -57,6 +61,22 @@ export function ResourceCard({ resource }: ResourceCardProps) {
           {routeBadge && <span style={{ color: resource.routeProvider === 'google' ? colors.success : colors.textDim }}>{routeBadge}</span>}
           <span>📍 {resource.location.label}</span>
         </div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <div className="h-1.5 flex-1 rounded-full overflow-hidden" style={{ background: colors.overlay }}>
+            <div className="h-full rounded-full" style={{ width: `${occupancy}%`, background: statusColor }} />
+          </div>
+          <span className="text-[10px] flex-shrink-0" style={{ color: colors.textDim }}>{occupancy}% busy</span>
+        </div>
+        {nearbyFacilities.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]" style={{ color: colors.textDim }}>
+            <MapPinned size={11} style={{ flexShrink: 0 }} />
+            {nearbyFacilities.map((facility) => (
+              <span key={facility.label}>
+                {facility.kind} - {facility.label} ({facility.distanceKm.toFixed(1)}km)
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

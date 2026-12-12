@@ -10,11 +10,14 @@ export interface ApiClientOptions {
   fetcher?: typeof fetch;
 }
 
-export const DEFAULT_API_BASE_URL = 'https://ciro-backend-nx552zjyba-el.a.run.app';
+// The Node service is retired (T-08). Routes, weather, traffic and the OpenRouter proxy now live in the orchestrator.
+export const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000';
 
 export function getConfiguredApiBaseUrl(raw?: string | null): string | null {
   const envBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
-  const configured = raw ?? envBaseUrl ?? DEFAULT_API_BASE_URL;
+  // In dev with nothing configured, use the page origin. Vite proxies /api to the orchestrator (ADR-005).
+  const devOrigin = import.meta.env.DEV && typeof window !== 'undefined' ? window.location.origin : undefined;
+  const configured = raw ?? envBaseUrl ?? devOrigin ?? DEFAULT_API_BASE_URL;
   const cleaned = configured?.trim();
   if (!cleaned) return null;
   return cleaned.replace(/\/+$/, '');

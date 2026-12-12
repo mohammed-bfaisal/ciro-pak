@@ -1,0 +1,182 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ops_event.json",
+  "title": "OpsEvent",
+  "description": "The one event type the console renders. Live, Training and Replay all use it (ADR-001). Source of truth for src/ops/types.ts.",
+  "oneOf": [
+    {"$ref": "#/definitions/ShiftStarted"},
+    {"$ref": "#/definitions/CallReceived"},
+    {"$ref": "#/definitions/CallTranscriptPartial"},
+    {"$ref": "#/definitions/CallTranscriptFinal"},
+    {"$ref": "#/definitions/IncidentChanged"},
+    {"$ref": "#/definitions/SuggestionChanged"},
+    {"$ref": "#/definitions/AssignmentChanged"},
+    {"$ref": "#/definitions/UnitUpdated"},
+    {"$ref": "#/definitions/VerdictChanged"},
+    {"$ref": "#/definitions/BriefUpdated"},
+    {"$ref": "#/definitions/PressureUpdated"},
+    {"$ref": "#/definitions/SourceHealth"},
+    {"$ref": "#/definitions/ShiftEnded"}
+  ],
+  "definitions": {
+    "Envelope": {
+      "type": "object",
+      "properties": {
+        "seq": {"type": "integer", "minimum": 0},
+        "at": {"type": "string", "format": "date-time"}
+      },
+      "required": ["seq", "at"]
+    },
+    "Point": {
+      "type": "object",
+      "properties": {"lat": {"type": "number"}, "lon": {"type": "number"}},
+      "required": ["lat", "lon"],
+      "additionalProperties": false
+    },
+    "IncidentType": {"enum": ["fire", "flood", "road_accident", "medical", "heat_emergency", "building_collapse", "power_outage", "crowd_unrest", "disease_cluster", "unknown"]},
+    "Severity": {"enum": ["low", "medium", "high", "critical"]},
+    "UnitType": {"enum": ["ambulance", "fire_truck", "rescue_team", "police_unit", "water_tanker", "medical_outreach"]},
+    "Shift": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "mode": {"enum": ["live", "training", "replay"]},
+        "city": {"type": "string"},
+        "started_at": {"type": "string"},
+        "ended_at": {"type": "string"},
+        "speed": {"type": "number"},
+        "score": {"type": "number"}
+      },
+      "required": ["id", "mode", "city", "started_at", "speed"]
+    },
+    "CallStub": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "from_masked": {"type": "string"},
+        "started_at": {"type": "string"},
+        "language_hint": {"type": "string"}
+      },
+      "required": ["id", "started_at"]
+    },
+    "ExtractedField": {
+      "type": "object",
+      "properties": {"value": {"type": "string"}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}},
+      "required": ["value", "confidence"]
+    },
+    "Incident": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "type": {"$ref": "#/definitions/IncidentType"},
+        "status": {"enum": ["new", "triaged", "dispatched", "on_scene", "resolved", "dismissed"]},
+        "location": {"$ref": "#/definitions/Point"},
+        "location_confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "address_text": {"type": "string"},
+        "severity": {"$ref": "#/definitions/Severity"},
+        "credibility": {"type": "number", "minimum": 0, "maximum": 100},
+        "priority": {"type": "number"},
+        "deadline_at": {"type": "string"},
+        "signal_ids": {"type": "array", "items": {"type": "string"}},
+        "assignment_ids": {"type": "array", "items": {"type": "string"}},
+        "verdict_ids": {"type": "array", "items": {"type": "string"}},
+        "extracted": {"type": "object", "additionalProperties": {"$ref": "#/definitions/ExtractedField"}},
+        "created_at": {"type": "string"}
+      },
+      "required": ["id", "type", "status", "signal_ids", "assignment_ids", "verdict_ids", "created_at"]
+    },
+    "Suggestion": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"enum": ["dispatch", "merge", "preempt", "reroute", "verdict_review", "new_incident"]},
+        "payload": {"type": "object"},
+        "reason": {"type": "string"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "status": {"enum": ["open", "accepted", "edited", "rejected", "expired"]}
+      },
+      "required": ["id", "kind", "payload", "reason", "confidence", "status"]
+    },
+    "Assignment": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "unit_id": {"type": "string"},
+        "incident_id": {"type": "string"},
+        "route_geojson": {"type": "object"},
+        "eta_s": {"type": "number", "minimum": 0},
+        "created_by": {"enum": ["operator", "suggestion"]},
+        "confirmed_at": {"type": "string"}
+      },
+      "required": ["id", "unit_id", "incident_id", "eta_s", "created_by", "confirmed_at"]
+    },
+    "UnitDelta": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "type": {"$ref": "#/definitions/UnitType"},
+        "callsign": {"type": "string"},
+        "status": {"enum": ["available", "en_route", "on_scene", "returning", "out_of_service"]},
+        "position": {"$ref": "#/definitions/Point"},
+        "heading": {"type": "number"},
+        "assignment_id": {"type": "string"}
+      },
+      "required": ["id"]
+    },
+    "Detection": {
+      "type": "object",
+      "properties": {
+        "label": {"type": "string"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "box": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+      },
+      "required": ["label", "confidence"]
+    },
+    "Verdict": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "camera_id": {"type": "string"},
+        "incident_id": {"type": "string"},
+        "frame_ref": {"type": "string"},
+        "detections": {"type": "array", "items": {"$ref": "#/definitions/Detection"}},
+        "labels": {"type": "array", "items": {"type": "string"}},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "method": {"type": "string"},
+        "created_at": {"type": "string"}
+      },
+      "required": ["id", "camera_id", "detections", "labels", "method", "created_at"]
+    },
+    "Brief": {
+      "type": "object",
+      "properties": {
+        "sentences": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+        "generated_by": {"type": "string"}
+      },
+      "required": ["sentences", "generated_by"]
+    },
+    "ShiftReport": {
+      "type": "object",
+      "properties": {
+        "shift_id": {"type": "string"},
+        "incidents_total": {"type": "integer", "minimum": 0},
+        "median_pickup_to_dispatch_s": {"type": "number"},
+        "score": {"type": "number"}
+      },
+      "required": ["shift_id", "incidents_total"]
+    },
+    "ShiftStarted": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "shift.started"}, "shift": {"$ref": "#/definitions/Shift"}}, "required": ["type", "shift"]}]},
+    "CallReceived": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "call.received"}, "call": {"$ref": "#/definitions/CallStub"}}, "required": ["type", "call"]}]},
+    "CallTranscriptPartial": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "call.transcript.partial"}, "callId": {"type": "string"}, "text": {"type": "string"}}, "required": ["type", "callId", "text"]}]},
+    "CallTranscriptFinal": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "call.transcript.final"}, "callId": {"type": "string"}, "text": {"type": "string"}, "lang": {"type": "string"}}, "required": ["type", "callId", "text", "lang"]}]},
+    "IncidentChanged": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"enum": ["incident.created", "incident.updated"]}, "incident": {"$ref": "#/definitions/Incident"}}, "required": ["type", "incident"]}]},
+    "SuggestionChanged": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"enum": ["suggestion.created", "suggestion.resolved"]}, "suggestion": {"$ref": "#/definitions/Suggestion"}}, "required": ["type", "suggestion"]}]},
+    "AssignmentChanged": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"enum": ["assignment.created", "assignment.cleared"]}, "assignment": {"$ref": "#/definitions/Assignment"}}, "required": ["type", "assignment"]}]},
+    "UnitUpdated": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "unit.updated"}, "unit": {"$ref": "#/definitions/UnitDelta"}}, "required": ["type", "unit"]}]},
+    "VerdictChanged": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"enum": ["verdict.pending", "verdict.ready"]}, "verdict": {"$ref": "#/definitions/Verdict"}}, "required": ["type", "verdict"]}]},
+    "BriefUpdated": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "brief.updated"}, "brief": {"$ref": "#/definitions/Brief"}}, "required": ["type", "brief"]}]},
+    "PressureUpdated": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "pressure.updated"}, "value": {"type": "number", "minimum": 0, "maximum": 100}, "trend": {"enum": [-1, 0, 1]}}, "required": ["type", "value", "trend"]}]},
+    "SourceHealth": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "source.health"}, "source": {"type": "string"}, "status": {"enum": ["ok", "degraded", "down"]}}, "required": ["type", "source", "status"]}]},
+    "ShiftEnded": {"allOf": [{"$ref": "#/definitions/Envelope"}, {"properties": {"type": {"const": "shift.ended"}, "report": {"$ref": "#/definitions/ShiftReport"}}, "required": ["type", "report"]}]}
+  }
+}
