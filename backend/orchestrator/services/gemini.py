@@ -18,7 +18,7 @@ GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
 def model_name() -> str:
-    return (os.getenv("GEMINI_MODEL") or "gemini-2.0-flash").strip()
+    return (os.getenv("GEMINI_MODEL") or "gemini-flash-lite-latest").strip()
 
 
 def api_key() -> str:

@@ -7,7 +7,7 @@ Needs a Google Cloud project with billing enabled (the free tier is enough) and 
 ```
 cd backend
 gcloud run deploy ciro-orchestrator --source . --region us-central1 --allow-unauthenticated \
-  --set-env-vars GEMINI_MODEL=gemini-2.0-flash,API_TOKEN=choose-a-secret \
+  --set-env-vars GEMINI_MODEL=gemini-flash-lite-latest,API_TOKEN=choose-a-secret \
   --set-secrets GEMINI_API_KEY=gemini-api-key:latest
 ```
 

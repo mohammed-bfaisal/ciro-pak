@@ -317,7 +317,7 @@ The challenge mandates Google Antigravity as the core orchestration platform. CI
 Backend environment variable to route through Gemini via OpenRouter:
 
 ```bash
-OPENROUTER_MODEL=google/gemini-2.0-flash-001
+OPENROUTER_MODEL=google/gemini-2.5-flash-001
 ```
 
 ---

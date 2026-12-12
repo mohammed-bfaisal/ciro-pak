@@ -46,7 +46,7 @@ PYTHONPATH=. python -m orchestrator.run          # http://127.0.0.1:8000
 
 Get a free Gemini key at https://aistudio.google.com/apikey and put it in `backend/orchestrator/.env` as `GEMINI_API_KEY`. Check it with `GET /api/agents`, which reports whether Gemini is on.
 
-Optional settings. `GEMINI_MODEL` (default gemini-2.0-flash), `GOOGLE_MAPS_API_KEY`, `API_TOKEN` (when set, calls that change state need an `X-API-Token` header, and the web app sends `VITE_API_TOKEN`).
+Optional settings. `GEMINI_MODEL` (default gemini-flash-lite-latest), `GOOGLE_MAPS_API_KEY`, `API_TOKEN` (when set, calls that change state need an `X-API-Token` header, and the web app sends `VITE_API_TOKEN`).
 
 ## Tests
 
