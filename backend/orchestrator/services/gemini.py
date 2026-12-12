@@ -109,10 +109,19 @@ FALLBACK_STATUS = {404, 429, 500, 503}
 
 
 def parse_json(text: str) -> dict[str, Any]:
-    """Models sometimes wrap JSON in a fence. Take the first object."""
+    """Models sometimes wrap JSON in a fence or add text around it. Take the first complete object."""
     t = text.strip()
-    m = re.search(r"\{.*\}", t, re.S)
-    out = json.loads(m.group(0) if m else t)
+    dec = json.JSONDecoder()
+    for i, ch in enumerate(t):
+        if ch != "{":
+            continue
+        try:
+            out, _ = dec.raw_decode(t, i)
+        except ValueError:
+            continue
+        if isinstance(out, dict):
+            return out
+    out = json.loads(t)
     if not isinstance(out, dict):
         raise ValueError("model did not return a JSON object")
     return out
@@ -120,7 +129,7 @@ def parse_json(text: str) -> dict[str, Any]:
 
 def _text_of(data: dict[str, Any]) -> str:
     parts = (((data.get("candidates") or [{}])[0].get("content") or {}).get("parts") or [])
-    return "".join(p.get("text", "") for p in parts).strip()
+    return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
 
 
 def generate_json(system: str, prompt: str, max_tokens: int = 400, temperature: float = 0.2, timeout: float = 12.0,

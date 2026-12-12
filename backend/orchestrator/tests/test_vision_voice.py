@@ -62,3 +62,11 @@ def test_gemma_is_discovered_from_the_model_list(monkeypatch):
     class C:
         async def get(self, url, headers=None): return R()
     assert asyncio.run(gemini.resolve_gemma(C())) == "gemma-3-27b-it"
+
+
+def test_parse_json_takes_first_object_with_trailing_text():
+    from orchestrator.services.gemini import parse_json, _text_of
+    assert parse_json('{"a": 1} {"b": 2} trailing') == {"a": 1}
+    assert parse_json('Here it is ```json\n{"x": {"y": 2}}\n``` done') == {"x": {"y": 2}}
+    data = {"candidates": [{"content": {"parts": [{"text": "thinking {not json", "thought": True}, {"text": '{"ok": true}'}]}}]}
+    assert parse_json(_text_of(data)) == {"ok": True}
