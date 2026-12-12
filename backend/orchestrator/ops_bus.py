@@ -15,6 +15,8 @@ from typing import Any
 
 from fastapi import WebSocket
 
+from .services import firestore_sink
+
 SCHEMA_PATH = Path(__file__).parent / "schemas" / "ops_event.json"
 MAX_LOG = 20000  # events kept per shift
 
@@ -50,6 +52,8 @@ class OpsBus:
         if len(log) > MAX_LOG:
             del log[: len(log) - MAX_LOG]
         await self._fan_out(shift_id, ev)
+        if firestore_sink.enabled():
+            asyncio.ensure_future(firestore_sink.mirror(shift_id, ev))
         return ev
 
     def since(self, shift: str, seq: int = -1) -> list[dict[str, Any]]:

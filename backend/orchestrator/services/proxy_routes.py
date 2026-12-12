@@ -328,6 +328,11 @@ def build_router() -> APIRouter:
             raise HTTPException(404, {"error": "unknown_agent"})
         return await gemini_agents.run(role, body)
 
+    @router.get("/api/storage")
+    async def storage_status():
+        from . import firestore_sink
+        return firestore_sink.status()
+
     @router.get("/api/agents")
     async def agent_status() -> dict[str, Any]:
         return {"gemini": gemini.available(), "model": gemini.model_name(), "roles": list(gemini_agents.SYSTEM)}

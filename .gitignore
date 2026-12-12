@@ -70,3 +70,12 @@ backend-log6.txt
 backend-log7.txt
 backend-log8.txt
 backend-log9.txt
+check-tools.bat
+tools-log.txt
+deploy-1-backend.bat
+deploy-2-frontend.bat
+deploy1-log.txt
+deploy2-log.txt
+cloudrun-url.txt
+backend/.deploy-token
+.env.production

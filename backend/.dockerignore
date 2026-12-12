@@ -1,0 +1,5 @@
+orchestrator/.env
+orchestrator/*.db
+**/__pycache__
+**/.pytest_cache
+orchestrator/tests
