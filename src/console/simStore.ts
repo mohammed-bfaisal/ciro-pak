@@ -20,6 +20,8 @@ export interface SimSpeeder { lat: number; lon: number; bearing: number; kmh: nu
 export interface SimActive { incidentId: string; scenarioId: string; place: string; lat: number; lon: number; stage: SimStage }
 
 interface SimState {
+  autoMode: 'off' | 'rules' | 'agents';
+  plans: Record<string, { incidentId: string; mode: string; log: string[]; unmet: string[]; picks: { callsign: string; type: string; why: string }[] }>;
   menuOpen: boolean;
   active: SimActive | null;
   focus: { lat: number; lon: number; n: number } | null;
@@ -34,6 +36,8 @@ interface SimState {
 }
 
 export const useSimStore = create<SimState>((set) => ({
+  autoMode: 'agents',
+  plans: {},
   menuOpen: false,
   active: null,
   focus: null,

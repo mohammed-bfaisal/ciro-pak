@@ -21,6 +21,7 @@ import { Drawer } from '../console/Drawer';
 import { useConsoleStore } from '../console/consoleStore';
 import { TracePage } from './TracePage';
 import { SettingsPage } from './SettingsPage';
+import { startAutoResponder } from '../console/autoResponse';
 import { CallCard } from '../console/CallCard';
 import { UnitTray } from '../console/UnitTray';
 import { useConsoleKeys } from '../console/useConsoleKeys';
@@ -57,6 +58,7 @@ function Layers() {
 export function ConsolePage() {
   const city = useCityStore((s) => s.city);
   const { mode } = useOpsFeed('live');
+  useEffect(() => startAutoResponder(), []);
   const drawer = useConsoleStore((s) => s.drawer);
   const openDrawer = useConsoleStore((s) => s.openDrawer);
   useConsoleKeys();

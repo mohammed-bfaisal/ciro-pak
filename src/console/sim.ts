@@ -120,7 +120,7 @@ const OSRM_HOSTS = [
 ];
 
 /** Road route straight from public OSRM servers, asking both at once and taking the first answer. */
-async function roadRoute(fromLng: number, fromLat: number, toLng: number, toLat: number): Promise<{ coords: LngLat[]; distanceMeters: number; provider: string } | null> {
+export async function roadRoute(fromLng: number, fromLat: number, toLng: number, toLat: number): Promise<{ coords: LngLat[]; distanceMeters: number; provider: string } | null> {
   const ask = async (host: string) => {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 12000);

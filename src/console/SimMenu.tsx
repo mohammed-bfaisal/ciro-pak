@@ -6,6 +6,7 @@ import { useSimStore } from './simStore';
 /** Button beside Settings. Opens the list of incidents that can be induced on command. */
 export function SimMenu() {
   const open = useSimStore((s) => s.menuOpen);
+  const mode = useSimStore((s) => s.autoMode);
   const setMenu = useSimStore((s) => s.setMenu);
   return (
     <div className="relative">
@@ -23,6 +24,12 @@ export function SimMenu() {
                 {s.cctv && <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">CCTV flow</span>}
               </button>
             ))}
+            <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Auto response to every incident</p>
+            <div role="radiogroup" aria-label="Auto response" className="flex gap-1 px-1.5 pb-1">
+              {([['off', 'Off'], ['rules', 'Rules'], ['agents', 'Agents']] as const).map(([k, l]) => (
+                <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => useSimStore.getState().set({ autoMode: k })} className={`min-h-11 flex-1 rounded-md text-xs font-semibold ${mode === k ? 'bg-amber-500 text-black' : 'bg-[#1a1a1a] text-neutral-300 hover:bg-[#222]'}`}>{l}</button>
+              ))}
+            </div>
             <p className="px-2 pb-1 pt-1.5 text-[10px] text-neutral-500">Each click adds a new incident. Calls are scripted and marked simulated.</p>
           </div>
         </>

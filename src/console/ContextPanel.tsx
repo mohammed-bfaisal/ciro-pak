@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useOpsStore } from '../ops/opsStore';
 import { useCityStore } from '../store/cityStore';
 import { useConsoleStore, type PanelTab } from './consoleStore';
+import { useSimStore } from './simStore';
 import { Bar, SeverityDial, UnitStatusChart } from './Charts';
 import { CameraTab } from './CameraTab';
 import { formatClock } from './format';
@@ -46,6 +47,7 @@ export function ContextPanel({ className = '' }: { className?: string }) {
   const verdicts = useOpsStore((s) => s.verdicts);
   const suggestions = useOpsStore((s) => s.suggestions);
 
+  const plan = useSimStore((s) => (id ? s.plans[id] : undefined));
   const mine = useMemo(() => Object.values(assignments).filter((a) => a.incident_id === id), [assignments, id]);
   const myVerdicts = useMemo(() => Object.values(verdicts).filter((v) => v.incident_id === id), [verdicts, id]);
   const mySuggestions = useMemo(
@@ -136,7 +138,13 @@ export function ContextPanel({ className = '' }: { className?: string }) {
 
         {tab === 'units' && (
           <div className="space-y-2">
-            {mine.length === 0 && <p className="text-xs text-neutral-500">No units sent yet. Drag one from the tray onto the incident.</p>}
+            {plan && (
+              <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Auto response, {plan.mode === 'agents' ? 'agents' : 'rules'}</p>
+                {plan.log.map((l, i) => <p key={i} className="mt-1 text-[11px] text-neutral-300">{l}</p>)}
+              </div>
+            )}
+            {mine.length === 0 && !plan && <p className="text-xs text-neutral-500">No units sent yet. Drag one from the tray onto the incident.</p>}
             {mine.map((a) => {
               const u = units[a.unit_id];
               return (

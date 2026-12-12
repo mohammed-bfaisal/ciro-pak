@@ -1,6 +1,7 @@
-import { FileText, LayoutGrid, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
+import { FileText, Globe2, LayoutGrid, Map as MapIcon, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCityStore } from '../store/cityStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { CITY_COORDS } from '../constants/mapStyles';
 import { useOpsStore } from '../ops/opsStore';
 import { OfflineDemoBadge } from '../ops/OfflineDemoBadge';
@@ -21,6 +22,8 @@ const HEALTH_LABEL = { ok: 'All sources healthy', degraded: 'A source is degrade
 /** 48 px strip across the top of the console (spec 11.2). */
 export function TopStrip({ feed }: { feed: FeedMode }) {
   const city = useCityStore((s) => s.city);
+  const mapStyle = useSettingsStore((s) => s.mapStyle);
+  const setSetting = useSettingsStore((s) => s.setSetting);
   const setCity = useCityStore((s) => s.setCity);
   const shift = useOpsStore((s) => s.shift);
   const lastAt = useOpsStore((s) => s.lastAt);
@@ -89,6 +92,9 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
           <FileText size={16} />
         </Link>
         <SimMenu />
+        <button type="button" onClick={() => setSetting('mapStyle', mapStyle === 'dark' ? 'satellite' : 'dark')} aria-label={mapStyle === 'dark' ? 'Switch to satellite map' : 'Switch to dark map'} title={mapStyle === 'dark' ? 'Satellite imagery' : 'Dark map'} className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
+          {mapStyle === 'dark' ? <Globe2 size={16} /> : <MapIcon size={16} />}
+        </button>
         <button type="button" onClick={() => openDrawer('options')} aria-label="All options" title="All options" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <LayoutGrid size={16} />
         </button>
