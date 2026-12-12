@@ -8,9 +8,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-MAX_DISTANCE_M = 400.0
-MAX_GAP_MIN = 15.0
-MERGE_AT = 0.5
+from .weights import load as _weights
+
+_M = _weights()["merge"]
+MAX_DISTANCE_M = float(_M["max_distance_m"])
+MAX_GAP_MIN = float(_M["max_gap_min"])
+MERGE_AT = float(_M["threshold"])
 # Types a caller may mix up on the phone. Everything else must match exactly.
 COMPATIBLE = {frozenset({"medical", "road_accident"}), frozenset({"fire", "building_collapse"})}
 

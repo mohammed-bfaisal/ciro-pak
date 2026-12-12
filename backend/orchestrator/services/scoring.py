@@ -6,20 +6,25 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .weights import load as _weights
+
 # Reliability r_i by signal kind. Starting priors from the spec, review once real data exists.
+_W = _weights()
+_REL = _W["reliability"]
 RELIABILITY = {
-    "call_first": 0.50,
-    "call_other": 0.40,
-    "camera_match": 0.80,
-    "field_report": 0.90,
-    "social": 0.20,
-    "weather": 0.30,
+    "call_first": _REL["call_first"],
+    "call_other": _REL["call_other"],
+    "camera_match": _REL["camera_match"],
+    "field_report": _REL["field"],
+    "social": _REL["social"],
+    "weather": _REL["sensor"],
 }
 # Penalty q_j by contradiction kind.
+_PEN = _W["contradiction"]
 PENALTY = {
-    "camera_sees_nothing": 0.15,
-    "operator_no_match": 0.30,
-    "caller_recants": 0.40,
+    "camera_sees_nothing": _PEN["camera_nothing"],
+    "operator_no_match": _PEN["operator_no_match"],
+    "caller_recants": _PEN["caller_recants"],
 }
 LABEL = {
     "call_first": "a first caller",
@@ -32,8 +37,9 @@ LABEL = {
     "operator_no_match": "the operator marked it as not matching",
     "caller_recants": "the caller took it back",
 }
-W_S, W_C, W_U = 0.55, 0.20, 0.25
-DEADLINE_S = ((85, 240), (65, 480), (40, 900), (0, 1800))  # (min severity score, seconds)
+W_S, W_C, W_U = _W["priority"]["w_S"], _W["priority"]["w_C"], _W["priority"]["w_U"]
+_DL = _W["deadline_min"]
+DEADLINE_S = ((85, _DL["critical"] * 60), (65, _DL["high"] * 60), (40, _DL["medium"] * 60), (0, _DL["low"] * 60))  # (min severity score, seconds)
 
 
 @dataclass(frozen=True)
@@ -74,3 +80,11 @@ def priority(severity_score: float, credibility_score: float, wait_s: float) -> 
     """F-01. P = 0.55 S + 0.20 C + 0.25 U, clamped to 0..100."""
     p = W_S * severity_score + W_C * credibility_score + W_U * urgency(wait_s, severity_score)
     return round(min(100.0, max(0.0, p)), 1)
+
+
+def pressure(unmet: int, required: int, mean_priority: float, busy: int, fleet: int) -> float:
+    """F-05. Pi = 50 D + 30 Pbar/100 + 20 B. D is unmet over required units, B is the busy share of the fleet."""
+    w = _W["pressure"]
+    d = unmet / required if required else 0.0
+    b = busy / fleet if fleet else 0.0
+    return round(w["w_unmet"] * d + w["w_priority"] * mean_priority / 100.0 + w["w_busy"] * b, 1)

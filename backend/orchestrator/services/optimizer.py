@@ -8,7 +8,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
-THETA_S = 120.0          # F-04 penalty so a preempt must be clearly worth it
+from .weights import load as _weights
+
+THETA_S = float(_weights()["preempt_theta_s"])          # F-04 penalty so a preempt must be clearly worth it
 NO_UNIT_ETA_S = 1800.0   # stand-in wait when nobody could come, used inside F-04 only
 FREE = {"available", "returning"}
 
