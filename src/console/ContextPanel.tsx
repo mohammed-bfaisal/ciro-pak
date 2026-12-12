@@ -1,7 +1,9 @@
 import { X } from 'lucide-react';
 import { useMemo } from 'react';
 import { useOpsStore } from '../ops/opsStore';
+import { useCityStore } from '../store/cityStore';
 import { useConsoleStore, type PanelTab } from './consoleStore';
+import { CameraTab } from './CameraTab';
 import { formatClock } from './format';
 import { priorityOf, titleOf, TYPE_LABEL } from './incidents';
 import { INCIDENT_COLORS } from './theme';
@@ -32,6 +34,7 @@ function Field({ label, value, confidence }: { label: string; value: string; con
 
 /** Right-hand panel for the selected incident, 380 px on desktop (spec 11.4). */
 export function ContextPanel({ className = '' }: { className?: string }) {
+  const city = useCityStore((s) => s.city);
   const id = useConsoleStore((s) => s.selectedIncidentId);
   const tab = useConsoleStore((s) => s.panelTab);
   const setTab = useConsoleStore((s) => s.setPanelTab);
@@ -104,18 +107,20 @@ export function ContextPanel({ className = '' }: { className?: string }) {
         )}
 
         {tab === 'camera' && (
-          <div className="space-y-2">
-            {myVerdicts.length === 0 && <p className="text-xs text-neutral-500">No camera check on this incident yet.</p>}
-            {myVerdicts.map((v) => (
-              <div key={v.id} className="rounded-md border border-white/10 bg-[#111] p-2 text-xs">
-                <div className="flex justify-between"><span className="font-semibold text-neutral-100">{v.camera_id}</span><span className="font-mono text-neutral-500">{v.method}</span></div>
-                <p className="mt-1 text-neutral-300">{v.labels.length ? v.labels.join(', ') : 'Nothing detected'}{v.confidence !== undefined && <span className="ml-2 font-mono text-neutral-500">{pct(v.confidence)}</span>}</p>
-                {v.detections.map((d, i) => (
-                  <p key={i} className="font-mono text-[10px] text-neutral-500">{d.label} {pct(d.confidence)}</p>
+          <>
+            <CameraTab incident={incident} city={city} />
+            {myVerdicts.length > 0 && (
+              <div className="mt-3 space-y-2">
+                <p className="text-[10px] uppercase tracking-wider text-neutral-500">Earlier checks</p>
+                {myVerdicts.map((v) => (
+                  <div key={v.id} className="rounded-md border border-white/10 bg-[#111] p-2 text-xs">
+                    <div className="flex justify-between"><span className="font-semibold text-neutral-100">{v.camera_id}</span><span className="font-mono text-neutral-500">{v.method}</span></div>
+                    <p className="mt-1 text-neutral-300">{v.labels.length ? v.labels.join(', ') : 'Nothing detected'}{v.confidence !== undefined && <span className="ml-2 font-mono text-neutral-500">{pct(v.confidence)}</span>}</p>
+                  </div>
                 ))}
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
 
         {tab === 'units' && (

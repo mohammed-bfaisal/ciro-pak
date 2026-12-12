@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -31,7 +32,8 @@ from .models import (
     VerificationRequest,
     utc_now_iso,
 )
-from .services.camera_verification_client import CameraVerificationClient
+from .services import camera_catalog
+from .services.camera_verification_client import CameraVerificationClient, CameraVerificationUnavailableError
 from .services.pipeline import PipelineOrchestrator
 from .services.resource_dispatcher import ResourceDispatcher
 from .services.storage import CONTENT_TYPE_TO_EXT, RecordingStorage
@@ -46,6 +48,19 @@ from .ws_manager import WebSocketManager
 class RuntimeConfigUpdate(BaseModel):
     require_human_approval: bool | None = None
     default_city: str | None = None
+
+
+class CameraCheckRequest(BaseModel):
+    incident_id: str
+    lat: float
+    lon: float
+    city: str | None = None
+    scenario_hint: str | None = None
+
+class CameraFeedback(BaseModel):
+    incident_id: str
+    camera_id: str
+    matches: bool
 
 
 def create_app(
@@ -353,6 +368,33 @@ def create_app(
     async def verification_endpoint(req: VerificationRequest) -> dict[str, Any]:
         result = await verifier.local_agent.verify(req)
         return result.model_dump(mode="json")
+
+    # ─── Cameras (T-35) ───────────────────────────────────────────────────────
+    camera_feedback: list[dict[str, Any]] = []
+    app.state.camera_feedback = camera_feedback
+
+    @app.post("/api/cameras/check")
+    async def cameras_check(req: CameraCheckRequest) -> dict[str, Any]:
+        """Runs the licensed cameras that can see the incident. One dead camera never blocks the others (FR-CAM-003)."""
+        cams = camera_catalog.select_cameras(req.lat, req.lon, camera_catalog.load())
+        out: list[dict[str, Any]] = []
+        for cam in cams:
+            entry: dict[str, Any] = {"camera_id": cam["id"], "label": cam["label"], "licence": cam["licence"],
+                                     "demo": cam.get("kind") == "virtual", "analysis": None, "error": None}
+            try:
+                res = await camera_verifier.analyze(req.incident_id, req.lat, req.lon, city=req.city, scenario_hint=req.scenario_hint)
+                entry["analysis"] = res.get("analysis", res)
+            except CameraVerificationUnavailableError as exc:
+                entry["error"] = str(exc)
+            out.append(entry)
+        return {"incident_id": req.incident_id, "cameras": out, "enabled": camera_verifier.enabled}
+
+    @app.post("/api/cameras/feedback")
+    async def cameras_feedback(fb: CameraFeedback) -> dict[str, Any]:
+        """Operator answer for evaluation data (spec 6.4, AT-06). Kept in memory for the shift."""
+        row = {**fb.model_dump(), "at": datetime.now(timezone.utc).isoformat()}
+        camera_feedback.append(row)
+        return {"stored": True, "count": len(camera_feedback)}
 
     # ─── Incidents & Trace REST APIs ──────────────────────────────────────────
     @app.get("/api/incidents")
