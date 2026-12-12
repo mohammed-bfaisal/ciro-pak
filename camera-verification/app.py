@@ -9,7 +9,9 @@ from pydantic import BaseModel
 
 from analysis import analyze_frame
 from cameras import nearest_camera
-from detectors import decode_image
+from burst import analyze_burst
+from detectors import decode_image, encode_image
+from privacy import blur_faces
 
 SAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "samples")
 
@@ -63,3 +65,26 @@ def analyze(req: AnalyzeRequest) -> CameraVerificationResponse:
 
     result = analyze_frame(img, scenario_hint=req.scenario_hint)
     return CameraVerificationResponse(incident_id=req.incident_id, camera=camera, analysis=result)
+
+
+class BurstRequest(BaseModel):
+    incident_id: str
+    lat: float
+    lng: float
+    city: str | None = None
+    frames_b64: list[str]
+    scenario_hint: Literal["fire", "flood", "crowd_disturbance", "violent_incident"] | None = None
+
+
+@app.post("/analyze_burst")
+def analyze_burst_endpoint(req: BurstRequest) -> dict:
+    """Burst voting (F-06). Faces in the returned frame are blurred first (spec 7.6)."""
+    if not 1 <= len(req.frames_b64) <= 10:
+        raise HTTPException(status_code=400, detail="send between 1 and 10 frames")
+    camera = nearest_camera(req.lat, req.lng, city=req.city)
+    if camera is None:
+        raise HTTPException(status_code=404, detail="No camera found")
+    # Blur the input frames before analysis so no unblurred face is ever drawn on or returned.
+    frames = [blur_faces(decode_image(b))[0] for b in req.frames_b64]
+    verdict = analyze_burst(frames, scenario_hint=req.scenario_hint)
+    return {"incident_id": req.incident_id, "camera": camera, "analysis": verdict}
