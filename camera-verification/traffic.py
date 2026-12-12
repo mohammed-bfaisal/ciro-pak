@@ -38,6 +38,7 @@ class Track:
     id: int
     label: str
     hist: list[tuple[float, float, float]] = field(default_factory=list)   # (t, cx, cy)
+    widths: list[float] = field(default_factory=list)
     box: list[float] = field(default_factory=list)
     missed: int = 0
 
@@ -74,7 +75,7 @@ class Tracker:
             for i in unmatched:
                 cx, cy = centre(dets[i]["box"])
                 d = math.dist((px, py), (cx, cy))
-                if d <= self.max_jump:
+                if d <= max(self.max_jump, 0.8 * tr.box[2]):
                     pairs.append((d, 0.0 if tr.label == dets[i]["label"] else 1.0, tid, i))
         used_t, used_d = set(), set()
         for _d, _l, tid, i in sorted(pairs, key=lambda p: (p[0] + 30 * p[1], p[2], p[3])):
@@ -85,6 +86,7 @@ class Tracker:
             tr.box = dets[i]["box"]; tr.missed = 0
             cx, cy = centre(tr.box)
             tr.hist.append((t, cx, cy))
+            tr.widths.append(tr.box[2])
             out.append(tr)
         for i in unmatched:
             if i in used_d:
@@ -93,6 +95,7 @@ class Tracker:
             self.next_id += 1
             cx, cy = centre(tr.box)
             tr.hist.append((t, cx, cy))
+            tr.widths.append(tr.box[2])
             self.tracks[tr.id] = tr
             out.append(tr)
         for tid in list(self.tracks):
@@ -115,15 +118,80 @@ def speed_kmh(hist: list[tuple[float, float, float]], metres_per_px: float, wind
     return d_px * metres_per_px / (t1 - base[0]) * 3.6
 
 
-def build_timeline(frames: list[tuple[float, list[dict]]], metres_per_px: float, meta: dict) -> dict:
-    """frames are (t_seconds, detections). Returns the JSON the console overlays on the video."""
+# Typical real widths in metres. Used when the camera looks along the road and one scale does not fit.
+REAL_WIDTH_M = {"car": 1.8, "truck": 2.5, "bus": 2.55, "motorbike": 0.8, "bicycle": 0.6}
+
+
+def _slope(ts: list[float], vs: list[float]) -> float:
+    n = len(ts)
+    mt, mv = sum(ts) / n, sum(vs) / n
+    den = sum((t - mt) ** 2 for t in ts)
+    return 0.0 if den == 0 else sum((t - mt) * (v - mv) for t, v in zip(ts, vs)) / den
+
+
+def depth_speed_kmh(tr: "Track", frame_w: float, real_w: float, window_s: float = 1.2, hfov_deg: float = 60.0) -> float | None:
+    """Ground speed from a camera that looks along the road. Distance comes from box width (Z = f W / w),
+    sideways position from the box centre. Slopes are least squares over the last window_s seconds.
+    The focal length is a guess from an assumed field of view, so treat the result as a rough guide."""
+    if len(tr.hist) < 4:
+        return None
+    t1 = tr.hist[-1][0]
+    pts = [(h, w) for h, w in zip(tr.hist, tr.widths) if t1 - h[0] <= window_s and w > 4]
+    if len(pts) < 4 or pts[-1][0][0] - pts[0][0][0] < 0.5:
+        return None
+    f = 0.5 * frame_w / math.tan(math.radians(hfov_deg / 2))
+    ts = [p[0][0] for p in pts]
+    zs = [f * real_w / p[1] for p in pts]
+    xs = [(p[0][1] - frame_w / 2) * z / f for p, z in zip(pts, zs)]
+    return math.hypot(_slope(ts, zs), _slope(ts, xs)) * 3.6
+
+
+def build_timeline(frames: list[tuple[float, list[dict]]], metres_per_px: float | None, meta: dict) -> dict:
+    """frames are (t_seconds, detections). Returns the JSON the console overlays on the video.
+    With metres_per_px None the scale comes from each vehicle's own box width (see REAL_WIDTH_M), which
+    copes with perspective but is only a rough guide."""
     tracker = Tracker()
     out_frames = []
     for t, dets in frames:
         boxes = []
         for tr in tracker.update(t, dets):
-            kmh = speed_kmh(tr.hist, metres_per_px)
+            if metres_per_px is not None:
+                kmh = speed_kmh(tr.hist, metres_per_px)
+            else:
+                kmh = depth_speed_kmh(tr, float(meta.get("width", 960)), REAL_WIDTH_M.get(tr.label, 1.8))
             boxes.append({"id": tr.id, "label": tr.label, "box": [round(v, 1) for v in tr.box],
                           "kmh": None if kmh is None else round(kmh, 1)})
         out_frames.append({"t": round(t, 3), "boxes": boxes})
+    smooth_speeds(out_frames)
     return {**meta, "metres_per_px": metres_per_px, "frames": out_frames}
+
+
+def smooth_speeds(frames: list[dict], window: int = 9, cap_kmh: float = 150.0) -> None:
+    """Rolling median of each vehicle's speed. Removes single frame spikes from box jitter."""
+    hist: dict[int, list[float]] = {}
+    for f in frames:
+        for b in f["boxes"]:
+            if b["kmh"] is None:
+                continue
+            h = hist.setdefault(b["id"], [])
+            if b["kmh"] > cap_kmh:  # box jitter, not a real speed
+                b["kmh"] = None
+                continue
+            h.append(b["kmh"])
+            recent = sorted(h[-window:])
+            b["kmh"] = round(recent[len(recent) // 2], 1)
+
+
+def auto_limit(timeline: dict, min_samples: int = 15, pct: float = 0.95) -> float:
+    """A demo speed limit for a clip, so the scene has one vehicle that clearly exceeds it.
+    Set at the 90th percentile of the vehicles' typical speeds, rounded up to 5 km/h."""
+    per: dict[int, list[float]] = {}
+    for f in timeline["frames"]:
+        for b in f["boxes"]:
+            if b["kmh"] is not None:
+                per.setdefault(b["id"], []).append(b["kmh"])
+    meds = sorted(sorted(v)[len(v) // 2] for v in per.values() if len(v) >= min_samples)
+    if not meds:
+        return 50.0
+    p = meds[min(len(meds) - 1, int(len(meds) * pct))]
+    return float(max(10, math.ceil(p / 5) * 5))

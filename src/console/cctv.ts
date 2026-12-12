@@ -9,6 +9,8 @@ export interface Timeline {
   limit_kmh: number;
   metres_per_px: number;
   frames: TimelineFrame[];
+  credit?: string;
+  limit_note?: string;
 }
 
 /** Newest frame at or before t. Null before the first frame or when t is past the last frame by more than 0.5 s. */
@@ -27,7 +29,7 @@ export function overLimit(frame: TimelineFrame | null, limit: number): TimelineB
   return (frame?.boxes ?? []).filter((b) => b.kmh !== null && b.kmh > limit);
 }
 
-export const FLAG_FRAMES = 3;
+export const FLAG_FRAMES = 8;
 
 /** Count in a row frames above the limit per vehicle id. Vehicles not over the limit reset to zero. */
 export function nextStreaks(prev: Record<number, number>, frame: TimelineFrame | null, limit: number): Record<number, number> {

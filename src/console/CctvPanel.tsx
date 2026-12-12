@@ -5,18 +5,22 @@ import { autoDispatch, openCctv, setFlag, stopSim } from './sim';
 import { useSimStore } from './simStore';
 import { formatEta, formatKm } from './routes';
 
-async function loadTimeline(): Promise<{ tl: Timeline; video: string } | null> {
-  for (const name of ['traffic', 'traffic-sim']) {
-    try {
-      const r = await fetch(`/demo/${name}.json`);
-      if (!r.ok) continue;
-      const tl = (await r.json()) as Timeline;
-      if (Array.isArray(tl.frames) && tl.frames.length > 0) return { tl, video: `/demo/${name}.mp4` };
-    } catch {
-      // Not there or not JSON. Try the next one.
-    }
+export const CLIPS = [
+  { id: 'clips/clip1', label: 'Freeway overpass' },
+  { id: 'clips/clip3', label: 'Double lane highway' },
+  { id: 'clips/clip4', label: 'Urban road' },
+  { id: 'traffic-sim', label: 'Simulated' },
+];
+
+async function loadTimeline(id: string): Promise<{ tl: Timeline; video: string } | null> {
+  try {
+    const r = await fetch(`/demo/${id}.json`);
+    if (!r.ok) return null;
+    const tl = (await r.json()) as Timeline;
+    return Array.isArray(tl.frames) && tl.frames.length > 0 ? { tl, video: `/demo/${id}.mp4` } : null;
+  } catch {
+    return null; // Not there or not JSON.
   }
-  return null;
 }
 
 /** Floating CCTV card for the speeding flow. Video, detection boxes with speeds, flag, auto dispatch. */
@@ -28,15 +32,19 @@ export function CctvPanel() {
   const reset = useSimStore((s) => s.reset);
   const [src, setSrc] = useState<{ tl: Timeline; video: string } | null>(null);
   const [missing, setMissing] = useState(false);
+  const [clip, setClip] = useState(CLIPS[0].id);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stage = active?.stage;
   const showVideo = stage === 'cctv' || stage === 'flagged' || stage === 'dispatched' || stage === 'arrived';
 
   useEffect(() => {
-    if (!showVideo || src || missing) return;
-    void loadTimeline().then((r) => (r ? setSrc(r) : setMissing(true)));
-  }, [showVideo, src, missing]);
+    if (!showVideo) return;
+    let live = true;
+    setMissing(false);
+    void loadTimeline(clip).then((r) => { if (!live) return; if (r) setSrc(r); else { setSrc(null); setMissing(true); } });
+    return () => { live = false; };
+  }, [showVideo, clip]);
 
   useEffect(() => {
     if (!showVideo || !src) return;
@@ -99,7 +107,7 @@ export function CctvPanel() {
       <div className="mb-2 flex items-center gap-2">
         <Video size={15} className="text-amber-400" />
         <h2 className="text-sm font-semibold text-neutral-100">Speeding report at {active.place}</h2>
-        <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-400">Simulated</span>
+        <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-400">Simulated call</span>
         <button type="button" onClick={close} aria-label="Close speeding panel" className="ml-auto rounded-md p-1.5 text-neutral-400 hover:bg-white/10"><X size={14} /></button>
       </div>
 
@@ -114,15 +122,25 @@ export function CctvPanel() {
       {showVideo && (
         <>
           {/* Once dispatched the video folds away so the map is clear. */}
-          {missing && <p className="rounded-md border border-red-400/40 bg-red-400/10 p-2 text-xs text-red-200">No clip found. Put a clip and its timeline in public/demo (traffic.mp4 and traffic.json).</p>}
+          {missing && <p className="rounded-md border border-red-400/40 bg-red-400/10 p-2 text-xs text-red-200">This clip is not in public/demo/clips. Pick another.</p>}
           {src && (
             <div className={`relative overflow-hidden rounded-md border border-white/10 bg-black ${stage === 'dispatched' || stage === 'arrived' ? 'hidden' : ''}`}>
               <video ref={videoRef} src={src.video} autoPlay muted loop playsInline className="block w-full" aria-label="CCTV footage with vehicle detections" />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-              <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{src.tl.source === 'simulated' ? 'Simulated footage' : src.tl.label}</span>
+              <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{src.tl.source === 'simulated' ? 'Simulated footage' : 'Real footage'}</span>
             </div>
           )}
-          <p className="mt-1 text-[11px] text-neutral-500">Speed limit {limit} km/h. Speeds are estimates from one scale along the road, expect 10 to 25 percent error on real clips.</p>
+          {stage === 'cctv' && (
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Choose a camera clip">
+              {CLIPS.map((c) => (
+                <button key={c.id} type="button" onClick={() => setClip(c.id)} aria-pressed={clip === c.id} className={`min-h-11 rounded-md px-3 text-xs font-semibold ${clip === c.id ? 'bg-amber-500 text-black' : 'bg-[#1a1a1a] text-neutral-300 hover:bg-[#222]'}`}>{c.label}</button>
+              ))}
+            </div>
+          )}
+          <p className="mt-1 text-[11px] text-neutral-500">
+            {src?.tl.source === 'real' ? `Footage by ${src.tl.credit ?? 'Pexels'} (Pexels licence). Detections by YOLOv4-tiny. ` : ''}
+            Limit {limit} km/h. {src?.tl.limit_note ?? ''} Speeds are rough estimates from box size, not measured.
+          </p>
 
           {stage === 'cctv' && <p className="mt-2 text-xs text-neutral-300">Watching for vehicles over the limit.</p>}
           {flag && (

@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from traffic import build_timeline, scale_from_reference  # noqa: E402
+from traffic import auto_limit, build_timeline, scale_from_reference  # noqa: E402
 
 W, H, FPS, SECS = 640, 360, 10, 14
 # metres per pixel for the simulated road. 640 px is about 48 m of road.
@@ -93,22 +93,29 @@ def main() -> None:
     ap.add_argument("--out-video")
     ap.add_argument("--ref-px", help="x1,y1,x2,y2 of two points a known distance apart")
     ap.add_argument("--ref-m", type=float)
-    ap.add_argument("--limit", type=float, default=80.0, help="speed limit km/h")
+    ap.add_argument("--limit", type=float, default=None, help="speed limit km/h, default is a demo limit picked from the clip")
+    ap.add_argument("--credit", default="", help="who made the clip, for the on screen credit")
     ap.add_argument("--step", type=int, default=3, help="analyse every Nth frame")
     a = ap.parse_args()
     if a.simulate:
         frames, _ = simulate(a.out_video)
         scale, meta = SIM_SCALE, {"source": "simulated", "label": "SIMULATED FOOTAGE", "width": W, "height": H}
     else:
-        if not a.video or not a.ref_px or not a.ref_m:
-            ap.error("a real clip needs --ref-px and --ref-m so speeds can be scaled")
-        x1, y1, x2, y2 = (float(v) for v in a.ref_px.split(","))
-        scale = scale_from_reference((x1, y1), (x2, y2), a.ref_m)
+        if not a.video:
+            ap.error("give a video, or use --simulate")
+        if a.ref_px and a.ref_m:
+            x1, y1, x2, y2 = (float(v) for v in a.ref_px.split(","))
+            scale = scale_from_reference((x1, y1), (x2, y2), a.ref_m)
+        else:
+            scale = None  # per vehicle scale from box width
         cap = cv2.VideoCapture(a.video)
         meta = {"source": "real", "label": os.path.basename(a.video), "width": int(cap.get(3)), "height": int(cap.get(4))}
         cap.release()
         frames = analyse_real(a.video, a.step)
-    tl = build_timeline(frames, scale, {**meta, "limit_kmh": a.limit})
+    tl = build_timeline(frames, scale, {**meta, "limit_kmh": a.limit or 0, "credit": a.credit})
+    if not a.limit:
+        tl["limit_kmh"] = auto_limit(tl)
+        tl["limit_note"] = "Demo limit picked from this clip's typical speeds, not a legal limit."
     with open(a.out, "w") as f:
         json.dump(tl, f, separators=(",", ":"))
     print("wrote", a.out, len(tl["frames"]), "frames")
