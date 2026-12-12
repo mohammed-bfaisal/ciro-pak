@@ -109,7 +109,7 @@ export function CctvPanel() {
       <div className="mb-2 flex items-center gap-2">
         <Video size={15} className="text-amber-400" />
         <h2 className="text-sm font-semibold text-neutral-100">Speeding report at {active.place}</h2>
-        <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-400">Simulated call</span>
+        <span className="rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-400">Simulated call</span>
         <button type="button" onClick={close} aria-label="Close speeding panel" className="ml-auto rounded-md p-1.5 text-neutral-400 hover:bg-white/10"><X size={14} /></button>
       </div>
 
@@ -130,7 +130,7 @@ export function CctvPanel() {
             <div className={`relative overflow-hidden rounded-md border border-white/10 bg-black ${stage === 'dispatched' || stage === 'arrived' ? 'hidden' : ''}`}>
               <video ref={videoRef} src={src.video} autoPlay muted loop playsInline className="block w-full" aria-label="CCTV footage with vehicle detections" />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-              <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">{src.tl.source === 'simulated' ? 'Simulated footage' : 'Real footage'}</span>
+              <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-amber-300">{src.tl.source === 'simulated' ? 'Simulated footage' : 'Real footage'}</span>
             </div>
           )}
           {(stage === 'cctv' || stage === 'flagged') && (

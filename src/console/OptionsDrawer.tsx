@@ -78,7 +78,7 @@ function Resources() {
     <div className="space-y-3 p-3">
       <div className="grid grid-cols-4 gap-2 text-center">
         {[['Total', list.length, 'text-neutral-100'], ['Available', count('available'), 'text-emerald-300'], ['En route', count('en_route'), 'text-amber-300'], ['On scene', count('on_scene'), 'text-blue-300']].map(([l, n, c]) => (
-          <div key={String(l)} className="rounded-lg bg-[#1a1a1a] p-2"><div className={`text-lg font-bold ${c}`}>{n}</div><div className="text-[10px] text-neutral-500">{l}</div></div>
+          <div key={String(l)} className="rounded-lg bg-[#1a1a1a] p-2"><div className={`text-lg font-bold ${c}`}>{n}</div><div className="text-[11px] text-neutral-500">{l}</div></div>
         ))}
       </div>
       {list.map((u) => (

@@ -51,7 +51,7 @@ export function StillsView() {
       <div className="relative overflow-hidden rounded-md border border-white/10 bg-black">
         <img ref={img} src={`/demo/karachi/${cur.file}`} alt="Karachi traffic camera frame with detected vehicles" className="block w-full" onLoad={draw} />
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
-        <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">Real Karachi camera</span>
+        <span className="absolute right-2 top-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-amber-300">Real Karachi camera</span>
       </div>
       <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-neutral-400">
         <span>Frame {i + 1} of {set.images.length}. {cur.boxes.length} vehicles found{cur.boxes.length ? ` (${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')})` : ''}.</span>

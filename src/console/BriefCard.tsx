@@ -30,7 +30,7 @@ export function BriefCard({ className = '' }: { className?: string }) {
       {open && (
         <div className="space-y-1 px-3 pb-3 text-neutral-200">
           {sentences.map((s) => <p key={s}>{s}</p>)}
-          <p className="pt-1 text-[10px] text-neutral-500">Written by {by}</p>
+          <p className="pt-1 text-[11px] text-neutral-500">Written by {by}</p>
         </div>
       )}
     </aside>

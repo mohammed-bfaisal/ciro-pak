@@ -31,7 +31,7 @@ export function UnitTray({ className = '' }: { className?: string }) {
       {groups.length === 0 && <p className="self-center text-xs text-neutral-500">No units on shift.</p>}
       {groups.map((g) => (
         <div key={g.type} className="flex shrink-0 flex-col justify-center gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: UNIT_COLORS[g.type] }}>
+          <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: UNIT_COLORS[g.type] }}>
             {GROUP_LABEL[g.type]} {g.units.filter(free).length}/{g.units.length}
           </span>
           <div className="flex gap-1.5">

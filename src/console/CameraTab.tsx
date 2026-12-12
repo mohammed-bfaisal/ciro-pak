@@ -77,10 +77,10 @@ export function CameraTab({ incident, city }: { incident: Incident; city?: strin
           <div key={r.camera_id} className="rounded-md border border-white/10 bg-[#111] p-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate font-semibold text-neutral-100">{r.label}</span>
-              {r.demo && <span className="rounded bg-white/10 px-1.5 text-[10px] font-semibold tracking-wider text-neutral-300">DEMO FRAME</span>}
+              {r.demo && <span className="rounded bg-white/10 px-1.5 text-[11px] font-semibold tracking-wider text-neutral-300">DEMO FRAME</span>}
             </div>
             {src && <img src={src} alt={`Annotated frame from ${r.label}`} className="mt-2 w-full rounded border border-white/10" />}
-            <span className={`mt-2 inline-block rounded border px-2 py-0.5 font-mono text-[10px] ${TONE[chip.tone]}`}>{chip.text}</span>
+            <span className={`mt-2 inline-block rounded border px-2 py-0.5 font-mono text-[11px] ${TONE[chip.tone]}`}>{chip.text}</span>
             {r.analysis?.people_count !== undefined && r.analysis.people_count > 0 && <p className="mt-1 text-neutral-400">People detected {r.analysis.people_count}</p>}
             {r.error && <p className="mt-1 text-neutral-500">{r.error}</p>}
             {r.analysis && (

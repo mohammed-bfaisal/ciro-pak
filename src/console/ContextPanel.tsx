@@ -27,7 +27,7 @@ function Field({ label, value, confidence }: { label: string; value: string; con
       <span className="text-right text-neutral-100">
         {value}
         {confidence !== undefined && (
-          <span className={`ml-2 font-mono text-[10px] ${low ? 'text-amber-400' : 'text-neutral-500'}`} title="Extraction confidence">{pct(confidence)}</span>
+          <span className={`ml-2 font-mono text-[11px] ${low ? 'text-amber-400' : 'text-neutral-500'}`} title="Extraction confidence">{pct(confidence)}</span>
         )}
       </span>
     </div>
@@ -99,7 +99,7 @@ export function ContextPanel({ className = '' }: { className?: string }) {
                 <Bar label="Units assigned" value={Math.min(1, mine.length / 3)} color="#34d399" text={String(mine.length)} />
               </div>
             </div>
-            <p className="mb-1 text-[10px] uppercase tracking-wider text-neutral-500">Fleet right now</p>
+            <p className="mb-1 text-[11px] uppercase tracking-wider text-neutral-500">Fleet right now</p>
             <div className="mb-3"><UnitStatusChart /></div>
             <Field label="Severity" value={incident.severity ?? 'medium'} />
             {incident.credibility !== undefined && <Field label="Credibility" value={pct(incident.credibility)} />}
@@ -124,7 +124,7 @@ export function ContextPanel({ className = '' }: { className?: string }) {
             <CameraTab incident={incident} city={city} />
             {myVerdicts.length > 0 && (
               <div className="mt-3 space-y-2">
-                <p className="text-[10px] uppercase tracking-wider text-neutral-500">Earlier checks</p>
+                <p className="text-[11px] uppercase tracking-wider text-neutral-500">Earlier checks</p>
                 {myVerdicts.map((v) => (
                   <div key={v.id} className="rounded-md border border-white/10 bg-[#111] p-2 text-xs">
                     <div className="flex justify-between"><span className="font-semibold text-neutral-100">{v.camera_id}</span><span className="font-mono text-neutral-500">{v.method}</span></div>

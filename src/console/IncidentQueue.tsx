@@ -110,14 +110,14 @@ export function IncidentQueue({ className = '', feed }: { className?: string; fe
               </div>
               <div className="flex flex-col items-center">
                 <Ring fraction={remainingFraction(inc, nowMs)} urgent={urgent} color={color} />
-                <span className={`font-mono text-[10px] tabular-nums ${urgent ? 'text-red-300' : 'text-neutral-400'}`}>{formatClock(left)}</span>
+                <span className={`font-mono text-[11px] tabular-nums ${urgent ? 'text-red-300' : 'text-neutral-400'}`}>{formatClock(left)}</span>
               </div>
             </div>
             <div className="flex flex-wrap gap-1" aria-label="Units needed">
               {chips.map((c, i) => (
                 <span
                   key={i}
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${c.filled ? 'text-[#080808]' : 'border border-dashed text-neutral-400'}`}
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${c.filled ? 'text-[#080808]' : 'border border-dashed text-neutral-400'}`}
                   style={c.filled ? { background: UNIT_COLORS[c.unit] } : { borderColor: UNIT_COLORS[c.unit] }}
                 >
                   {UNIT_SHORT[c.unit]}{c.primary ? '' : ''}

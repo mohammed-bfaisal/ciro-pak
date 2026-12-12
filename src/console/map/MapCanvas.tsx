@@ -66,7 +66,7 @@ export function MapCanvas({ city, children, className = '' }: MapCanvasProps) {
 
   return (
     <MapContext.Provider value={map}>
-      <div ref={el} className={`absolute inset-0 ${className}`} data-testid="map-canvas" />
+      <div ref={el} className={`absolute inset-0 ${className}`} data-testid="map-canvas" role="region" aria-label="Incident map" />
       {children}
     </MapContext.Provider>
   );

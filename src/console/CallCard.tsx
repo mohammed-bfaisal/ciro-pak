@@ -52,7 +52,7 @@ export function CallCard() {
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-white/10 pt-2">
         {rows.map((r) => (
           <div key={r.key} className="min-w-0">
-            <dt className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-neutral-500">
+            <dt className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-neutral-500">
               <span className={`h-1.5 w-1.5 rounded-full ${DOT[confidenceTone(r.confidence)]}`} />
               {LABEL[r.key]}
             </dt>
