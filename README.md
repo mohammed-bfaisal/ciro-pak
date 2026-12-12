@@ -39,6 +39,7 @@ Part of every response time is the decision itself. CIRO-PAK makes that decision
 ## What works today
 
 - Incident queue with priority and a deadline ring per incident. Click one and the map zooms to it.
+- Report an emergency by voice (microphone button). Gemini listens and the incident appears on the map.
 - Simulated calls on command (siren button) with a live transcript, marked as simulated. Fire, flood, road accident, medical, crowd unrest and a speeding vehicle.
 - CCTV flow. Real traffic footage with vehicle detection (YOLOv4-tiny), per vehicle speed estimates, a flagged speeder, and automatic dispatch of the nearest police unit along a road route.
 - Automatic response to every incident, in three modes. Off, Rules, or Agents.
@@ -71,6 +72,8 @@ Rules that do not depend on any model. Only the commander dispatches, and every 
 | Piece | Google technology |
 |---|---|
 | Commander, intel, specialist and verifier agents | Gemini through the Google AI Studio API, function calling |
+| Camera check | Gemini vision reads the still of the camera nearest the incident and says what it sees and whether it matches the report (`POST /api/cameras/vision`) |
+| Report by voice | The browser records the caller, Gemini transcribes Urdu, Roman Urdu or English and extracts type, place, injuries and hazards, the gazetteer places it on the map (`POST /api/report/voice`) |
 | Call verification audit, situation brief, shift coach, call extractor | Gemini |
 | Database | Cloud Firestore, every agent team run with all its steps (`GET /api/agent/runs`), and the ops event log |
 | Analytics | BigQuery table `ciro.agent_runs`, one row per agent team run, `GET /api/analytics` reports decision time, unit ETAs, verifier approval and runs by incident type |
@@ -115,7 +118,7 @@ cd camera-verification && python -m pytest tests -q
 - Calls are scripted and the voice is a browser voice unless a recording is added in `public/demo/calls/`.
 - Vehicle speeds are rough estimates from box size on stock footage. The speed limit shown is a demo limit, not a legal one.
 - The detector knows cars, trucks, buses and bikes, not rickshaws.
-- Karachi camera frames are real stills with detections and counts, no speeds.
+- Karachi camera frames are real stills with detections and counts, no speeds. Each catalog camera is paired with one still for the Gemini vision check, the pairing is a demo assignment.
 - 63 Karachi and 45 Islamabad units sit at real OpenStreetMap stations (fire, police, Edhi, Chhipa, Aman, JDC, Rescue 1122, hospitals), see `src/ops/fleet.json`. How many units each station has, and their statuses, are simulated.
 - No live weather key is set, so the agents are told weather is unknown rather than given canned weather.
 - The agent tests use scripted models. Live quality was checked by hand on the deployed backend.
