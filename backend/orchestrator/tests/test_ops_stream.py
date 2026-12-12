@@ -99,3 +99,13 @@ def test_ws_ops_replays_from_since_and_rest_matches(client):
     assert [e["seq"] for e in got] == [1, 2]
     rest = c.get("/api/shifts/live/events?since=0").json()
     assert [e["seq"] for e in rest["events"]] == [1, 2] and rest["last_seq"] == 2
+
+
+def test_adapter_adds_priority_and_deadline():
+    created = bus_event = None
+    bus = OpsBus(validate=True)
+    ad = OpsAdapter(bus)
+    asyncio.run(ad.handle(PipelineWsEvent(type="stage_event", stage="call_connected", incident=_incident())))
+    inc = [e for e in bus.since("live") if e["type"] == "incident.created"][0]["incident"]
+    assert 0 <= inc["priority"] <= 100
+    assert inc["deadline_at"].endswith("Z") and inc["deadline_at"] > inc["created_at"].replace("+00:00", "Z")[:19]

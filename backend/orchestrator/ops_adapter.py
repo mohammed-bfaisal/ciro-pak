@@ -5,10 +5,12 @@ change the console needs is also published on /ws/ops through here.
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .models import IncidentRecord, PipelineWsEvent, ResourceRecord
 from .ops_bus import OpsBus
+from .services import scoring
 
 CRISIS_TO_TYPE = {
     "fire": "fire", "flood": "flood", "accident": "road_accident", "heatwave": "heat_emergency",
@@ -20,11 +22,13 @@ STATUS_MAP = {
     "pending_verification": "new", "awaiting_approval": "triaged", "responding": "dispatched",
     "resolved": "resolved", "flagged_rejected": "dismissed", "failed": "dismissed",
 }
+# Severity label to the 0..100 score F-01 expects. ASSUMPTION, review with config_weights.yaml.
+SEVERITY_SCORE = {"low": 25.0, "medium": 50.0, "high": 75.0, "critical": 90.0}
 UNIT_STATUS = {"available": "available", "dispatched": "en_route", "en_route": "en_route",
                "on_scene": "on_scene", "returning": "returning"}
 
 
-def to_incident(inc: IncidentRecord) -> dict[str, Any]:
+def to_incident(inc: IncidentRecord, now: datetime | None = None) -> dict[str, Any]:
     out: dict[str, Any] = {
         "id": inc.incident_id,
         "type": CRISIS_TO_TYPE.get(inc.crisis_type, "unknown"),
@@ -41,7 +45,23 @@ def to_incident(inc: IncidentRecord) -> dict[str, Any]:
         out["credibility"] = round(inc.verification_score * 100, 1)
     if not out["created_at"]:
         out["created_at"] = "1970-01-01T00:00:00Z"
+    _add_priority(out, inc.severity, now)
     return out
+
+
+def _add_priority(out: dict[str, Any], severity: str, now: datetime | None) -> None:
+    """F-01 priority and the dispatch deadline (F-08), computed server side so every client agrees."""
+    score = SEVERITY_SCORE.get(severity, 50.0)
+    try:
+        created = datetime.fromisoformat(str(out["created_at"]).replace("Z", "+00:00"))
+    except ValueError:
+        return
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    wait = max(0.0, ((now or created) - created).total_seconds())
+    cred = float(out.get("credibility", 50.0))
+    out["priority"] = scoring.priority(score, cred, wait)
+    out["deadline_at"] = (created + timedelta(seconds=scoring.deadline_seconds(score))).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def to_unit(res: ResourceRecord) -> dict[str, Any]:
