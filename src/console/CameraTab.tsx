@@ -83,6 +83,9 @@ export function CameraTab({ incident, city }: { incident: Incident; city?: strin
             <span className={`mt-2 inline-block rounded border px-2 py-0.5 font-mono text-[11px] ${TONE[chip.tone]}`}>{chip.text}</span>
             {r.analysis?.people_count !== undefined && r.analysis.people_count > 0 && <p className="mt-1 text-neutral-400">People detected {r.analysis.people_count}</p>}
             {r.error && <p className="mt-1 text-neutral-500">{r.error}</p>}
+            {r.analysis?.notes && <p className="mt-1 text-neutral-300">{r.analysis.notes}</p>}
+            {r.analysis?.matches_report && <p className="mt-1 text-neutral-400">Matches the report, {r.analysis.matches_report}{r.analysis.traffic ? `. Traffic ${r.analysis.traffic}` : ''}</p>}
+            {r.analysis?.method_summary && <p className="mt-1 text-[11px] text-neutral-500">{r.analysis.method_summary}</p>}
             {r.analysis && (
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => answer(r.camera_id, true)} aria-pressed={answered === true} className={`flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-md border text-[11px] ${answered === true ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300' : 'border-white/10 text-neutral-300'}`}><Check size={12} />Matches the call</button>

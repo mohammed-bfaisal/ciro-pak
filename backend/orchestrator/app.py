@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+
 import asyncio
 import os
 import uuid
@@ -432,7 +434,38 @@ def create_app(
         finally:
             if watcher:
                 watcher.verify_finished()
+        if not camera_verifier.enabled or not out:
+            vision = await _gemini_camera_entry(req)
+            if vision:
+                return {"incident_id": req.incident_id, "cameras": [vision], "enabled": True}
         return {"incident_id": req.incident_id, "cameras": out, "enabled": camera_verifier.enabled}
+
+    async def _gemini_camera_entry(req: CameraCheckRequest) -> dict[str, Any] | None:
+        """When the YOLO verifier is off, Gemini vision looks at the nearest real camera still instead."""
+        from .services import camera_vision
+        res = await camera_vision.look(req.lat, req.lon, req.scenario_hint)
+        if not res.get("camera"):
+            return None
+        frame = camera_vision.FRAMES / f"{res['camera']}.jpg"
+        hazards = [h for h in res.get("hazards", []) if h and h != "none"]
+        if "sees" not in res:
+            return {"camera_id": res["camera"], "label": res.get("camera_name", res["camera"]), "licence": "CC BY 4.0",
+                    "demo": True, "analysis": None, "error": res.get("note") or "vision unavailable"}
+        where = "covers the scene" if res.get("covers_scene") else f"nearest camera, {res.get('distance_m')} m away"
+        notes = res.get("note") or ""
+        if res.get("sees"):
+            notes = f"{notes} Sees {', '.join(res['sees'])}.".strip()
+        analysis = {
+            "flagged_type": hazards[0] if hazards else "none",
+            "verdict": hazards[0] if hazards else "none",
+            "chip": ("GEMINI VISION, " + ", ".join(hazards).upper()) if hazards else "GEMINI VISION, NO HAZARD SEEN",
+            "notes": notes, "matches_report": res.get("matches_report"), "traffic": res.get("traffic"),
+            "method_summary": f"{res.get('vision_model') or 'Gemini'} read one real Karachi camera still ({where}). Demo pairing of still to camera.",
+            "annotated_image_b64": base64.b64encode(frame.read_bytes()).decode() if frame.exists() else None,
+            "image_mime": "image/jpeg",
+        }
+        return {"camera_id": res["camera"], "label": res.get("camera_name", res["camera"]), "licence": "CC BY 4.0",
+                "demo": True, "analysis": analysis, "error": None}
 
     @app.post("/api/cameras/feedback")
     async def cameras_feedback(fb: CameraFeedback) -> dict[str, Any]:

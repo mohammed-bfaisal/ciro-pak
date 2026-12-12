@@ -1,4 +1,10 @@
 // Client and pure helpers for the Camera tab (T-35, spec 7.7).
+import { apiUrl } from '../api/client';
+
+function headers(): Record<string, string> {
+  const token = (import.meta.env.VITE_API_TOKEN as string | undefined)?.trim();
+  return token ? { 'Content-Type': 'application/json', 'X-API-Token': token } : { 'Content-Type': 'application/json' };
+}
 
 export interface CameraAnalysis {
   flagged_type?: string;
@@ -9,6 +15,9 @@ export interface CameraAnalysis {
   method_summary?: string;
   verdict?: string;
   chip?: string;
+  image_mime?: string;
+  matches_report?: string;
+  traffic?: string;
 }
 
 export interface CameraResult {
@@ -36,16 +45,16 @@ export function verdictChip(r: CameraResult): { text: string; tone: ChipTone } {
 }
 
 export function imageSrc(a: CameraAnalysis | null): string | null {
-  return a?.annotated_image_b64 ? `data:image/png;base64,${a.annotated_image_b64}` : null;
+  return a?.annotated_image_b64 ? `data:${a.image_mime ?? 'image/png'};base64,${a.annotated_image_b64}` : null;
 }
 
 export async function checkCameras(body: { incident_id: string; lat: number; lon: number; city?: string; scenario_hint?: string }, signal?: AbortSignal): Promise<CameraCheckResponse> {
-  const res = await fetch('/api/cameras/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+  const res = await fetch(apiUrl('/api/cameras/check'), { method: 'POST', headers: headers(), body: JSON.stringify(body), signal });
   if (!res.ok) throw new Error(`Camera check failed (${res.status})`);
   return (await res.json()) as CameraCheckResponse;
 }
 
 export async function sendFeedback(incident_id: string, camera_id: string, matches: boolean): Promise<void> {
-  const res = await fetch('/api/cameras/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ incident_id, camera_id, matches }) });
+  const res = await fetch(apiUrl('/api/cameras/feedback'), { method: 'POST', headers: headers(), body: JSON.stringify({ incident_id, camera_id, matches }) });
   if (!res.ok) throw new Error(`Feedback failed (${res.status})`);
 }
