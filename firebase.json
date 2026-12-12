@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "ciro",
+    "site": "gdp-event-renuiy",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "**/*.apk"],
     "headers": [
