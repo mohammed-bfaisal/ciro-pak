@@ -162,7 +162,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.allowed_origins,
-        allow_origin_regex=r"^(http://(localhost|127\.0\.0\.1):\d+|capacitor://localhost|https://localhost)$",
+        allow_origin_regex=r"^(http://(localhost|127\.0\.0\.1):\d+|capacitor://localhost|https://localhost|https://ciro-[a-z0-9-]+\.([a-z0-9-]+\.)?run\.app|https://ciro-[a-z0-9-]+\.(vercel|web)\.app)$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
