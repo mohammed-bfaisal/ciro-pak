@@ -44,5 +44,48 @@ async def mirror(shift: str, ev: dict[str, Any]) -> None:
         logger.warning("firestore mirror disabled after error: %s", str(exc)[:200])
 
 
+# ── agent runs ──────────────────────────────────────────────────────────────
+# Every finished agent team response is kept, in Firestore when it is on, and always in a small memory ring,
+# so /api/agent/runs can show the last decisions and how they were reached.
+_recent: list[dict[str, Any]] = []
+RECENT_MAX = 25
+
+
+def _save_run_sync(run: dict[str, Any]) -> None:
+    _get_client().collection("agent_runs").document(run["run_id"]).set(run)
+
+
+async def save_agent_run(run: dict[str, Any]) -> str:
+    """Returns where it was stored, firestore or memory. Never raises."""
+    global _dead
+    _recent.insert(0, run)
+    del _recent[RECENT_MAX:]
+    if not enabled():
+        return "memory"
+    try:
+        await asyncio.get_running_loop().run_in_executor(None, _save_run_sync, run)
+        return "firestore"
+    except Exception as exc:
+        _dead = True
+        logger.warning("firestore agent run write failed, sink disabled: %s", str(exc)[:200])
+        return "memory"
+
+
+def _list_runs_sync(limit: int) -> list[dict[str, Any]]:
+    from google.cloud import firestore
+    q = _get_client().collection("agent_runs").order_by("finished_at", direction=firestore.Query.DESCENDING).limit(limit)
+    return [d.to_dict() for d in q.stream()]
+
+
+async def recent_runs(limit: int = 10) -> dict[str, Any]:
+    if enabled():
+        try:
+            runs = await asyncio.get_running_loop().run_in_executor(None, _list_runs_sync, limit)
+            return {"source": "firestore", "runs": runs}
+        except Exception as exc:
+            logger.warning("firestore agent run read failed: %s", str(exc)[:200])
+    return {"source": "memory", "runs": _recent[:limit]}
+
+
 def status() -> dict[str, Any]:
     return {"firestore": enabled(), "project": os.getenv("GOOGLE_CLOUD_PROJECT") or None}

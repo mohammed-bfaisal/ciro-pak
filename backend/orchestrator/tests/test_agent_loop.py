@@ -223,3 +223,33 @@ def test_safety_net_covers_a_planned_need_the_commander_skipped():
     types = [d["unit_type"] for d in final["dispatches"]]
     assert "fire_truck" in types and final["uncovered"] == []
     assert any(e["type"] == "note" and "Safety net" in e["text"] for e in events)
+
+
+def test_mock_weather_never_reaches_the_agents(monkeypatch):
+    monkeypatch.delenv("WEATHER_API_KEY", raising=False)
+    w = agent_loop.World(SNAP)
+    res = asyncio.run(agent_loop.info_tool(w, "get_conditions", {}, fake_route))
+    assert res["weather"]["provider"] == "none" and "unknown" in res["weather"]["text"]
+
+
+def test_find_units_shows_the_real_station():
+    snap = {**SNAP, "units": [{**SNAP["units"][0], "station": "Saddar Fire Station"}]}
+    res = asyncio.run(agent_loop.info_tool(agent_loop.World(snap), "find_units", {"unit_type": "fire_truck"}, fake_route))
+    assert res["units"][0]["station"] == "Saddar Fire Station"
+
+
+def test_finished_runs_are_stored_and_listed(monkeypatch):
+    from fastapi.testclient import TestClient
+    from orchestrator.app import create_app
+
+    async def fake(snap, **kw):
+        yield {"type": "start", "agent": "commander"}
+        yield {"type": "final", "provider": "gemini", "agents": ["commander", "intel"], "summary": "sent FIRE 2",
+               "dispatches": [{"unit_id": "ft-2", "unit_type": "fire_truck", "callsign": "FIRE 2", "road_km": 3.2, "eta_min": 5, "why": "fastest"}]}
+    monkeypatch.setattr(agent_loop, "respond", fake)
+    c = TestClient(create_app())
+    r = c.post("/api/agent/respond", json=SNAP)
+    assert '"stored_in": "memory"' in r.text
+    runs = c.get("/api/agent/runs").json()
+    assert runs["source"] == "memory" and runs["runs"][0]["dispatches"][0]["callsign"] == "FIRE 2"
+    assert runs["runs"][0]["trace"][0]["type"] == "start"

@@ -1,212 +1,1736 @@
 {
- "generated_from": "src/data/stationResources.ts",
- "note": "Positions are real OSM stations. Unit counts per station are one each, a team size assumption.",
+ "generated_from": "OpenStreetMap stations (fire stations, police stations, Edhi, Chhipa, Aman and JDC ambulance centres, Rescue 1122, major hospitals), searched with Nominatim on 2026-12-12",
+ "note": "Every unit sits at a real OpenStreetMap station and keeps its OSM id. How many units each station has, and their statuses, are a simulation assumption.",
  "fleet": {
-  "karachi": [
-   {
-    "id": "karachi-rescue-team",
-    "type": "rescue_team",
-    "callsign": "Rescue 1",
-    "status": "available",
-    "position": {
-     "lat": 24.859445,
-     "lon": 67.011678
-    },
-    "station": "Civil hospital, Karachi (sourced fallback)",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4610363491",
-     "confidence": 0.75,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "karachi-police-unit",
-    "type": "police_unit",
-    "callsign": "Police 1",
-    "status": "available",
-    "position": {
-     "lat": 24.81363,
-     "lon": 67.029032
-    },
-    "station": "Police Station Clifton",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/3813611062",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "karachi-ambulance",
-    "type": "ambulance",
-    "callsign": "Ambulance 1",
-    "status": "available",
-    "position": {
-     "lat": 24.869719,
-     "lon": 67.034665
-    },
-    "station": "Hashmanis Hospital",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4769325040",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "karachi-fire-truck",
-    "type": "fire_truck",
-    "callsign": "Fire truck 1",
-    "status": "available",
-    "position": {
-     "lat": 24.913734,
-     "lon": 67.091135
-    },
-    "station": "Gulshan-e-Iqbal Fire Station",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4762522310",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "karachi-medical-outreach",
-    "type": "medical_outreach",
-    "callsign": "Outreach 1",
-    "status": "available",
-    "position": {
-     "lat": 24.892719,
-     "lon": 67.030985
-    },
-    "station": "Wazeer Patti Wala",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4734023579",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "karachi-water-tanker",
-    "type": "water_tanker",
-    "callsign": "Water 1",
-    "status": "available",
-    "position": {
-     "lat": 24.825926,
-     "lon": 67.069402
-    },
-    "station": "Karachi public facility",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4759811680",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   }
-  ],
   "islamabad": [
    {
-    "id": "islamabad-rescue-team",
-    "type": "rescue_team",
-    "callsign": "Rescue 1",
-    "status": "available",
-    "position": {
-     "lat": 33.699499,
-     "lon": 73.059737
-    },
-    "station": "Rescue 15",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/255913888",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "islamabad-police-unit",
-    "type": "police_unit",
-    "callsign": "Police 1",
-    "status": "available",
-    "position": {
-     "lat": 33.685099,
-     "lon": 73.038457
-    },
-    "station": "Post Office",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4889712223",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "islamabad-ambulance",
-    "type": "ambulance",
-    "callsign": "Ambulance 1",
-    "status": "available",
-    "position": {
-     "lat": 33.689503,
-     "lon": 73.040088
-    },
-    "station": "Dr. Taliya's Clinic",
-    "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4889744126",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
-    }
-   },
-   {
-    "id": "islamabad-fire-truck",
+    "id": "islamabad-fire-truck-1",
     "type": "fire_truck",
-    "callsign": "Fire truck 1",
+    "callsign": "Fire 1",
     "status": "available",
     "position": {
-     "lat": 33.699597,
-     "lon": 73.073139
+     "lat": 33.60387,
+     "lon": 73.05793
+    },
+    "station": "Cantonment Board Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/2640848987",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-fire-truck-2",
+    "type": "fire_truck",
+    "callsign": "Fire 2",
+    "status": "available",
+    "position": {
+     "lat": 33.6996,
+     "lon": 73.07314
     },
     "station": "Islamabad Fire Department",
     "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
+     "source": "OpenStreetMap via Nominatim",
      "sourceId": "node/297647905",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
+     "updatedAt": "2026-12-12"
     }
    },
    {
-    "id": "islamabad-medical-outreach",
+    "id": "islamabad-fire-truck-3",
+    "type": "fire_truck",
+    "callsign": "Fire 3",
+    "status": "available",
+    "position": {
+     "lat": 33.67294,
+     "lon": 73.01682
+    },
+    "station": "Fire Brigade",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4887841042",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-fire-truck-4",
+    "type": "fire_truck",
+    "callsign": "Fire 4",
+    "status": "available",
+    "position": {
+     "lat": 33.6301,
+     "lon": 73.07293
+    },
+    "station": "Central Rescue Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4975593623",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-fire-truck-5",
+    "type": "fire_truck",
+    "callsign": "Fire 5",
+    "status": "available",
+    "position": {
+     "lat": 33.57256,
+     "lon": 73.03931
+    },
+    "station": "Rescue 1122",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/6397285029",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-rescue-team-1",
+    "type": "rescue_team",
+    "callsign": "Rescue 1",
+    "status": "available",
+    "position": {
+     "lat": 33.6301,
+     "lon": 73.07293
+    },
+    "station": "Central Rescue Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4975593623",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-rescue-team-2",
+    "type": "rescue_team",
+    "callsign": "Rescue 2",
+    "status": "available",
+    "position": {
+     "lat": 33.57256,
+     "lon": 73.03931
+    },
+    "station": "Rescue 1122",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/6397285029",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-rescue-team-3",
+    "type": "rescue_team",
+    "callsign": "Rescue 3",
+    "status": "available",
+    "position": {
+     "lat": 33.60387,
+     "lon": 73.05793
+    },
+    "station": "Cantonment Board Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/2640848987",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-1",
+    "type": "ambulance",
+    "callsign": "Ambulance 1",
+    "status": "available",
+    "position": {
+     "lat": 33.6733,
+     "lon": 73.01721
+    },
+    "station": "EDHI Welfare Centre",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/780222437",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-2",
+    "type": "ambulance",
+    "callsign": "Ambulance 2",
+    "status": "available",
+    "position": {
+     "lat": 33.62233,
+     "lon": 73.06664
+    },
+    "station": "Edhi Centre",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4901403903",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-3",
+    "type": "ambulance",
+    "callsign": "Ambulance 3",
+    "status": "available",
+    "position": {
+     "lat": 33.61385,
+     "lon": 72.99464
+    },
+    "station": "Rescue 1122",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/231296888",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-4",
+    "type": "ambulance",
+    "callsign": "Ambulance 4",
+    "status": "available",
+    "position": {
+     "lat": 33.6126,
+     "lon": 73.05314
+    },
+    "station": "DHQ Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/23615365",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-5",
+    "type": "ambulance",
+    "callsign": "Ambulance 5",
+    "status": "available",
+    "position": {
+     "lat": 33.55239,
+     "lon": 73.09544
+    },
+    "station": "Fauji Foundation Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/998136388",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-6",
+    "type": "ambulance",
+    "callsign": "Ambulance 6",
+    "status": "available",
+    "position": {
+     "lat": 33.59851,
+     "lon": 73.05049
+    },
+    "station": "Cantonment Board Gen Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/686205092",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-7",
+    "type": "ambulance",
+    "callsign": "Ambulance 7",
+    "status": "available",
+    "position": {
+     "lat": 33.62509,
+     "lon": 72.97316
+    },
+    "station": "Quaid-e-Azam International Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/235084098",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-8",
+    "type": "ambulance",
+    "callsign": "Ambulance 8",
+    "status": "available",
+    "position": {
+     "lat": 33.5542,
+     "lon": 73.08071
+    },
+    "station": "Attock Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/230405376",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-9",
+    "type": "ambulance",
+    "callsign": "Ambulance 9",
+    "status": "available",
+    "position": {
+     "lat": 33.63393,
+     "lon": 73.0789
+    },
+    "station": "Bilal Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/154535083",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-10",
+    "type": "ambulance",
+    "callsign": "Ambulance 10",
+    "status": "available",
+    "position": {
+     "lat": 33.59249,
+     "lon": 73.06591
+    },
+    "station": "Jinnah Memorial Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/476484646",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-11",
+    "type": "ambulance",
+    "callsign": "Ambulance 11",
+    "status": "available",
+    "position": {
+     "lat": 33.68965,
+     "lon": 72.97556
+    },
+    "station": "Golra Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/560495163",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-12",
+    "type": "ambulance",
+    "callsign": "Ambulance 12",
+    "status": "available",
+    "position": {
+     "lat": 33.55154,
+     "lon": 73.12422
+    },
+    "station": "Medicsi Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1593441650",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-13",
+    "type": "ambulance",
+    "callsign": "Ambulance 13",
+    "status": "available",
+    "position": {
+     "lat": 33.55859,
+     "lon": 73.08939
+    },
+    "station": "Basharat Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/231288593",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-14",
+    "type": "ambulance",
+    "callsign": "Ambulance 14",
+    "status": "available",
+    "position": {
+     "lat": 33.70227,
+     "lon": 73.05253
+    },
+    "station": "PIMS",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/22328601",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-ambulance-15",
+    "type": "ambulance",
+    "callsign": "Ambulance 15",
+    "status": "available",
+    "position": {
+     "lat": 33.7211,
+     "lon": 73.08281
+    },
+    "station": "Poly Clinic Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/253018400",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-1",
+    "type": "police_unit",
+    "callsign": "Police 1",
+    "status": "available",
+    "position": {
+     "lat": 33.63769,
+     "lon": 73.02543
+    },
+    "station": "Police Station I-11",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4157178391",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-2",
+    "type": "police_unit",
+    "callsign": "Police 2",
+    "status": "available",
+    "position": {
+     "lat": 33.69391,
+     "lon": 72.99993
+    },
+    "station": "Shalimar Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/21746986",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-3",
+    "type": "police_unit",
+    "callsign": "Police 3",
+    "status": "available",
+    "position": {
+     "lat": 33.70518,
+     "lon": 73.06975
+    },
+    "station": "Women Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/263788118",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-4",
+    "type": "police_unit",
+    "callsign": "Police 4",
+    "status": "available",
+    "position": {
+     "lat": 33.66076,
+     "lon": 73.06379
+    },
+    "station": "Police Station I-9",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/460578264",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-5",
+    "type": "police_unit",
+    "callsign": "Police 5",
+    "status": "available",
+    "position": {
+     "lat": 33.58712,
+     "lon": 73.07503
+    },
+    "station": "Women Police Station Rawalpindi",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/239870393",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-6",
+    "type": "police_unit",
+    "callsign": "Police 6",
+    "status": "available",
+    "position": {
+     "lat": 33.64898,
+     "lon": 73.1605
+    },
+    "station": "Shehzad Town Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/154262441",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-7",
+    "type": "police_unit",
+    "callsign": "Police 7",
+    "status": "available",
+    "position": {
+     "lat": 33.71765,
+     "lon": 73.08433
+    },
+    "station": "Aabpara Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/23626682",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-8",
+    "type": "police_unit",
+    "callsign": "Police 8",
+    "status": "available",
+    "position": {
+     "lat": 33.66686,
+     "lon": 72.99657
+    },
+    "station": "Police Station Ramna",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/496314215",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-9",
+    "type": "police_unit",
+    "callsign": "Police 9",
+    "status": "available",
+    "position": {
+     "lat": 33.61829,
+     "lon": 73.06501
+    },
+    "station": "Waris Khan Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/498809421",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-10",
+    "type": "police_unit",
+    "callsign": "Police 10",
+    "status": "available",
+    "position": {
+     "lat": 33.61189,
+     "lon": 73.11628
+    },
+    "station": "Police Chowki Lalyal",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1443051852",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-11",
+    "type": "police_unit",
+    "callsign": "Police 11",
+    "status": "available",
+    "position": {
+     "lat": 33.60356,
+     "lon": 73.05758
+    },
+    "station": "Gawalmandi Police Chowki",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/2640808579",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-12",
+    "type": "police_unit",
+    "callsign": "Police 12",
+    "status": "available",
+    "position": {
+     "lat": 33.60559,
+     "lon": 73.13152
+    },
+    "station": "Koral Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/1548376187",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-13",
+    "type": "police_unit",
+    "callsign": "Police 13",
+    "status": "available",
+    "position": {
+     "lat": 33.72726,
+     "lon": 73.10675
+    },
+    "station": "Secretariat Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4945722976",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-14",
+    "type": "police_unit",
+    "callsign": "Police 14",
+    "status": "available",
+    "position": {
+     "lat": 33.70927,
+     "lon": 73.04036
+    },
+    "station": "Margalla Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/271790194",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-15",
+    "type": "police_unit",
+    "callsign": "Police 15",
+    "status": "available",
+    "position": {
+     "lat": 33.72207,
+     "lon": 73.06033
+    },
+    "station": "Kohsar Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/254665431",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-police-unit-16",
+    "type": "police_unit",
+    "callsign": "Police 16",
+    "status": "available",
+    "position": {
+     "lat": 33.64199,
+     "lon": 73.09454
+    },
+    "station": "Police Station Sadiqabad",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/2027831387",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-medical-outreach-1",
     "type": "medical_outreach",
-    "callsign": "Outreach 1",
+    "callsign": "Medical 1",
     "status": "available",
     "position": {
-     "lat": 33.696041,
-     "lon": 73.041279
+     "lat": 33.6126,
+     "lon": 73.05314
     },
-    "station": "National Institute for Handicapped",
+    "station": "DHQ Hospital",
     "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4899052823",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/23615365",
+     "updatedAt": "2026-12-12"
     }
    },
    {
-    "id": "islamabad-water-tanker",
-    "type": "water_tanker",
-    "callsign": "Water 1",
+    "id": "islamabad-medical-outreach-2",
+    "type": "medical_outreach",
+    "callsign": "Medical 2",
     "status": "available",
     "position": {
-     "lat": 33.647704,
-     "lon": 73.07567
+     "lat": 33.70227,
+     "lon": 73.05253
     },
-    "station": "Islamabad public facility",
+    "station": "PIMS",
     "origin": {
-     "source": "OpenStreetMap/Overpass snapshot",
-     "sourceId": "node/4902683173",
-     "confidence": 0.95,
-     "updatedAt": "2026-05-18T00:00:00.000Z"
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/22328601",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-medical-outreach-3",
+    "type": "medical_outreach",
+    "callsign": "Medical 3",
+    "status": "available",
+    "position": {
+     "lat": 33.59851,
+     "lon": 73.05049
+    },
+    "station": "Cantonment Board Gen Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/686205092",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-water-tanker-1",
+    "type": "water_tanker",
+    "callsign": "Tanker 1",
+    "status": "available",
+    "position": {
+     "lat": 33.60387,
+     "lon": 73.05793
+    },
+    "station": "Cantonment Board Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/2640848987",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-water-tanker-2",
+    "type": "water_tanker",
+    "callsign": "Tanker 2",
+    "status": "available",
+    "position": {
+     "lat": 33.6996,
+     "lon": 73.07314
+    },
+    "station": "Islamabad Fire Department",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/297647905",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "islamabad-water-tanker-3",
+    "type": "water_tanker",
+    "callsign": "Tanker 3",
+    "status": "available",
+    "position": {
+     "lat": 33.67294,
+     "lon": 73.01682
+    },
+    "station": "Fire Brigade",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4887841042",
+     "updatedAt": "2026-12-12"
+    }
+   }
+  ],
+  "karachi": [
+   {
+    "id": "karachi-fire-truck-1",
+    "type": "fire_truck",
+    "callsign": "Fire 1",
+    "status": "available",
+    "position": {
+     "lat": 24.88576,
+     "lon": 67.09613
+    },
+    "station": "Karsaz Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1175223031",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-2",
+    "type": "fire_truck",
+    "callsign": "Fire 2",
+    "status": "available",
+    "position": {
+     "lat": 24.86369,
+     "lon": 67.02966
+    },
+    "station": "Saddar Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/724176537",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-3",
+    "type": "fire_truck",
+    "callsign": "Fire 3",
+    "status": "available",
+    "position": {
+     "lat": 24.90176,
+     "lon": 67.16324
+    },
+    "station": "CAA Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1185602804",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-4",
+    "type": "fire_truck",
+    "callsign": "Fire 4",
+    "status": "available",
+    "position": {
+     "lat": 24.89354,
+     "lon": 67.07686
+    },
+    "station": "AKU Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1210135610",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-5",
+    "type": "fire_truck",
+    "callsign": "Fire 5",
+    "status": "available",
+    "position": {
+     "lat": 24.8848,
+     "lon": 67.14267
+    },
+    "station": "Shah Faisal Town Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4767920535",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-6",
+    "type": "fire_truck",
+    "callsign": "Fire 6",
+    "status": "available",
+    "position": {
+     "lat": 24.94459,
+     "lon": 67.0831
+    },
+    "station": "Sohrab Goth Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12183980455",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-7",
+    "type": "fire_truck",
+    "callsign": "Fire 7",
+    "status": "available",
+    "position": {
+     "lat": 24.84216,
+     "lon": 67.19892
+    },
+    "station": "Landhi Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5133191784",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-8",
+    "type": "fire_truck",
+    "callsign": "Fire 8",
+    "status": "available",
+    "position": {
+     "lat": 24.93695,
+     "lon": 67.00742
+    },
+    "station": "Orangi Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5087779613",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-9",
+    "type": "fire_truck",
+    "callsign": "Fire 9",
+    "status": "available",
+    "position": {
+     "lat": 24.85898,
+     "lon": 67.08919
+    },
+    "station": "Manzoor Colony Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5144995473",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-10",
+    "type": "fire_truck",
+    "callsign": "Fire 10",
+    "status": "available",
+    "position": {
+     "lat": 24.91415,
+     "lon": 67.09157
+    },
+    "station": "Gulshan-e-Iqbal Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12289972909",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-11",
+    "type": "fire_truck",
+    "callsign": "Fire 11",
+    "status": "available",
+    "position": {
+     "lat": 24.92082,
+     "lon": 67.03239
+    },
+    "station": "Nazimabad Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12184399097",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-fire-truck-12",
+    "type": "fire_truck",
+    "callsign": "Fire 12",
+    "status": "available",
+    "position": {
+     "lat": 24.86184,
+     "lon": 67.01007
+    },
+    "station": "City Fire Brigade",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/758648749",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-rescue-team-1",
+    "type": "rescue_team",
+    "callsign": "Rescue 1",
+    "status": "available",
+    "position": {
+     "lat": 24.88576,
+     "lon": 67.09613
+    },
+    "station": "Karsaz Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1175223031",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-rescue-team-2",
+    "type": "rescue_team",
+    "callsign": "Rescue 2",
+    "status": "available",
+    "position": {
+     "lat": 24.86369,
+     "lon": 67.02966
+    },
+    "station": "Saddar Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/724176537",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-rescue-team-3",
+    "type": "rescue_team",
+    "callsign": "Rescue 3",
+    "status": "available",
+    "position": {
+     "lat": 24.90176,
+     "lon": 67.16324
+    },
+    "station": "CAA Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1185602804",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-1",
+    "type": "ambulance",
+    "callsign": "Ambulance 1",
+    "status": "available",
+    "position": {
+     "lat": 24.94383,
+     "lon": 67.08286
+    },
+    "station": "JDC Ambulance Service",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5109616908",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-2",
+    "type": "ambulance",
+    "callsign": "Ambulance 2",
+    "status": "available",
+    "position": {
+     "lat": 24.82086,
+     "lon": 67.1219
+    },
+    "station": "Aman Ambulance Korangi Station 3",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5132942498",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-3",
+    "type": "ambulance",
+    "callsign": "Ambulance 3",
+    "status": "available",
+    "position": {
+     "lat": 24.89318,
+     "lon": 67.17772
+    },
+    "station": "Aman Ambulance Malir Station 1",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4764379358",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-4",
+    "type": "ambulance",
+    "callsign": "Ambulance 4",
+    "status": "available",
+    "position": {
+     "lat": 24.92852,
+     "lon": 67.07105
+    },
+    "station": "Khidmat-e-Khalq Ambulance Office",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12160483902",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-5",
+    "type": "ambulance",
+    "callsign": "Ambulance 5",
+    "status": "available",
+    "position": {
+     "lat": 24.92414,
+     "lon": 67.09147
+    },
+    "station": "Chhipa Ambulance Booth",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12279193293",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-6",
+    "type": "ambulance",
+    "callsign": "Ambulance 6",
+    "status": "available",
+    "position": {
+     "lat": 24.91826,
+     "lon": 67.03169
+    },
+    "station": "Edhi Ambulance Booth Nazimabad",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12184222966",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-7",
+    "type": "ambulance",
+    "callsign": "Ambulance 7",
+    "status": "available",
+    "position": {
+     "lat": 24.86652,
+     "lon": 67.02372
+    },
+    "station": "ISM Hospital Ambulance Service",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12191285744",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-8",
+    "type": "ambulance",
+    "callsign": "Ambulance 8",
+    "status": "available",
+    "position": {
+     "lat": 24.94477,
+     "lon": 67.02324
+    },
+    "station": "Edhi Center Orangi",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/435757778",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-9",
+    "type": "ambulance",
+    "callsign": "Ambulance 9",
+    "status": "available",
+    "position": {
+     "lat": 24.82832,
+     "lon": 67.03718
+    },
+    "station": "Edhi Centre Clifton",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/735326397",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-10",
+    "type": "ambulance",
+    "callsign": "Ambulance 10",
+    "status": "available",
+    "position": {
+     "lat": 24.8814,
+     "lon": 67.03925
+    },
+    "station": "Edhi Centre Gurumandir",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/758331317",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-11",
+    "type": "ambulance",
+    "callsign": "Ambulance 11",
+    "status": "available",
+    "position": {
+     "lat": 24.88282,
+     "lon": 67.06962
+    },
+    "station": "Edhi Welfare Centre",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5146742568",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-12",
+    "type": "ambulance",
+    "callsign": "Ambulance 12",
+    "status": "available",
+    "position": {
+     "lat": 24.8487,
+     "lon": 66.99575
+    },
+    "station": "Edhi Foundation Mithadar",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5142802061",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-13",
+    "type": "ambulance",
+    "callsign": "Ambulance 13",
+    "status": "available",
+    "position": {
+     "lat": 24.95149,
+     "lon": 67.00237
+    },
+    "station": "Edhi Center Banaras",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5158915969",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-14",
+    "type": "ambulance",
+    "callsign": "Ambulance 14",
+    "status": "available",
+    "position": {
+     "lat": 24.89794,
+     "lon": 67.06826
+    },
+    "station": "Edhi Centre",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4793640274",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-15",
+    "type": "ambulance",
+    "callsign": "Ambulance 15",
+    "status": "available",
+    "position": {
+     "lat": 24.95967,
+     "lon": 67.07457
+    },
+    "station": "Edhi Welfare Center Bufferzone",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12231615805",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-16",
+    "type": "ambulance",
+    "callsign": "Ambulance 16",
+    "status": "available",
+    "position": {
+     "lat": 24.94655,
+     "lon": 67.08276
+    },
+    "station": "Edhi Welfare Centre North",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5117510219",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-17",
+    "type": "ambulance",
+    "callsign": "Ambulance 17",
+    "status": "available",
+    "position": {
+     "lat": 24.83758,
+     "lon": 67.04986
+    },
+    "station": "Navy Shifa Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/689239049",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-18",
+    "type": "ambulance",
+    "callsign": "Ambulance 18",
+    "status": "available",
+    "position": {
+     "lat": 24.85284,
+     "lon": 67.03321
+    },
+    "station": "Kamal Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/734613339",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-19",
+    "type": "ambulance",
+    "callsign": "Ambulance 19",
+    "status": "available",
+    "position": {
+     "lat": 24.81413,
+     "lon": 67.02239
+    },
+    "station": "South City Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/734635651",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-20",
+    "type": "ambulance",
+    "callsign": "Ambulance 20",
+    "status": "available",
+    "position": {
+     "lat": 24.88464,
+     "lon": 67.16792
+    },
+    "station": "Star General Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/5226556643",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-21",
+    "type": "ambulance",
+    "callsign": "Ambulance 21",
+    "status": "available",
+    "position": {
+     "lat": 24.85945,
+     "lon": 67.01168
+    },
+    "station": "Civil Hospital Karachi",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4610363491",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-22",
+    "type": "ambulance",
+    "callsign": "Ambulance 22",
+    "status": "available",
+    "position": {
+     "lat": 24.82931,
+     "lon": 67.06553
+    },
+    "station": "Aga Khan University Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4791846692",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-23",
+    "type": "ambulance",
+    "callsign": "Ambulance 23",
+    "status": "available",
+    "position": {
+     "lat": 24.84881,
+     "lon": 67.04747
+    },
+    "station": "Jinnah Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12250823652",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-ambulance-24",
+    "type": "ambulance",
+    "callsign": "Ambulance 24",
+    "status": "available",
+    "position": {
+     "lat": 24.90246,
+     "lon": 67.19763
+    },
+    "station": "Pakistan Health Care Trust Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4767455641",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-1",
+    "type": "police_unit",
+    "callsign": "Police 1",
+    "status": "available",
+    "position": {
+     "lat": 24.88879,
+     "lon": 67.06059
+    },
+    "station": "Police Station PECHS",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/514748343",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-2",
+    "type": "police_unit",
+    "callsign": "Police 2",
+    "status": "available",
+    "position": {
+     "lat": 24.8285,
+     "lon": 67.13645
+    },
+    "station": "Police Station Korangi",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12146177207",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-3",
+    "type": "police_unit",
+    "callsign": "Police 3",
+    "status": "available",
+    "position": {
+     "lat": 24.92329,
+     "lon": 67.1475
+    },
+    "station": "Police Station Gulistan-e-Jauhar",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/3958987605",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-4",
+    "type": "police_unit",
+    "callsign": "Police 4",
+    "status": "available",
+    "position": {
+     "lat": 24.85263,
+     "lon": 66.99211
+    },
+    "station": "Docks Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/931241696",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-5",
+    "type": "police_unit",
+    "callsign": "Police 5",
+    "status": "available",
+    "position": {
+     "lat": 24.86653,
+     "lon": 67.04105
+    },
+    "station": "Brigade Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/787288336",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-6",
+    "type": "police_unit",
+    "callsign": "Police 6",
+    "status": "available",
+    "position": {
+     "lat": 24.87803,
+     "lon": 67.00298
+    },
+    "station": "Kalakot Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/720118734",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-7",
+    "type": "police_unit",
+    "callsign": "Police 7",
+    "status": "available",
+    "position": {
+     "lat": 24.89855,
+     "lon": 67.07722
+    },
+    "station": "Aziz Bhatti Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1260404808",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-8",
+    "type": "police_unit",
+    "callsign": "Police 8",
+    "status": "available",
+    "position": {
+     "lat": 24.91308,
+     "lon": 67.054
+    },
+    "station": "Sharifabad Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/529948039",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-9",
+    "type": "police_unit",
+    "callsign": "Police 9",
+    "status": "available",
+    "position": {
+     "lat": 24.81363,
+     "lon": 67.02903
+    },
+    "station": "Police Station Clifton",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/3813611062",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-10",
+    "type": "police_unit",
+    "callsign": "Police 10",
+    "status": "available",
+    "position": {
+     "lat": 24.87969,
+     "lon": 67.14564
+    },
+    "station": "Shah Faisal Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4767920574",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-11",
+    "type": "police_unit",
+    "callsign": "Police 11",
+    "status": "available",
+    "position": {
+     "lat": 24.88242,
+     "lon": 67.04183
+    },
+    "station": "Police Station Jamshed Quarter",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12243742709",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-12",
+    "type": "police_unit",
+    "callsign": "Police 12",
+    "status": "available",
+    "position": {
+     "lat": 24.86958,
+     "lon": 67.01731
+    },
+    "station": "Garden Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4785775168",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-13",
+    "type": "police_unit",
+    "callsign": "Police 13",
+    "status": "available",
+    "position": {
+     "lat": 24.91653,
+     "lon": 67.06293
+    },
+    "station": "Azizabad Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4785857329",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-14",
+    "type": "police_unit",
+    "callsign": "Police 14",
+    "status": "available",
+    "position": {
+     "lat": 24.91111,
+     "lon": 67.03342
+    },
+    "station": "Nazimabad Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12160084943",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-15",
+    "type": "police_unit",
+    "callsign": "Police 15",
+    "status": "available",
+    "position": {
+     "lat": 24.84824,
+     "lon": 67.06669
+    },
+    "station": "Mehmoodabad Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4785718479",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-16",
+    "type": "police_unit",
+    "callsign": "Police 16",
+    "status": "available",
+    "position": {
+     "lat": 24.88718,
+     "lon": 67.14834
+    },
+    "station": "Airport Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4737620846",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-17",
+    "type": "police_unit",
+    "callsign": "Police 17",
+    "status": "available",
+    "position": {
+     "lat": 24.93841,
+     "lon": 67.00573
+    },
+    "station": "Orangi Town Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4785884160",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-police-unit-18",
+    "type": "police_unit",
+    "callsign": "Police 18",
+    "status": "available",
+    "position": {
+     "lat": 24.83286,
+     "lon": 67.07499
+    },
+    "station": "Defence Police Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4785718483",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-medical-outreach-1",
+    "type": "medical_outreach",
+    "callsign": "Medical 1",
+    "status": "available",
+    "position": {
+     "lat": 24.85945,
+     "lon": 67.01168
+    },
+    "station": "Civil Hospital Karachi",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4610363491",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-medical-outreach-2",
+    "type": "medical_outreach",
+    "callsign": "Medical 2",
+    "status": "available",
+    "position": {
+     "lat": 24.84881,
+     "lon": 67.04747
+    },
+    "station": "Jinnah Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/12250823652",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-medical-outreach-3",
+    "type": "medical_outreach",
+    "callsign": "Medical 3",
+    "status": "available",
+    "position": {
+     "lat": 24.82931,
+     "lon": 67.06553
+    },
+    "station": "Aga Khan University Hospital",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "node/4791846692",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-water-tanker-1",
+    "type": "water_tanker",
+    "callsign": "Tanker 1",
+    "status": "available",
+    "position": {
+     "lat": 24.88576,
+     "lon": 67.09613
+    },
+    "station": "Karsaz Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1175223031",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-water-tanker-2",
+    "type": "water_tanker",
+    "callsign": "Tanker 2",
+    "status": "available",
+    "position": {
+     "lat": 24.86369,
+     "lon": 67.02966
+    },
+    "station": "Saddar Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/724176537",
+     "updatedAt": "2026-12-12"
+    }
+   },
+   {
+    "id": "karachi-water-tanker-3",
+    "type": "water_tanker",
+    "callsign": "Tanker 3",
+    "status": "available",
+    "position": {
+     "lat": 24.90176,
+     "lon": 67.16324
+    },
+    "station": "CAA Fire Station",
+    "origin": {
+     "source": "OpenStreetMap via Nominatim",
+     "sourceId": "way/1185602804",
+     "updatedAt": "2026-12-12"
     }
    }
   ]

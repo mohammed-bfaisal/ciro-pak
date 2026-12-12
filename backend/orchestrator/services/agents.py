@@ -24,8 +24,10 @@ SYSTEM = {
     "dispatcher": "You are the dispatcher agent. For each needed unit type pick exactly one unit id from the candidates given. Prefer the shortest road "
                   "distance, but you may pick a farther unit when it keeps the nearest unit free for a bigger incident nearby. Reply with JSON only, "
                   "{\"picks\":[{\"type\":\"...\",\"unit_id\":\"...\",\"reason\":\"short\"}]}. Use only ids from the candidates.",
-    "verifier": "You are the verifier agent. Check a dispatch plan for mistakes, a unit used twice, a primary need left uncovered, a wildly "
-                "distant unit while a closer one exists. Reply with JSON only, {\"approve\":true|false,\"concerns\":[\"short\"]}.",
+    "verifier": "You are the verifier agent. Check a dispatch plan for real mistakes only. A unit used twice means the same unit_id appears twice, "
+                "different ids are different units even if the type repeats. A primary need left uncovered is a mistake. A farther unit is NOT a mistake "
+                "when its reason explains it, for example keeping the nearest unit free for a more severe incident nearby. Approve a sound plan. "
+                "Reply with JSON only, {\"approve\":true|false,\"concerns\":[\"short\"]}.",
 }
 
 

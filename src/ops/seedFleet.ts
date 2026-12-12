@@ -1,26 +1,15 @@
 // The live stream from the orchestrator does not carry the fleet, so the console seeds it when it connects.
-// Units come from fleet.json (real OpenStreetMap stations, one unit each) and, for Karachi, the units of the
-// bundled training shift, so the agents have a real choice between units of the same type.
+// Every unit sits at a real OpenStreetMap station (fire stations, police stations, Edhi, Chhipa, Aman and JDC
+// ambulance centres, Rescue 1122, major hospitals). How many units each station has is a simulation assumption.
 import fleet from './fleet.json';
-import offline from './offlineShift.json';
 import { useOpsStore } from './opsStore';
 import type { UnitDelta } from './types';
 
-type Raw = { id: string; type: string; callsign: string; status: string; position: { lat: number; lon: number } };
+type Raw = { id: string; type: string; callsign: string; status: string; station?: string; position: { lat: number; lon: number } };
 
 export function liveFleet(city: string): UnitDelta[] {
-  const out = new Map<string, UnitDelta>();
-  const stations = (fleet as { fleet: Record<string, Raw[]> }).fleet[city] ?? [];
-  for (const u of stations) out.set(u.id, { id: u.id, type: u.type, callsign: u.callsign, status: 'available', position: u.position } as UnitDelta);
-  if (city === 'karachi') {
-    for (const e of (offline as { events: { t: number; event: { type: string; unit?: Raw } }[] }).events) {
-      if (e.t <= 3 && e.event.type === 'unit.updated' && e.event.unit) {
-        const u = e.event.unit;
-        out.set(u.id, { id: u.id, type: u.type, callsign: u.callsign, status: 'available', position: u.position } as UnitDelta);
-      }
-    }
-  }
-  return [...out.values()];
+  const stations = (fleet as unknown as { fleet: Record<string, Raw[]> }).fleet[city] ?? [];
+  return stations.map((u) => ({ id: u.id, type: u.type, callsign: u.callsign, status: 'available', position: u.position, station: u.station }) as UnitDelta);
 }
 
 /** Adds the city's units that are not on the map yet. Returns how many were added. */

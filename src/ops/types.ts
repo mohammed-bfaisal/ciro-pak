@@ -79,6 +79,8 @@ export interface UnitDelta {
   position?: Point;
   heading?: number;
   assignment_id?: string;
+  /** Real station the unit is based at, from OpenStreetMap. */
+  station?: string;
 }
 
 export interface Detection {

@@ -6,6 +6,7 @@
 import { askAgent } from '../api/agents';
 import { runCommander, type CommanderEvent } from '../api/commander';
 import { useCityStore } from '../store/cityStore';
+import { useTraceStore } from '../store/traceStore';
 import { useOpsStore } from '../ops/opsStore';
 import type { Incident, UnitDelta, UnitType } from '../ops/types';
 import { useConsoleStore } from './consoleStore';
@@ -169,7 +170,7 @@ export function traceLine(e: CommanderEvent, cs: (id: unknown) => string): Trace
       if (SPAWN_TOOLS.has(e.name)) return null;
       const r = e.result as Record<string, any>;
       if (r.error) return line({ kind: 'refused', text: `Refused. ${r.error}` });
-      if (e.name === 'find_units') return line({ kind: 'result', text: r.units?.length ? `Found ${r.units.map((u: any) => `${u.callsign} ${u.straight_km} km`).join(', ')}` : `No free ${String(r.unit_type).replace('_', ' ')}` });
+      if (e.name === 'find_units') return line({ kind: 'result', text: r.units?.length ? `Found ${r.units.map((u: any) => `${u.callsign}${u.station ? ` (${u.station})` : ''} ${u.straight_km} km`).join(', ')}` : `No free ${String(r.unit_type).replace('_', ' ')}` });
       if (e.name === 'get_road_route') return line({ kind: 'result', text: `${cs(r.unit_id)} is ${r.road_km} km by road, about ${r.eta_min} min${r.provider === 'estimate' ? ' (estimate)' : ''}` });
       if (e.name === 'check_nearby_incidents') return line({ kind: 'result', text: r.incidents?.length ? `${r.incidents.length} other incident${r.incidents.length > 1 ? 's' : ''} nearby, closest ${r.incidents[0].type} ${r.incidents[0].severity ?? ''} at ${r.incidents[0].km} km` : 'No other incidents nearby' });
       if (e.name === 'get_conditions') return line({ kind: 'result', text: `${r.weather?.text ?? 'Weather unavailable'}. Traffic ${r.traffic?.congestion ?? 'unknown'}` });
@@ -191,7 +192,7 @@ export async function planAgents(incident: Incident, units: Record<string, UnitD
   const need = missingTypes(incident, units, assignedUnitIds);
   const pool: Record<string, unknown>[] = [];
   for (const t of UNIT_TYPES) {
-    for (const u of candidates(incident, units, t, taken).slice(0, 6)) pool.push({ id: u.id, callsign: u.callsign ?? u.id, type: t, status: 'available', lat: u.position.lat, lon: u.position.lon });
+    for (const u of candidates(incident, units, t, taken).slice(0, 6)) pool.push({ id: u.id, callsign: u.callsign ?? u.id, station: u.station, type: t, status: 'available', lat: u.position.lat, lon: u.position.lon });
   }
   const ops = useOpsStore.getState();
   const open = Object.values(ops.incidents).filter((o) => o.id !== incident.id && o.location && o.status !== 'resolved' && o.status !== 'dismissed')
@@ -210,13 +211,24 @@ export async function planAgents(incident: Incident, units: Record<string, UnitD
   const plan: Plan = { incidentId: incident.id, mode: 'agents', picks: [], unmet: [], log: [], at: new Date().toISOString(), trace: [], engine: 'commander' };
   const publish = () => useSimStore.getState().set({ plans: { ...useSimStore.getState().plans, [incident.id]: { ...plan, trace: [...(plan.trace ?? [])], log: [...plan.log] } } });
   publish();
+  // Mirror the team's steps into the Agent trace drawer as well.
+  const tr = useTraceStore.getState();
+  if (!tr.workplan) tr.startSession(useCityStore.getState().city);
+  useTraceStore.getState().log(`Incident ${incident.id}, ${incident.type.replace('_', ' ')} at ${incident.address_text ?? 'unknown place'}`);
+  let fallbackReason = '';
   const final = await runCommander(snapshot, (e) => {
+    if (e.type === 'final' && e.provider === 'fallback') fallbackReason = e.fallbackReason ?? '';
     const line = traceLine(e, cs);
-    if (line) { plan.trace!.push(line); plan.log.push(line.why ? `${line.text}. ${line.why}` : line.text); publish(); }
+    if (line) {
+      plan.trace!.push(line); plan.log.push(line.why ? `${line.text}. ${line.why}` : line.text); publish();
+      useTraceStore.getState().log(`[${agentName(line.agent)}] ${line.text}${line.why ? `  (${line.why})` : ''}`);
+    }
   });
   if (!final) {
+    const why = fallbackReason === 'model_unavailable' ? 'Gemini is busy or rate limited' : fallbackReason === 'gemini_key_missing' ? 'no Gemini key on the server' : fallbackReason ? fallbackReason.replace(/_/g, ' ') : 'the backend did not answer';
+    useTraceStore.getState().log(`[Commander] unavailable, ${why}. Step by step agents answer instead.`);
     const old = await planAgentsPipeline(incident, units, assignedUnitIds);
-    return { ...old, engine: 'pipeline', trace: [{ kind: 'fallback', text: 'Commander agent not reachable, the step by step agents answered.' }, ...old.log.map((l) => ({ kind: 'result' as TraceKind, text: l }))] };
+    return { ...old, engine: 'pipeline', trace: [...(plan.trace ?? []), { kind: 'fallback', text: `Commander agent unavailable (${why}). The step by step agents answered.` }, ...old.log.map((l) => ({ kind: 'result' as TraceKind, text: l }))] };
   }
   for (const d of final.dispatches) {
     const u = units[d.unit_id];

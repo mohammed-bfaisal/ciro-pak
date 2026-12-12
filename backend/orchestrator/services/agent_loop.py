@@ -190,7 +190,7 @@ async def info_tool(w: World, name: str, args: dict[str, Any], route_fn: RouteFn
             return {"error": f"unknown unit_type, use one of {UNIT_TYPES}"}
         lim = max(1, min(5, int(_f(args.get("limit"), 3) or 3)))
         pool = sorted((u for u in w.units.values() if u.get("type") == t and w.free(u)), key=w.dist)[:lim]
-        return {"unit_type": t, "units": [{"id": u["id"], "callsign": u.get("callsign") or u["id"], "straight_km": round(w.dist(u), 2)} for u in pool],
+        return {"unit_type": t, "units": [{"id": u["id"], "callsign": u.get("callsign") or u["id"], **({"station": u["station"]} if u.get("station") else {}), "straight_km": round(w.dist(u), 2)} for u in pool],
                 "note": "none free" if not pool else ""}
     if name == "get_road_route":
         uid = str(args.get("unit_id"))
@@ -223,7 +223,9 @@ async def info_tool(w: World, name: str, args: dict[str, Any], route_fn: RouteFn
         city = w.city if w.city in CITIES else "karachi"
         try:
             wx = await asyncio.wait_for(get_weather(city), 6)
-            weather = {"text": wx.get("content"), "provider": (wx.get("rawData") or {}).get("provider")}
+            prov = str((wx.get("rawData") or {}).get("provider") or "")
+            # A canned weather text must never steer a dispatch. Only a live feed is passed to the agents.
+            weather = {"text": wx.get("content"), "provider": prov} if prov and "mock" not in prov.lower() else {"text": "unknown, no live weather feed is configured", "provider": "none"}
         except Exception:
             weather = {"text": "unavailable"}
         tr = simulated_traffic(w.lat, w.lon)
@@ -420,10 +422,10 @@ async def _gemini_call(body: dict[str, Any], agent: str = "") -> dict[str, Any]:
     key = gemini.api_key()
     model = (os.getenv("GEMINI_AGENT_MODEL") or gemini.model_name()).strip()
     async with httpx.AsyncClient(timeout=20.0) as c:
-        for attempt in range(3):
+        for attempt in range(4):
             r = await c.post(f"{gemini.GEMINI_BASE}/{model}:generateContent", headers={"x-goog-api-key": key, "Content-Type": "application/json"}, json=body)
-            if r.status_code in (429, 500, 503) and attempt < 2:  # rate limit or overload, back off and retry
-                await asyncio.sleep(1.5 * (attempt + 1) + random.random())
+            if r.status_code in (429, 500, 503) and attempt < 3:  # rate limit or overload, back off and retry
+                await asyncio.sleep(2.0 * (attempt + 1) + random.random())
                 continue
             r.raise_for_status()
             return r.json()
@@ -511,7 +513,8 @@ async def _orchestrate(snap: dict[str, Any], call_model: ModelCall | None, route
             spawned.append("verifier")
             emit({"type": "spawn", "agent": "verifier", "parent": "commander", "task": "review the final plan"})
             v = await role_agents.run("verifier", {"incident": {k: w.incident.get(k) for k in ("type", "severity", "place")},
-                                                    "plan": [{"type": d["unit_type"], "callsign": d["callsign"], "road_km": d["road_km"]} for d in w.dispatched],
+                                                    "plan": [{"unit_id": d["unit_id"], "type": d["unit_type"], "callsign": d["callsign"], "road_km": d["road_km"], "eta_min": d["eta_min"], "reason": d["why"]} for d in w.dispatched],
+                                                    "nearby_incidents": (w.reports.get("intel") or {}).get("nearby", []),
                                                     "uncovered": uncovered, "intel": {k: (w.reports.get("intel") or {}).get(k) for k in ("risk", "findings")}})
             if v.get("provider") == "gemini":
                 verdict = {"approve": v.get("approve", True), "concerns": v.get("concerns", []), "provider": "gemini"}

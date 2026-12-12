@@ -298,6 +298,26 @@ def _extract_llm(transcript: str) -> dict[str, Any]:
                                 "transcript. Reply with JSON only using keys type, location, injured, hazards, each {\"value\":str,\"confidence\":0..1} or null.", transcript)
 
 
+async def _store_run(body: dict[str, Any], trace: list[dict[str, Any]], final: dict[str, Any]) -> str:
+    """Saves one finished agent team response. Never raises."""
+    import uuid
+    from . import firestore_sink
+    inc = body.get("incident") or {}
+    run = {
+        "run_id": f"{_now().replace(':', '').replace('-', '')[:15]}-{uuid.uuid4().hex[:6]}",
+        "finished_at": _now(), "city": body.get("city"),
+        "incident": {k: inc.get(k) for k in ("id", "type", "severity", "place", "lat", "lon")},
+        "agents": final.get("agents"), "model": final.get("model"), "seconds": final.get("seconds"), "summary": final.get("summary"),
+        "dispatches": [{k: d.get(k) for k in ("unit_id", "unit_type", "callsign", "road_km", "eta_min", "why")} for d in final.get("dispatches") or []],
+        "verifier": final.get("verifier"), "flags": final.get("flags"), "uncovered": final.get("uncovered"),
+        "trace": trace[:120],
+    }
+    try:
+        return await firestore_sink.save_agent_run(run)
+    except Exception:
+        return "memory"
+
+
 def build_router() -> APIRouter:
     router = APIRouter()
 
@@ -336,13 +356,24 @@ def build_router() -> APIRouter:
         from . import agent_loop
 
         async def stream():
+            trace: list[dict[str, Any]] = []
             try:
                 async for ev in agent_loop.respond(body):
+                    if ev.get("type") == "final" and ev.get("provider") != "fallback":
+                        ev["stored_in"] = await _store_run(body, trace, ev)
+                    else:
+                        trace.append({k: v for k, v in ev.items() if k not in ("coords",)})
                     yield f"data: {_json.dumps(ev, ensure_ascii=False)}\n\n"
             except Exception as exc:  # never leave the console waiting
                 logger.warning("agent stream failed, %s", exc)
                 yield "data: " + _json.dumps({"type": "final", "provider": "fallback", "fallbackReason": "agent_error", "dispatches": [], "flags": []}) + "\n\n"
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @router.get("/api/agent/runs")
+    async def agent_runs(limit: int = 10) -> dict[str, Any]:
+        """The last agent team decisions, with every step, from Firestore when it is on."""
+        from . import firestore_sink
+        return await firestore_sink.recent_runs(max(1, min(50, limit)))
 
     @router.get("/api/storage")
     async def storage_status():
