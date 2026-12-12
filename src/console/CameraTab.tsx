@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera as CameraIcon, Check, X } from 'lucide-react';
 import type { Incident } from '../ops/types';
+import { footageFor } from './incidentFootage';
 import { checkCameras, imageSrc, sendFeedback, verdictChip, type CameraResult, type ChipTone } from './cameraCheck';
 
 const TONE: Record<ChipTone, string> = {
@@ -22,6 +23,13 @@ export function CameraTab({ incident, city }: { incident: Incident; city?: strin
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => { setResults(null); setErr(null); setSent({}); }, [incident.id]);
 
+  const footage = footageFor(incident);
+  const [hasFile, setHasFile] = useState(false);
+  useEffect(() => {
+    setHasFile(false);
+    if (!footage) return;
+    void fetch(footage.file, { method: 'HEAD' }).then((r) => setHasFile(r.ok && (r.headers.get('content-type') ?? '').startsWith('video'))).catch(() => setHasFile(false));
+  }, [footage?.file]);
   const loc = incident.location;
   const run = async () => {
     if (!loc) return;
@@ -47,6 +55,12 @@ export function CameraTab({ incident, city }: { incident: Incident; city?: strin
 
   return (
     <div className="space-y-2">
+      {footage && hasFile && (
+        <div>
+          <video src={footage.file} controls muted loop playsInline className="w-full rounded-md border border-white/10 bg-black" aria-label={footage.label} />
+          <p className="mt-1 text-[11px] text-neutral-500">Recorded footage, {footage.label}. Local demo use only.</p>
+        </div>
+      )}
       <button type="button" onClick={run} disabled={busy || !loc} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 text-xs font-semibold text-amber-300 disabled:opacity-50">
         <CameraIcon size={14} />
         {busy ? 'Analysing' : results ? 'Check again' : 'Check cameras'}

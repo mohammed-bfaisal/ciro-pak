@@ -1,3 +1,4 @@
+import { useSimStore } from './simStore';
 import { useEffect, useMemo, useState } from 'react';
 import { useOpsStore } from '../ops/opsStore';
 import type { FeedMode } from '../ops/useOpsFeed';
@@ -87,7 +88,11 @@ export function IncidentQueue({ className = '', feed }: { className?: string; fe
           <button
             key={inc.id}
             type="button"
-            onClick={() => (unitPick ? dispatch(unitPick, inc.id) : select(active ? null : inc.id))}
+            onClick={() => {
+              if (unitPick) { dispatch(unitPick, inc.id); return; }
+              select(active ? null : inc.id);
+              if (!active && inc.location) useSimStore.getState().set({ focus: { lat: inc.location.lat, lon: inc.location.lon, n: Date.now() } });
+            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); const u = e.dataTransfer.getData('text/unit'); if (u) dispatch(u, inc.id); }}
             aria-pressed={active}
