@@ -167,7 +167,7 @@ export async function autoDispatch(): Promise<void> {
       apply({ ...b, assignment: { ...b.assignment, eta_s: Math.round(realEtaS), route_geojson: { type: 'LineString', coordinates: coords } } });
     } else apply(b as never);
   });
-  const provider = found ? found.provider : 'estimate';
+  const provider = (found ? found.provider : 'estimate') as 'google' | 'osrm' | 'estimate';
   useSimStore.getState().set({
     fit: { coords, n: serial },
     active: { ...a, stage: 'dispatched' },

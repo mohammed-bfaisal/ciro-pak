@@ -100,7 +100,7 @@ export function ContextPanel({ className = '' }: { className?: string }) {
               </div>
             </div>
             <p className="mb-1 text-[11px] uppercase tracking-wider text-neutral-500">Response times</p>
-            <div className="mb-3"><ResponseTimeChart incidentId={id} /></div>
+            <div className="mb-3"><ResponseTimeChart incidentId={id ?? ""} /></div>
             <p className="mb-1 text-[11px] uppercase tracking-wider text-neutral-500">Fleet right now</p>
             <div className="mb-3"><UnitStatusChart /></div>
             <Field label="Severity" value={incident.severity ?? 'medium'} />

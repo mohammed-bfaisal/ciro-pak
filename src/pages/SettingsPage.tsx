@@ -171,7 +171,7 @@ export function SettingsPage() {
               key={row.key}
               title={row.title}
               description={row.description}
-              checked={settings[row.key]}
+              checked={Boolean(settings[row.key])}
               icon={row.icon}
               onChange={(checked) => settings.setSetting(row.key, checked)}
             />
@@ -184,7 +184,7 @@ export function SettingsPage() {
               key={row.key}
               title={row.title}
               description={row.description}
-              checked={settings[row.key]}
+              checked={Boolean(settings[row.key])}
               icon={row.icon}
               onChange={(checked) => settings.setSetting(row.key, checked)}
             />

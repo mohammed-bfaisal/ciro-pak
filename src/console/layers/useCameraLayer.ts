@@ -39,5 +39,5 @@ export function useCameraLayer(map: maplibregl.Map | null, cams: Camera[], incid
         'circle-stroke-width': 1.5,
       },
     },
-  ], { enabled });
+  ] as unknown as Parameters<typeof useGeoJsonLayer>[3], { enabled });
 }
