@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 from datetime import datetime, timezone
@@ -33,6 +34,7 @@ from .models import (
     utc_now_iso,
 )
 from .services import camera_catalog
+from .services.watch import WatchLoop
 from .services.camera_verification_client import CameraVerificationClient, CameraVerificationUnavailableError
 from .services.pipeline import PipelineOrchestrator
 from .services.resource_dispatcher import ResourceDispatcher
@@ -110,9 +112,35 @@ def create_app(
         camera_verifier=camera_verifier,
     )
 
+    watch_holder: dict[str, Any] = {"loop": None}
+
+    async def _watch_analyse(cam: dict[str, Any]) -> dict[str, Any]:
+        """Fetch one snapshot from the camera's own feed and analyse it. Cameras without a feed url are skipped by raising."""
+        import base64
+        import httpx
+        if not cam.get("feed_url"):
+            raise RuntimeError("no feed_url, nothing to sample")
+        async with httpx.AsyncClient(timeout=4.0) as client:      # FR-CAM-003 per camera timeout
+            r = await client.get(cam["feed_url"])
+            r.raise_for_status()
+        res = await camera_verifier.analyze(f"watch-{cam['id']}", cam["lat"], cam["lon"], city=cam.get("city"),
+                                            image_b64=base64.b64encode(r.content).decode())
+        return res.get("analysis", res)
+
+    async def _watch_emit(sug: dict[str, Any]) -> None:
+        await ops_bus.emit("live", "suggestion.created", suggestion=sug)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        task = None
+        if os.environ.get("CIRO_WATCH") == "1" and camera_verifier.enabled:
+            loop = WatchLoop(camera_catalog.load(), _watch_analyse, _watch_emit)
+            watch_holder["loop"] = loop
+            task = asyncio.create_task(loop.run())
         yield
+        if task:
+            watch_holder["loop"].stop()
+            task.cancel()
         db.close()
 
     app = FastAPI(
@@ -378,15 +406,22 @@ def create_app(
         """Runs the licensed cameras that can see the incident. One dead camera never blocks the others (FR-CAM-003)."""
         cams = camera_catalog.select_cameras(req.lat, req.lon, camera_catalog.load())
         out: list[dict[str, Any]] = []
-        for cam in cams:
-            entry: dict[str, Any] = {"camera_id": cam["id"], "label": cam["label"], "licence": cam["licence"],
-                                     "demo": cam.get("kind") == "virtual", "analysis": None, "error": None}
-            try:
-                res = await camera_verifier.analyze(req.incident_id, req.lat, req.lon, city=req.city, scenario_hint=req.scenario_hint)
-                entry["analysis"] = res.get("analysis", res)
-            except CameraVerificationUnavailableError as exc:
-                entry["error"] = str(exc)
-            out.append(entry)
+        watcher = watch_holder["loop"]
+        if watcher:
+            watcher.verify_started()                       # FR-CAM-010
+        try:
+            for cam in cams:
+                entry: dict[str, Any] = {"camera_id": cam["id"], "label": cam["label"], "licence": cam["licence"],
+                                         "demo": cam.get("kind") == "virtual", "analysis": None, "error": None}
+                try:
+                    res = await camera_verifier.analyze(req.incident_id, req.lat, req.lon, city=req.city, scenario_hint=req.scenario_hint)
+                    entry["analysis"] = res.get("analysis", res)
+                except CameraVerificationUnavailableError as exc:
+                    entry["error"] = str(exc)
+                out.append(entry)
+        finally:
+            if watcher:
+                watcher.verify_finished()
         return {"incident_id": req.incident_id, "cameras": out, "enabled": camera_verifier.enabled}
 
     @app.post("/api/cameras/feedback")
