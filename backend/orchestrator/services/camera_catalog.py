@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "cameras.json"
@@ -14,7 +15,26 @@ HALF_CONE_DEG = 45.0
 def load(path: Path = DATA) -> list[dict]:
     """FR-CAM-001. Cameras without a licence are dropped here, so nothing downstream can show or sample them."""
     cams = json.loads(path.read_text(encoding="utf-8"))["cameras"]
-    return [c for c in cams if str(c.get("licence", "")).strip()]
+    cams = [c for c in cams if str(c.get("licence", "")).strip()]
+    return [apply_phone_override(c) for c in cams]
+
+
+def apply_phone_override(cam: dict) -> dict:
+    """T-37. The phone camera takes its snapshot url from CIRO_PHONE_CAM_URL and its position from
+    CIRO_PHONE_CAM_LAT, CIRO_PHONE_CAM_LON and CIRO_PHONE_CAM_BEARING when set. It is the team's own device."""
+    if cam.get("kind") != "phone":
+        return cam
+    out = dict(cam)
+    url = os.environ.get("CIRO_PHONE_CAM_URL", "").strip()
+    if url.startswith(("http://", "https://")):
+        out["feed_url"] = url
+    for env, key in (("CIRO_PHONE_CAM_LAT", "lat"), ("CIRO_PHONE_CAM_LON", "lon"), ("CIRO_PHONE_CAM_BEARING", "bearing_deg")):
+        try:
+            if os.environ.get(env):
+                out[key] = float(os.environ[env])
+        except ValueError:
+            pass
+    return out
 
 
 def _dist_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

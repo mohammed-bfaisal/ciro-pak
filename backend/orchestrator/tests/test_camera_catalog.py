@@ -53,3 +53,16 @@ def test_selection_is_nearest_first_and_capped_at_three():
 
 def test_selection_returns_empty_when_nothing_sees_it():
     assert cc.select_cameras(24.9, 67.1, cc.load()) == []
+
+
+def test_phone_camera_override_from_env(monkeypatch):
+    monkeypatch.setenv("CIRO_PHONE_CAM_URL", "http://192.168.1.5:8080/shot.jpg")
+    monkeypatch.setenv("CIRO_PHONE_CAM_LAT", "24.9")
+    monkeypatch.setenv("CIRO_PHONE_CAM_BEARING", "bad")
+    phone = [c for c in load() if c["kind"] == "phone"][0]
+    assert phone["feed_url"].endswith("shot.jpg") and phone["lat"] == 24.9 and phone["bearing_deg"] == 0
+
+
+def test_phone_camera_rejects_non_http_url(monkeypatch):
+    monkeypatch.setenv("CIRO_PHONE_CAM_URL", "file:///etc/passwd")
+    assert [c for c in load() if c["kind"] == "phone"][0]["feed_url"] is None
