@@ -27,12 +27,15 @@ async def analyse(audio: bytes, mime: str, city: str = "karachi") -> dict[str, A
         return {"ok": False, "error": "clip too long, keep it under a minute"}
     if not gemini.available():
         return {"ok": False, "error": "no Gemini key on the server"}
-    mime = (mime or "audio/webm").split(";")[0]
+    mime = (mime or "audio/wav").split(";")[0]
+    if mime in ("audio/x-wav", "audio/wave"):
+        mime = "audio/wav"
     try:
         out = await gemini.agenerate_media_json(SYSTEM, f"The caller is in or near {city.title()}, Pakistan.", audio, mime, max_tokens=700)
     except Exception as exc:
-        logger.warning("voice report failed, %s", exc)
-        return {"ok": False, "error": "Gemini could not process the audio"}
+        detail = getattr(getattr(exc, "response", None), "text", "") or str(exc)
+        logger.warning("voice report failed, %s %s", exc, detail[:300])
+        return {"ok": False, "error": "Gemini could not process the audio", "detail": detail[:200]}
     t = out.get("type") if out.get("type") in TYPES else "unknown"
     sev = out.get("severity") if out.get("severity") in SEVERITIES else "medium"
     place_text = str(out.get("place") or "").strip()

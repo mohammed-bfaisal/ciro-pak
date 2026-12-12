@@ -1,5 +1,6 @@
 // Spoken emergency report. The clip goes to the orchestrator, Gemini transcribes it and extracts the incident.
 import { apiUrl, getConfiguredApiBaseUrl } from './client';
+import { clipToWav } from './wav';
 
 export interface VoiceReport {
   ok: boolean; error?: string; model?: string; transcript?: string; english?: string; language?: string;
@@ -11,7 +12,9 @@ export async function sendVoiceReport(clip: Blob, city: string): Promise<VoiceRe
   const base = getConfiguredApiBaseUrl();
   if (!base) return { ok: false, error: 'backend not configured' };
   const form = new FormData();
-  form.append('file', clip, 'report.webm');
+  let audio = clip; let name = 'report.webm';
+  try { audio = await clipToWav(clip); name = 'report.wav'; } catch { /* send the original if decoding fails */ }
+  form.append('file', audio, name);
   form.append('city', city);
   try {
     const token = (import.meta.env.VITE_API_TOKEN as string | undefined)?.trim();

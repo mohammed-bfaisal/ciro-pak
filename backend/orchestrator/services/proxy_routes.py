@@ -404,16 +404,11 @@ def build_router() -> APIRouter:
             return {"gemma": False, "reason": "gemini_key_missing"}
         t0 = _t.monotonic()
         try:
-            async with httpx.AsyncClient(timeout=15.0) as c:
-                await gemini.resolve_gemma(c)
-                r = await c.post(f"{gemini.GEMINI_BASE}/{gemini.gemma_model()}:generateContent",
-                                 headers={"x-goog-api-key": gemini.api_key(), "Content-Type": "application/json"},
-                                 json=gemini._gemma_body("You check that you are reachable.", "Reply {\"ok\": true}", 40, 0.0))
-                r.raise_for_status()
-                out = gemini.parse_json(gemini._text_of(r.json()))
-            return {"gemma": bool(out.get("ok")), "model": gemini.gemma_model(), "ms": round((_t.monotonic() - t0) * 1000)}
+            async with httpx.AsyncClient(timeout=20.0) as c:
+                out = await gemini.call_gemma(c, "You check that you are reachable.", 'Reply with the JSON {"ok": true}', 64, 0.0)
+            return {"gemma": bool(out.get("ok")), "model": out.get("_model"), "ms": round((_t.monotonic() - t0) * 1000)}
         except Exception as exc:
-            return {"gemma": False, "model": gemini.gemma_model(), "error": type(exc).__name__}
+            return {"gemma": False, "candidates": gemini._gemma_candidates[:6], "error": str(exc)[:300]}
 
     @router.get("/api/analytics")
     async def analytics() -> dict[str, Any]:

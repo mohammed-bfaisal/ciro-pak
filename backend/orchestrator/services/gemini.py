@@ -30,11 +30,14 @@ def gemma_model() -> str:
     return (os.getenv("GEMMA_MODEL") or _gemma_resolved or "gemma-3-27b-it").strip()
 
 
-async def resolve_gemma(client: "httpx.AsyncClient | None" = None) -> str:
-    """Asks the API which Gemma models this key can call and picks the largest. Cached for the process."""
-    global _gemma_resolved
-    if os.getenv("GEMMA_MODEL") or _gemma_resolved:
-        return gemma_model()
+_gemma_candidates: list[str] = []
+
+
+async def gemma_candidates(client: "httpx.AsyncClient | None" = None) -> list[str]:
+    """Gemma models this key can call, largest first. Cached for the process."""
+    global _gemma_candidates
+    if _gemma_candidates:
+        return _gemma_candidates
     own = client is None
     c = client or httpx.AsyncClient(timeout=10.0)
     try:
@@ -42,15 +45,41 @@ async def resolve_gemma(client: "httpx.AsyncClient | None" = None) -> str:
         r.raise_for_status()
         names = [m["name"].split("/", 1)[-1] for m in r.json().get("models", [])
                  if "gemma" in m.get("name", "") and "generateContent" in (m.get("supportedGenerationMethods") or [])]
-        names.sort(key=lambda n: (next((i for i, k in enumerate(GEMMA_PREFERENCE) if k in n), 99), n), reverse=False)
-        if names:
-            _gemma_resolved = names[0]
+        names.sort(key=lambda n: (next((i for i, k in enumerate(GEMMA_PREFERENCE) if k in n), 99), n))
+        _gemma_candidates = names
     except Exception as exc:
         logger.warning("could not list gemma models, %s", exc)
     finally:
         if own:
             await c.aclose()
-    return gemma_model()
+    return _gemma_candidates
+
+
+async def resolve_gemma(client: "httpx.AsyncClient | None" = None) -> str:
+    """The Gemma model to use. Once one has answered it is kept."""
+    if os.getenv("GEMMA_MODEL") or _gemma_resolved:
+        return gemma_model()
+    cands = await gemma_candidates(client)
+    return cands[0] if cands else gemma_model()
+
+
+async def call_gemma(c: "httpx.AsyncClient", system: str, prompt: str, max_tokens: int, temperature: float) -> dict[str, Any]:
+    """Tries each Gemma model this key offers until one answers, and remembers it."""
+    global _gemma_resolved
+    headers = {"x-goog-api-key": api_key(), "Content-Type": "application/json"}
+    order = [gemma_model()] if (os.getenv("GEMMA_MODEL") or _gemma_resolved) else (await gemma_candidates(c) or [gemma_model()])
+    last: Exception | None = None
+    for m in order[:6]:
+        try:
+            g = await c.post(f"{GEMINI_BASE}/{m}:generateContent", headers=headers, json=_gemma_body(system, prompt, max(max_tokens, 256), temperature))
+            g.raise_for_status()
+            out = parse_json(_text_of(g.json()))
+            _gemma_resolved = m
+            return {**out, "_model": m}
+        except Exception as exc:
+            last = exc
+            logger.warning("gemma %s failed, %s", m, getattr(getattr(exc, "response", None), "text", str(exc))[:200])
+    raise RuntimeError(f"no gemma model answered, {last}")
 
 
 def api_key() -> str:
@@ -122,11 +151,8 @@ async def agenerate_json(system: str, prompt: str, max_tokens: int = 400, temper
     async with httpx.AsyncClient(timeout=timeout) as c:
         resp = await c.post(f"{GEMINI_BASE}/{model_name()}:generateContent", headers=headers, json=_body(system, prompt, max_tokens, temperature))
         if resp.status_code in FALLBACK_STATUS and os.getenv("GEMMA_FALLBACK", "1") != "0":
-            await resolve_gemma(c)
-            logger.warning("gemini %s, falling back to %s", resp.status_code, gemma_model())
-            g = await c.post(f"{GEMINI_BASE}/{gemma_model()}:generateContent", headers=headers, json=_gemma_body(system, prompt, max_tokens, temperature))
-            g.raise_for_status()
-            return {**parse_json(_text_of(g.json())), "_model": gemma_model()}
+            logger.warning("gemini %s, falling back to Gemma", resp.status_code)
+            return await call_gemma(c, system, prompt, max_tokens, temperature)
         resp.raise_for_status()
         return {**parse_json(_text_of(resp.json())), "_model": model_name()}
 
