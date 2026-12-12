@@ -126,8 +126,9 @@ def test_refusals_go_back_to_the_commander():
     res = [e["result"] for e in events if e["type"] == "tool_result" and e["agent"] == "commander" and e["name"] == "dispatch_unit"]
     assert [r.get("ok") for r in res] == [False, False, False, True, False]
     final = events[-1]
-    assert [d["unit_id"] for d in final["dispatches"]] == ["ft-1"] and final["uncovered"] == ["ambulance"]
-    assert any("ambulance" in c for c in final["verifier"]["concerns"])
+    assert [d["unit_id"] for d in final["dispatches"]][0] == "ft-1"
+    assert final["dispatches"][1]["unit_type"] == "ambulance" and "safety net" in final["dispatches"][1]["why"]
+    assert final["uncovered"] == []
 
 
 def test_specialist_bad_recommendation_is_refused_then_fixed():
@@ -201,3 +202,24 @@ def test_sse_endpoint_streams(monkeypatch):
     r = TestClient(create_app()).post("/api/agent/respond", json=SNAP)
     assert r.status_code == 200 and "text/event-stream" in r.headers["content-type"]
     assert r.text.count("data: ") == 2 and '"final"' in r.text
+
+
+def test_agents_status_endpoint_lists_the_team():
+    from fastapi.testclient import TestClient
+    from orchestrator.app import create_app
+    r = TestClient(create_app()).get("/api/agents")
+    assert r.status_code == 200
+    c = r.json()["commander"]
+    assert "ask_intel_agent" in c["tools"] and "ask_unit_specialist" in c["tools"]
+
+
+def test_safety_net_covers_a_planned_need_the_commander_skipped():
+    scripts = dict(TEAM)
+    scripts["commander"] = [TEAM["commander"][0],
+                            [fc("dispatch_unit", unit_id="am-2", unit_type="ambulance", why="only ambulance")],
+                            [fc("finish", summary="sent an ambulance")]]
+    events, _ = run(scripts)
+    final = events[-1]
+    types = [d["unit_type"] for d in final["dispatches"]]
+    assert "fire_truck" in types and final["uncovered"] == []
+    assert any(e["type"] == "note" and "Safety net" in e["text"] for e in events)

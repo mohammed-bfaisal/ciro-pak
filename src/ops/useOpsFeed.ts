@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getOrchestratorBaseUrl } from '../api/orchestrator';
 import { useOpsStore } from './opsStore';
+import { seedFleet } from './seedFleet';
+import { useCityStore } from '../store/cityStore';
 import { createShiftPlayer, OFFLINE_SHIFT } from './shiftPlayer';
 import type { OpsEvent } from './types';
 
@@ -53,6 +55,7 @@ export function useOpsFeed(shift = 'live'): { mode: FeedMode; speed: number; set
       ws.onopen = () => {
         clearTimeout(giveUp);
         if (player) { stopDemo(); useOpsStore.getState().reset(); }
+        seedFleet(useCityStore.getState().city);
         setMode('live');
       };
       ws.onmessage = (m) => {
@@ -68,8 +71,11 @@ export function useOpsFeed(shift = 'live'): { mode: FeedMode; speed: number; set
     };
 
     connect();
+    // A city picked during a live shift brings its own stations onto the map.
+    const unCity = useCityStore.subscribe((c) => { if (ws?.readyState === WebSocket.OPEN) seedFleet(c.city); });
     return () => {
       disposed = true;
+      unCity();
       clearTimeout(retry);
       clearTimeout(giveUp);
       stopDemo();

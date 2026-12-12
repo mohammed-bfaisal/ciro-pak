@@ -2,7 +2,19 @@
 
 A crisis response dispatch console for Pakistani cities, in the style of a 911 operator screen. An operator sees incidents arrive, sees the nearest units, and sends help along real road routes. An AI layer helps decide, and every AI step has a plain rules fallback so the console never stops.
 
-Built for the BuilderSpace Challenge 2026.
+Built for the BuilderSpace Challenge 2026 by team Quadbyte.
+
+**Live console** https://ciro-orchestrator-pakistan-quadbyte-gxembei3la-uc.a.run.app
+**Live backend** https://ciro-api-gxembei3la-uc.a.run.app (try `/api/agents` and `/api/health`)
+
+## Team
+
+| Member | Contribution |
+|---|---|
+| Mohammed Bin Faisal | Architecture, backend, agent system, console logic, deployment |
+| Issma Sultan Raja | All UI and UX design |
+| Zaryab Ali | Research on the verification system |
+| Varisha Fatima | Agentic pipeline and real resource dispatch |
 
 ## What works today
 
@@ -14,19 +26,37 @@ Built for the BuilderSpace Challenge 2026.
 - Analytics in the incident panel and the All options drawer.
 - Offline demo shift, so the console works with no server. It is labelled as scripted.
 
-## The AI part, and what is Google
+## The agent team
 
-| Piece | What it does | Google technology |
-|---|---|---|
-| Triage agent | Decides which unit types an incident needs | Gemini (Google AI Studio API) |
-| Dispatcher agent | Chooses one unit per need from road-routed candidates | Gemini |
-| Verifier agent | Reviews the plan, raises concerns, never blocks the first response | Gemini |
-| Situation brief, shift coach, call extractor | Short text from validated data | Gemini |
-| Routing with live traffic | Route and ETA | Google Maps Platform Routes API when `GOOGLE_MAPS_API_KEY` is set, OSRM otherwise |
+Every incident in Agents mode is worked by a team of Gemini agents on the backend (`backend/orchestrator/services/agent_loop.py`). Each agent has its own Gemini conversation, its own tools and its own step budget. The console streams every step live (server sent events) and shows the team in the incident panel.
 
-Rules for every model call. The model only sees data we send. A model answer is validated, so it cannot name a unit that was not offered. If there is no key, no network or a bad answer, the rules engine answers and the log says so. Code is in `backend/orchestrator/services/gemini.py` and `agents.py`, and in `src/console/autoResponse.ts`.
+```
+call or report
+  -> transcription (Whisper)
+  -> verification agent (keyword scoring plus a Gemini audit, clamped)
+  -> commander agent (Gemini function calling)
+       spawns in parallel, in one turn
+       |-> intel agent           get_conditions, check_cameras, check_nearby_incidents -> report
+       |-> fire truck specialist find_units, get_road_route -> recommend
+       |-> ambulance specialist  find_units, get_road_route -> recommend
+       reads their reports, dispatch_unit per unit, request_human_review if needed, finish
+  -> safety net in code, any planned need left uncovered gets the specialist's pick or the fastest unit by road
+  -> verifier agent reviews the plan
+```
 
-Not built, so not claimed. Firebase, BigQuery, Gemma, Cloud Run deployment. See "Deploying" below.
+Rules that do not depend on any model. Only the commander dispatches, and every dispatch is checked against the units the console sent. Unknown, busy, wrong type or repeated units are refused and the refusal goes back to the model, which corrects itself. A sub agent whose model fails is replaced by plain code and the trace says so. If the commander's model fails, the console's older step by step agents answer, then the rules.
+
+## What is Google
+
+| Piece | Google technology |
+|---|---|
+| Commander, intel, specialist and verifier agents | Gemini through the Google AI Studio API, function calling |
+| Call verification audit, situation brief, shift coach, call extractor | Gemini |
+| Backend and console hosting | Google Cloud Run |
+| Container builds | Google Cloud Build, Artifact Registry |
+| Routing with live traffic | Google Maps Routes API when `GOOGLE_MAPS_API_KEY` is set, OSRM otherwise (OSRM in the live deploy) |
+
+Not used, so not claimed. BigQuery, Gemma, Google Stitch. The development history is in git, built with Claude Code.
 
 ## Run it
 
@@ -63,7 +93,8 @@ cd camera-verification && python -m pytest tests -q
 - Vehicle speeds are rough estimates from box size on stock footage. The speed limit shown is a demo limit, not a legal one.
 - The detector knows cars, trucks, buses and bikes, not rickshaws.
 - Karachi camera frames are real stills with detections and counts, no speeds.
-- Unit positions and the fleet are simulated.
+- Units sit at real OpenStreetMap station positions, but the fleet size and statuses are simulated.
+- The agent tests use scripted models. Live quality was checked by hand on the deployed backend.
 - The demo plays drives faster than real time and says by how much.
 
 ## Layout
@@ -76,4 +107,4 @@ cd camera-verification && python -m pytest tests -q
 
 ## Deploying
 
-The Dockerfile is in `backend/`. Steps are in `docs/DEPLOY.md`. A live URL is not set up yet.
+One command from Google Cloud Shell, `bash deploy-cloudshell.sh`. It deploys the backend (`backend/Dockerfile`) and the console (`Dockerfile`, built by `cloudbuild.yaml`) to Cloud Run. The live addresses are at the top of this file.

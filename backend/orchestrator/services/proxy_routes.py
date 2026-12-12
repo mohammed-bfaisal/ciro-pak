@@ -352,7 +352,8 @@ def build_router() -> APIRouter:
     @router.get("/api/agents")
     async def agent_status() -> dict[str, Any]:
         return {"gemini": gemini.available(), "model": gemini.model_name(), "roles": list(gemini_agents.SYSTEM),
-                "commander": {"endpoint": "/api/agent/respond", "model": (os.getenv("GEMINI_AGENT_MODEL") or gemini.model_name()).strip(), "tools": [t["name"] for t in __import__("orchestrator.services.agent_loop", fromlist=["TOOLS"]).TOOLS[0]["functionDeclarations"]]}}
+                "commander": {"endpoint": "/api/agent/respond", "model": (os.getenv("GEMINI_AGENT_MODEL") or gemini.model_name()).strip(), "tools": [t["name"] for t in __import__("orchestrator.services.agent_loop", fromlist=["COMMANDER_TOOLS"]).COMMANDER_TOOLS],
+                              "agents": ["commander", "intel", "specialist per unit type", "verifier"]}}
 
     @router.post("/api/brief")
     def brief(body: dict[str, Any] = Body(...)) -> dict[str, Any]:

@@ -483,6 +483,26 @@ async def _orchestrate(snap: dict[str, Any], call_model: ModelCall | None, route
         return
     if fail:
         emit({"type": "note", "agent": "commander", "text": f"Commander stopped early ({fail}), keeping the units already sent."})
+    # Safety net. Every planned need gets a unit when one is free, even if the commander skipped it.
+    for need in w.planned:
+        if need in set(w.assigned_types) | {d["unit_type"] for d in w.dispatched}:
+            continue
+        rep = w.reports.get(f"specialist:{need}") or {}
+        pick = rep.get("unit_id") if rep.get("unit_id") and w.free(w.units.get(rep["unit_id"], {"id": "", "status": "x"})) else None
+        how = "its specialist's pick"
+        if not pick:
+            pool = sorted((u for u in w.units.values() if u.get("type") == need and w.free(u)), key=w.dist)[:3]
+            best = None
+            for u in pool:
+                r = await _route(w, u["id"], route_fn)
+                if best is None or (r.get("etaSeconds") or 1e9) < best[0]:
+                    best = ((r.get("etaSeconds") or 1e9), u["id"])
+            pick, how = (best[1] if best else None), "fastest by road"
+        if pick:
+            res = dispatch(w, {"unit_id": pick, "unit_type": need, "why": f"safety net, the commander left {need.replace('_', ' ')} uncovered, sent {how}"})
+            if res.get("ok"):
+                emit({"type": "note", "agent": "commander", "text": f"Safety net. {need.replace('_', ' ')} was a planned need and no unit was sent, code sent {w.cs(pick)} ({how})."})
+                emit({"type": "dispatch", "agent": "commander", **{k: v for k, v in w.dispatched[-1].items() if k != "coords"}})
     covered = set(w.assigned_types) | {d["unit_type"] for d in w.dispatched}
     uncovered = [p for p in w.planned if p not in covered]
     verdict: dict[str, Any] = {"approve": True, "concerns": [], "provider": "local"}
