@@ -47,26 +47,61 @@ def _now() -> str:
 
 
 # ── routing ──────────────────────────────────────────────────────────────────
-async def get_route(from_lng: float, from_lat: float, to_lng: float, to_lat: float) -> dict[str, Any] | None:
+ROUTE_CACHE_TTL_S = 600.0
+ROUTE_CACHE_MAX = 512
+ESTIMATE_SPEED_MPS = 8.0  # ASSUMPTION, about 29 km/h urban average, used only when OSRM is unreachable
+_route_cache: dict[tuple[float, float, float, float], tuple[float, dict[str, Any]]] = {}
+
+
+def _haversine_m(a_lng: float, a_lat: float, b_lng: float, b_lat: float) -> float:
+    r = 6371000.0
+    p1, p2 = math.radians(a_lat), math.radians(b_lat)
+    dp, dl = p2 - p1, math.radians(b_lng - a_lng)
+    h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(h)))
+
+
+def estimate_route(from_lng: float, from_lat: float, to_lng: float, to_lat: float) -> dict[str, Any]:
+    """Straight line with a speed guess. Always labelled an estimate so the console can say so (AT-09)."""
+    d = _haversine_m(from_lng, from_lat, to_lng, to_lat)
+    secs = max(1, math.ceil(d / ESTIMATE_SPEED_MPS))
+    return {
+        "coords": [[from_lng, from_lat], [to_lng, to_lat]],
+        "etaSeconds": secs, "etaMinutes": max(1, math.ceil(secs / 60)), "distanceMeters": round(d),
+        "provider": "estimate", "estimate": True, "fallbackReason": "osrm_unreachable",
+    }
+
+
+async def get_route(from_lng: float, from_lat: float, to_lng: float, to_lat: float, now: float | None = None) -> dict[str, Any]:
+    import time
+
+    t = time.monotonic() if now is None else now
+    key = (round(from_lng, 4), round(from_lat, 4), round(to_lng, 4), round(to_lat, 4))
+    hit = _route_cache.get(key)
+    if hit and t - hit[0] < ROUTE_CACHE_TTL_S:
+        return hit[1]
     url = f"{OSRM_BASE_URL}/route/v1/driving/{from_lng},{from_lat};{to_lng},{to_lat}?overview=full&geometries=geojson"
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.get(url)
             resp.raise_for_status()
             data = resp.json()
+        if data.get("code") != "Ok" or not data.get("routes"):
+            raise ValueError("no route")
+        r = data["routes"][0]
+        route = {
+            "coords": r["geometry"]["coordinates"],
+            "etaSeconds": max(1, math.ceil(r["duration"])),
+            "etaMinutes": max(1, math.ceil(r["duration"] / 60)),
+            "distanceMeters": r.get("distance"),
+            "provider": "osrm", "estimate": False,
+        }
     except Exception:
-        return None
-    if data.get("code") != "Ok" or not data.get("routes"):
-        return None
-    r = data["routes"][0]
-    return {
-        "coords": r["geometry"]["coordinates"],
-        "etaSeconds": max(1, math.ceil(r["duration"])),
-        "etaMinutes": max(1, math.ceil(r["duration"] / 60)),
-        "distanceMeters": r.get("distance"),
-        "provider": "osrm",
-        "fallbackReason": "google_maps_key_missing",
-    }
+        return estimate_route(from_lng, from_lat, to_lng, to_lat)  # not cached, OSRM may come back
+    if len(_route_cache) >= ROUTE_CACHE_MAX:
+        _route_cache.pop(next(iter(_route_cache)))
+    _route_cache[key] = (t, route)
+    return route
 
 
 # ── weather ──────────────────────────────────────────────────────────────────

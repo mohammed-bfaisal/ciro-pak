@@ -22,18 +22,66 @@ def test_health_reports_proxy_features(client):
 def test_route_returns_osrm_shape(client, monkeypatch):
     async def fake(*a):
         return {"coords": [[67.0, 24.8], [67.1, 24.9]], "etaSeconds": 120, "etaMinutes": 2, "distanceMeters": 900.0,
-                "provider": "osrm", "fallbackReason": "google_maps_key_missing"}
+                "provider": "osrm", "estimate": False}
     monkeypatch.setattr(proxy_routes, "get_route", fake)
     r = client.get("/api/route", params=dict(fromLng=67.0, fromLat=24.8, toLng=67.1, toLat=24.9))
     assert r.status_code == 200 and r.json()["provider"] == "osrm" and r.json()["etaMinutes"] == 2
 
 
-def test_route_503_when_osrm_down_and_400_on_bad_input(client, monkeypatch):
-    async def none(*a):
-        return None
-    monkeypatch.setattr(proxy_routes, "get_route", none)
-    assert client.get("/api/route", params=dict(fromLng=1, fromLat=1, toLng=2, toLat=2)).status_code == 503
+def test_route_bad_input_is_422(client):
     assert client.get("/api/route", params=dict(fromLng="x", fromLat=1, toLng=2, toLat=2)).status_code == 422
+
+
+def test_osrm_down_returns_a_labelled_estimate_not_an_error(client, monkeypatch):
+    """AT-09. The route is drawn as an estimate and nothing else breaks."""
+    proxy_routes._route_cache.clear()
+
+    class Boom:
+        async def __aenter__(self):
+            raise ConnectionError("osrm down")
+
+        async def __aexit__(self, *a):
+            return False
+
+    monkeypatch.setattr(proxy_routes.httpx, "AsyncClient", lambda **k: Boom())
+    r = client.get("/api/route", params=dict(fromLng=67.0, fromLat=24.86, toLng=67.0, toLat=24.87))
+    j = r.json()
+    assert r.status_code == 200 and j["provider"] == "estimate" and j["estimate"] is True
+    assert 1000 < j["distanceMeters"] < 1200 and j["etaSeconds"] > 100
+    assert proxy_routes._route_cache == {}
+
+
+def test_osrm_answers_are_cached(monkeypatch):
+    import asyncio
+
+    proxy_routes._route_cache.clear()
+    n = {"calls": 0}
+    payload = {"code": "Ok", "routes": [{"geometry": {"coordinates": [[1, 1], [2, 2]]}, "duration": 61, "distance": 500}]}
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return payload
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url):
+            n["calls"] += 1
+            return Resp()
+
+    monkeypatch.setattr(proxy_routes.httpx, "AsyncClient", lambda **k: Client())
+    a = asyncio.run(proxy_routes.get_route(67.0, 24.8, 67.1, 24.9, now=0.0))
+    b = asyncio.run(proxy_routes.get_route(67.00001, 24.8, 67.1, 24.9, now=5.0))
+    c = asyncio.run(proxy_routes.get_route(67.0, 24.8, 67.1, 24.9, now=proxy_routes.ROUTE_CACHE_TTL_S + 1))
+    assert a == b and a["provider"] == "osrm" and a["etaSeconds"] == 61
+    assert n["calls"] == 2 and c["provider"] == "osrm"
 
 
 def test_weather_mock_when_no_key_and_unknown_city(client, monkeypatch):
