@@ -1,0 +1,242 @@
+[
+ {
+  "id": "g01",
+  "transcript": "Tariq Road par gaari ka accident hua hai, do log zakhmi hain",
+  "type": "road_accident",
+  "injured": 2
+ },
+ {
+  "id": "g02",
+  "transcript": "There is a car crash on Shahrah-e-Faisal, three people injured",
+  "type": "road_accident",
+  "injured": 3
+ },
+ {
+  "id": "g03",
+  "transcript": "Bhai Korangi Road pe bus ne bike ko takkar maar di, ek banda zakhmi",
+  "type": "road_accident",
+  "injured": 1
+ },
+ {
+  "id": "g04",
+  "transcript": "Hadsa hua hai Gulshan Chowrangi ke paas, char log hurt hain",
+  "type": "road_accident",
+  "injured": 4
+ },
+ {
+  "id": "g05",
+  "transcript": "A truck collided with a rickshaw near Malir Halt, five people hurt",
+  "type": "road_accident",
+  "injured": 5
+ },
+ {
+  "id": "g06",
+  "transcript": "Saddar mein Zainab Market ke paas dukaan mein aag lagi hai, dhuan bahut hai",
+  "type": "fire",
+  "injured": null
+ },
+ {
+  "id": "g07",
+  "transcript": "There is a big fire near Zainab Market, people are running out",
+  "type": "fire",
+  "injured": null
+ },
+ {
+  "id": "g08",
+  "transcript": "Fire in a factory in SITE Town, two people injured, gas cylinders inside",
+  "type": "fire",
+  "injured": 2
+ },
+ {
+  "id": "g09",
+  "transcript": "Mere ghar ke saamne wali building mein aag lag gayi hai, Block 7 Gulshan",
+  "type": "fire",
+  "injured": null
+ },
+ {
+  "id": "g10",
+  "transcript": "Smoke is coming out of the apartment on Tariq Road, children trapped",
+  "type": "fire",
+  "injured": null
+ },
+ {
+  "id": "g11",
+  "transcript": "Dhuan nikal raha hai godown se, kuch log phanse hue hain",
+  "type": "fire",
+  "injured": null
+ },
+ {
+  "id": "g12",
+  "transcript": "Lyari mein sailab aa gaya hai, paani bhar gaya hai gharon mein",
+  "type": "flood",
+  "injured": null
+ },
+ {
+  "id": "g13",
+  "transcript": "Flood water is entering homes in Korangi, ten people stuck",
+  "type": "flood",
+  "injured": 10
+ },
+ {
+  "id": "g14",
+  "transcript": "Barish ka pani bhar gaya hai underpass mein, gaariyan phans gayi hain",
+  "type": "flood",
+  "injured": null
+ },
+ {
+  "id": "g15",
+  "transcript": "Water level is rising near the Malir River bridge, please send a rescue team",
+  "type": "flood",
+  "injured": null
+ },
+ {
+  "id": "g16",
+  "transcript": "Meri walida behosh ho gayi hain, saans nahi aa rahi",
+  "type": "medical",
+  "injured": null
+ },
+ {
+  "id": "g17",
+  "transcript": "My father had a heart attack, please send an ambulance fast",
+  "type": "medical",
+  "injured": null
+ },
+ {
+  "id": "g18",
+  "transcript": "Ek aurat ko labor pain hai, ambulance chahiye Nazimabad Block 3",
+  "type": "medical",
+  "injured": null
+ },
+ {
+  "id": "g19",
+  "transcript": "A man is unconscious on the road outside Dolmen Mall",
+  "type": "medical",
+  "injured": null
+ },
+ {
+  "id": "g20",
+  "transcript": "Dil ka daura pada hai, please jaldi ambulance bhejein",
+  "type": "medical",
+  "injured": null
+ },
+ {
+  "id": "g21",
+  "transcript": "Imarat gir gayi hai Lyari mein, malba hai, teen log phanse hue hain",
+  "type": "building_collapse",
+  "injured": 3
+ },
+ {
+  "id": "g22",
+  "transcript": "A roof collapsed in Orangi Town, two people hurt",
+  "type": "building_collapse",
+  "injured": 2
+ },
+ {
+  "id": "g23",
+  "transcript": "Chhat gir gayi hai purani building ki, log zakhmi hain",
+  "type": "building_collapse",
+  "injured": null
+ },
+ {
+  "id": "g24",
+  "transcript": "Building collapse near Saddar Bazaar, many people trapped",
+  "type": "building_collapse",
+  "injured": null
+ },
+ {
+  "id": "g25",
+  "transcript": "Garmi se do buzurg behosh ho gaye, loo lag gayi hai",
+  "type": "heat_emergency",
+  "injured": null
+ },
+ {
+  "id": "g26",
+  "transcript": "Heatstroke case at the bus stop, one person collapsed, she is burning hot",
+  "type": "heat_emergency",
+  "injured": null
+ },
+ {
+  "id": "g27",
+  "transcript": "Bijli band hai pura area mein, transformer mein sparks nikle",
+  "type": "power_outage",
+  "injured": null
+ },
+ {
+  "id": "g28",
+  "transcript": "Transformer blast hua hai Gulistan-e-Jauhar mein, bijli band hai",
+  "type": "power_outage",
+  "injured": null
+ },
+ {
+  "id": "g29",
+  "transcript": "Power outage in the whole block and wires are hanging on the road",
+  "type": "power_outage",
+  "injured": null
+ },
+ {
+  "id": "g30",
+  "transcript": "Do groups mein jhagra ho gaya hai, firing ho rahi hai, ek banda zakhmi",
+  "type": "crowd_unrest",
+  "injured": 1
+ },
+ {
+  "id": "g31",
+  "transcript": "A mob is gathering near the police station and there is fighting",
+  "type": "crowd_unrest",
+  "injured": null
+ },
+ {
+  "id": "g32",
+  "transcript": "Hungama ho raha hai chowk par, bohat log jama hain",
+  "type": "crowd_unrest",
+  "injured": null
+ },
+ {
+  "id": "g33",
+  "transcript": "Many children have diarrhoea and vomiting in our street, maybe cholera",
+  "type": "disease_cluster",
+  "injured": null
+ },
+ {
+  "id": "g34",
+  "transcript": "Dengue cases are rising in Block 5, vomiting and fever everywhere",
+  "type": "disease_cluster",
+  "injured": null
+ },
+ {
+  "id": "g35",
+  "transcript": "Bachon ko ulti aur dast ho rahe hain, poori gali mein",
+  "type": "disease_cluster",
+  "injured": null
+ },
+ {
+  "id": "g36",
+  "transcript": "Aag lag gayi hai Clifton Block 2 mein, do log zakhmi hain, cylinder phat sakta hai",
+  "type": "fire",
+  "injured": 2
+ },
+ {
+  "id": "g37",
+  "transcript": "Accident on Sharea Faisal Road, two people hurt and traffic is blocked",
+  "type": "road_accident",
+  "injured": 2
+ },
+ {
+  "id": "g38",
+  "transcript": "Paanch log zakhmi hain, bus ulat gayi hai Super Highway par, accident hua hai",
+  "type": "road_accident",
+  "injured": 5
+ },
+ {
+  "id": "g39",
+  "transcript": "Bhai please help, kuch ho gaya hai idhar",
+  "type": "unknown",
+  "injured": null
+ },
+ {
+  "id": "g40",
+  "transcript": "Hello hello, is this the emergency line?",
+  "type": "unknown",
+  "injured": null
+ }
+]
