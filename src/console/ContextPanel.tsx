@@ -4,7 +4,7 @@ import { useOpsStore } from '../ops/opsStore';
 import { useCityStore } from '../store/cityStore';
 import { useConsoleStore, type PanelTab } from './consoleStore';
 import { useSimStore } from './simStore';
-import { Bar, SeverityDial, UnitStatusChart } from './Charts';
+import { Bar, ResponseTimeChart, SeverityDial, UnitStatusChart } from './Charts';
 import { CameraTab } from './CameraTab';
 import { formatClock } from './format';
 import { priorityOf, titleOf, TYPE_LABEL } from './incidents';
@@ -99,6 +99,8 @@ export function ContextPanel({ className = '' }: { className?: string }) {
                 <Bar label="Units assigned" value={Math.min(1, mine.length / 3)} color="#34d399" text={String(mine.length)} />
               </div>
             </div>
+            <p className="mb-1 text-[11px] uppercase tracking-wider text-neutral-500">Response times</p>
+            <div className="mb-3"><ResponseTimeChart incidentId={id} /></div>
             <p className="mb-1 text-[11px] uppercase tracking-wider text-neutral-500">Fleet right now</p>
             <div className="mb-3"><UnitStatusChart /></div>
             <Field label="Severity" value={incident.severity ?? 'medium'} />

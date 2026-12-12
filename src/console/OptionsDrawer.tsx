@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useOpsStore } from '../ops/opsStore';
 import { useConsoleStore } from './consoleStore';
-import { PriorityChart, TypeMixChart, UnitStatusChart } from './Charts';
+import { CoverageChart, PriorityChart, TypeMixChart, UnitStatusChart } from './Charts';
 import { INCIDENT_COLORS, UNIT_COLORS } from './theme';
 import { TracePage } from '../pages/TracePage';
 import { SettingsPage } from '../pages/SettingsPage';
@@ -107,6 +107,7 @@ export function OptionsDrawer() {
         <div className="space-y-5 p-3">
           <section><h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Incident priority</h3><PriorityChart /></section>
           <section><h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Incident types</h3><TypeMixChart /></section>
+          <section><h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Coverage and response</h3><CoverageChart /></section>
           <section><h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Fleet status</h3><UnitStatusChart /></section>
         </div>
       )}

@@ -80,3 +80,51 @@ export function TypeMixChart() {
     </div>
   );
 }
+
+const ETA_TARGET_S = 480;
+
+/** Per-incident response times. One bar per assigned unit, the marker is the 8 minute target. */
+export function ResponseTimeChart({ incidentId }: { incidentId: string }) {
+  const assignments = useOpsStore((s) => s.assignments);
+  const units = useOpsStore((s) => s.units);
+  const rows = useMemo(() => Object.values(assignments).filter((a) => a.incident_id === incidentId), [assignments, incidentId]);
+  if (!rows.length) return <p className="text-xs text-neutral-500">No units dispatched yet.</p>;
+  const worst = Math.max(...rows.map((a) => a.eta_s));
+  const avg = rows.reduce((t, a) => t + a.eta_s, 0) / rows.length;
+  const max = Math.max(ETA_TARGET_S * 1.5, worst);
+  return (
+    <div>
+      {rows.map((a) => (
+        <div key={a.id} className="mb-1.5">
+          <div className="mb-0.5 flex justify-between text-[11px]"><span className="text-neutral-400">{units[a.unit_id]?.callsign ?? a.unit_id}</span><span className="font-mono text-neutral-200">{Math.round(a.eta_s / 60)} min</span></div>
+          <div className="relative h-1.5 rounded bg-[#222]">
+            <div className="h-full rounded" style={{ width: `${Math.max(3, (a.eta_s / max) * 100)}%`, background: a.eta_s <= ETA_TARGET_S ? '#34d399' : '#fb923c' }} />
+            <div className="absolute top-[-2px] h-2.5 w-px bg-white/70" style={{ left: `${(ETA_TARGET_S / max) * 100}%` }} />
+          </div>
+        </div>
+      ))}
+      <p className="mt-1 text-[11px] text-neutral-500">Average {Math.round(avg / 60)} min, worst {Math.round(worst / 60)} min, target 8 min (white mark).</p>
+    </div>
+  );
+}
+
+/** Citywide picture. How many incidents have help assigned and how many response times meet the target. */
+export function CoverageChart() {
+  const incidents = useOpsStore((s) => s.incidents);
+  const assignments = useOpsStore((s) => s.assignments);
+  const s = useMemo(() => {
+    const inc = Object.values(incidents);
+    const withUnits = new Set(Object.values(assignments).map((a) => a.incident_id));
+    const covered = inc.filter((i) => withUnits.has(i.id)).length;
+    const a = Object.values(assignments);
+    const onTarget = a.filter((x) => x.eta_s <= ETA_TARGET_S).length;
+    return { total: inc.length, covered, a: a.length, onTarget };
+  }, [incidents, assignments]);
+  if (!s.total) return <p className="text-xs text-neutral-500">No incidents yet.</p>;
+  return (
+    <div>
+      <Bar label="Incidents with units assigned" value={s.covered / s.total} color="#34d399" text={`${s.covered} of ${s.total}`} />
+      <Bar label="Dispatches within 8 min" value={s.a ? s.onTarget / s.a : 0} color="#60a5fa" text={s.a ? `${s.onTarget} of ${s.a}` : 'none yet'} />
+    </div>
+  );
+}
