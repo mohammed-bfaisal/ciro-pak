@@ -15,6 +15,8 @@ from fastapi import APIRouter, Body, HTTPException
 
 from . import agents as gemini_agents, gemini
 
+import logging
+logger = logging.getLogger(__name__)
 OSRM_BASE_URL = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org").rstrip("/")
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -89,7 +91,13 @@ async def google_route(from_lng: float, from_lat: float, to_lng: float, to_lat: 
     try:
         async with httpx.AsyncClient(timeout=8.0) as c:
             r = await c.post("https://routes.googleapis.com/directions/v2:computeRoutes", headers=headers, json=body)
-            r.raise_for_status()
+            if r.status_code == 403:
+                logger.warning("google routes traffic-aware refused, retrying without traffic")
+                body["routingPreference"] = "TRAFFIC_UNAWARE"
+                r = await c.post("https://routes.googleapis.com/directions/v2:computeRoutes", headers=headers, json=body)
+            if r.status_code >= 400:
+                logger.warning("google routes failed %s %s", r.status_code, r.text[:300].replace(key, "<key>"))
+                return None
             route = (r.json().get("routes") or [None])[0]
         if not route:
             return None
@@ -97,7 +105,8 @@ async def google_route(from_lng: float, from_lat: float, to_lng: float, to_lat: 
         free = max(1, math.ceil(float(str(route.get("staticDuration", route["duration"])).rstrip("s"))))
         return {"coords": route["polyline"]["geoJsonLinestring"]["coordinates"], "etaSeconds": secs, "etaMinutes": max(1, math.ceil(secs / 60)),
                 "distanceMeters": route.get("distanceMeters"), "provider": "google", "trafficDelaySeconds": max(0, secs - free), "freeFlowEtaSeconds": free}
-    except Exception:
+    except Exception as exc:
+        logger.warning("google routes error %s", str(exc).replace(key, "<key>")[:200])
         return None
 
 
