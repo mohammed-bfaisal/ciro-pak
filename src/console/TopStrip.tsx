@@ -1,4 +1,4 @@
-import { FileText, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
+import { FileText, LayoutGrid, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCityStore } from '../store/cityStore';
 import { CITY_COORDS } from '../constants/mapStyles';
@@ -7,6 +7,7 @@ import { OfflineDemoBadge } from '../ops/OfflineDemoBadge';
 import type { FeedMode } from '../ops/useOpsFeed';
 import type { City } from '../types';
 import { useConsoleStore } from './consoleStore';
+import { SimMenu } from './SimMenu';
 import { formatClock, shiftSeconds, worstHealth } from './format';
 
 const MODE_STYLE: Record<string, string> = {
@@ -37,7 +38,7 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
   const trendColor = pressure.trend > 0 ? 'text-red-300' : pressure.trend < 0 ? 'text-emerald-300' : 'text-neutral-400';
 
   return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-3 border-b border-white/10 bg-[#080808]/90 px-3 backdrop-blur">
+    <header className="absolute inset-x-0 top-0 z-[35] flex h-12 items-center gap-3 border-b border-white/10 bg-[#080808]/90 px-3 backdrop-blur">
       <span className="text-sm font-bold tracking-wider text-amber-400">CIRO</span>
       {feed === 'offline-demo' ? (
         <OfflineDemoBadge />
@@ -87,6 +88,10 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
         <Link to="/report" aria-label="After-action report" title="After-action report" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <FileText size={16} />
         </Link>
+        <SimMenu />
+        <button type="button" onClick={() => openDrawer('options')} aria-label="All options" title="All options" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
+          <LayoutGrid size={16} />
+        </button>
         <button type="button" onClick={() => openDrawer('settings')} aria-label="Settings" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <Settings size={16} />
         </button>

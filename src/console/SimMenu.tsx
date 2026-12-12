@@ -1,0 +1,32 @@
+import { Siren } from 'lucide-react';
+import { SCENARIOS } from './scenarios';
+import { triggerScenario } from './sim';
+import { useSimStore } from './simStore';
+
+/** Button beside Settings. Opens the list of incidents that can be induced on command. */
+export function SimMenu() {
+  const open = useSimStore((s) => s.menuOpen);
+  const setMenu = useSimStore((s) => s.setMenu);
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setMenu(!open)} aria-expanded={open} aria-label="Simulate incidents" title="Simulate incidents" className="flex h-11 w-11 items-center justify-center rounded-md text-amber-400 hover:bg-white/10">
+        <Siren size={16} />
+      </button>
+      {open && (
+        <>
+          <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setMenu(false)} />
+          <div role="menu" className="absolute right-0 top-12 z-40 w-72 rounded-lg border border-white/15 bg-[#111] p-1.5 shadow-2xl">
+            <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Simulate an incident</p>
+            {SCENARIOS.map((s) => (
+              <button key={s.id} type="button" role="menuitem" onClick={() => { triggerScenario(s.id); setMenu(false); }} className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs text-neutral-100 hover:bg-white/10">
+                <span>{s.label}</span>
+                {s.cctv && <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">CCTV flow</span>}
+              </button>
+            ))}
+            <p className="px-2 pb-1 pt-1.5 text-[10px] text-neutral-500">Each click adds a new incident. Calls are scripted and marked simulated.</p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
