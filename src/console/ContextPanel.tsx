@@ -88,7 +88,7 @@ export function ContextPanel({ className = '' }: { className?: string }) {
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400" tabIndex={0} aria-label="Incident details">
         {tab === 'overview' && (
           <div>
             <div className="mb-3 flex items-center gap-3 rounded-lg bg-[#111] p-2">

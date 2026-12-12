@@ -174,7 +174,7 @@ export function traceLine(e: CommanderEvent, cs: (id: unknown) => string): Trace
       if (e.name === 'get_road_route') return line({ kind: 'result', text: `${cs(r.unit_id)} is ${r.road_km} km by road, about ${r.eta_min} min${r.provider === 'estimate' ? ' (estimate)' : ''}` });
       if (e.name === 'check_nearby_incidents') return line({ kind: 'result', text: r.incidents?.length ? `${r.incidents.length} other incident${r.incidents.length > 1 ? 's' : ''} nearby, closest ${r.incidents[0].type} ${r.incidents[0].severity ?? ''} at ${r.incidents[0].km} km` : 'No other incidents nearby' });
       if (e.name === 'get_conditions') return line({ kind: 'result', text: `${r.weather?.text ?? 'Weather unavailable'}. Traffic ${r.traffic?.congestion ?? 'unknown'}` });
-      if (e.name === 'check_cameras') return line({ kind: 'result', text: r.cameras?.length ? `${r.cameras.length} camera${r.cameras.length > 1 ? 's' : ''} cover the scene` : 'No public camera covers the scene' });
+      if (e.name === 'check_cameras') return line({ kind: 'result', text: !r.camera ? 'No camera within 3 km' : r.sees ? `Gemini vision on ${r.camera_name}${r.covers_scene ? '' : ` (${r.distance_m} m away)`} sees ${r.sees.join(', ')}. Matches the report, ${r.matches_report}${r.note ? `. ${r.note}` : ''}` : `${r.camera_name}, ${r.note ?? 'no still'}` });
       return null;
     }
     case 'dispatch': return line({ kind: 'dispatch', text: `${e.callsign} sent${e.road_km != null ? `, ${e.road_km} km by road, ETA ${e.eta_min} min` : ''}`, why: e.why || undefined });

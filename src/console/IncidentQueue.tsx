@@ -88,7 +88,7 @@ export function IncidentQueue({ className = '', feed }: { className?: string; fe
   }
 
   return (
-    <aside className={`flex flex-row gap-2 overflow-x-auto p-2 md:flex-col md:overflow-x-hidden md:overflow-y-auto ${className}`} aria-label="Incident queue">
+    <aside className={`flex flex-row gap-2 overflow-x-auto p-2 md:flex-col md:overflow-x-hidden md:overflow-y-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400 ${className}`} aria-label="Incident queue" tabIndex={0}>
       {queue.map((inc) => {
         const color = INCIDENT_COLORS[inc.type] ?? INCIDENT_COLORS.unknown;
         const assigned = Object.values(assignments).filter((a) => a.incident_id === inc.id);

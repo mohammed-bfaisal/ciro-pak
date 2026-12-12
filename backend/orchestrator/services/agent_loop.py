@@ -86,7 +86,7 @@ T_ROUTE = {"name": "get_road_route", "description": "Real road route from a unit
 T_NEAR = {"name": "check_nearby_incidents", "description": "Other open incidents near this one with severity and distance.",
           "parameters": _obj({"radius_km": {"type": "number"}, **WHY}, [])}
 T_COND = {"name": "get_conditions", "description": "Weather in the city and traffic at the incident.", "parameters": _obj({**WHY}, [])}
-T_CAMS = {"name": "check_cameras", "description": "Public cameras covering the incident and any camera verification result.", "parameters": _obj({**WHY}, [])}
+T_CAMS = {"name": "check_cameras", "description": "Gemini looks at the still from the camera covering the incident, or the nearest one, and says what it sees and whether it matches the report.", "parameters": _obj({**WHY}, [])}
 
 INTEL_TOOLS = [T_COND, T_CAMS, T_NEAR,
                {"name": "report", "description": "Final intel report to the commander.",
@@ -231,14 +231,12 @@ async def info_tool(w: World, name: str, args: dict[str, Any], route_fn: RouteFn
         tr = simulated_traffic(w.lat, w.lon)
         return {"weather": weather, "traffic": {"congestion": tr["congestionLevel"], "speed_kmh": tr["currentSpeed"], "provider": tr["provider"]}}
     if name == "check_cameras":
-        from . import camera_catalog
+        from . import camera_vision
         try:
-            cams = camera_catalog.select_cameras(w.lat, w.lon, camera_catalog.load())
+            seen = await asyncio.wait_for(camera_vision.look(w.lat, w.lon, w.incident.get("type"), w.incident.get("description")), 25)
         except Exception:
-            cams = []
-        return {"cameras": [{"id": c["id"], "name": c.get("name"), "distance_m": c.get("distance_m")} for c in cams],
-                "verification": w.verification or "no camera verification yet",
-                "report_credibility": w.incident.get("credibility")}
+            seen = {"camera": None, "note": "camera check timed out"}
+        return {**seen, "report_credibility": w.incident.get("credibility")}
     return {"error": f"unknown tool {name}"}
 
 

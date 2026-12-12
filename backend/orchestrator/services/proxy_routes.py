@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, File, Form, HTTPException, UploadFile
 
 from . import agents as gemini_agents, gemini
 
@@ -379,6 +379,23 @@ def build_router() -> APIRouter:
         from . import firestore_sink
         return await firestore_sink.recent_runs(max(1, min(50, limit)))
 
+    @router.post("/api/report/voice")
+    async def voice_report(file: UploadFile = File(...), city: str = Form("karachi")) -> dict[str, Any]:
+        """A spoken emergency report. Gemini transcribes it and extracts the incident, the gazetteer finds the place."""
+        from . import voice_report as vr
+        data = await file.read()
+        return await vr.analyse(data, file.content_type or "audio/webm", (city or "karachi").lower())
+
+    @router.post("/api/cameras/vision")
+    async def camera_vision_route(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """Gemini looks at the still of the camera nearest a point and says what it sees."""
+        from . import camera_vision
+        try:
+            lat, lon = float(body["lat"]), float(body["lon"])
+        except (KeyError, TypeError, ValueError):
+            raise HTTPException(400, {"error": "lat and lon are required"})
+        return await camera_vision.look(lat, lon, body.get("type"), body.get("description"))
+
     @router.get("/api/agents/gemma")
     async def gemma_check() -> dict[str, Any]:
         """Confirms the Gemma fallback model answers on this deployment's key."""
@@ -388,6 +405,7 @@ def build_router() -> APIRouter:
         t0 = _t.monotonic()
         try:
             async with httpx.AsyncClient(timeout=15.0) as c:
+                await gemini.resolve_gemma(c)
                 r = await c.post(f"{gemini.GEMINI_BASE}/{gemini.gemma_model()}:generateContent",
                                  headers={"x-goog-api-key": gemini.api_key(), "Content-Type": "application/json"},
                                  json=gemini._gemma_body("You check that you are reachable.", "Reply {\"ok\": true}", 40, 0.0))

@@ -5,6 +5,8 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Neutral 500 lifted from #737373 to #8f8f8f so small grey text passes WCAG AA (4.5 to 1) on the dark panels.
+        neutral: { 500: '#8f8f8f' },
         void:    '#080808',
         base:    '#111111',
         raised:  '#1a1a1a',

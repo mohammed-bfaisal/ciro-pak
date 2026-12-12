@@ -21,9 +21,36 @@ def model_name() -> str:
     return (os.getenv("GEMINI_MODEL") or "gemini-flash-lite-latest").strip()
 
 
+_gemma_resolved: str | None = None
+GEMMA_PREFERENCE = ("27b", "12b", "e4b", "4b", "e2b", "2b", "1b")
+
+
 def gemma_model() -> str:
     """Open Gemma model on the same AI Studio key, used when Gemini is rate limited or down."""
-    return (os.getenv("GEMMA_MODEL") or "gemma-3-27b-it").strip()
+    return (os.getenv("GEMMA_MODEL") or _gemma_resolved or "gemma-3-27b-it").strip()
+
+
+async def resolve_gemma(client: "httpx.AsyncClient | None" = None) -> str:
+    """Asks the API which Gemma models this key can call and picks the largest. Cached for the process."""
+    global _gemma_resolved
+    if os.getenv("GEMMA_MODEL") or _gemma_resolved:
+        return gemma_model()
+    own = client is None
+    c = client or httpx.AsyncClient(timeout=10.0)
+    try:
+        r = await c.get(f"{GEMINI_BASE}?pageSize=1000", headers={"x-goog-api-key": api_key()})
+        r.raise_for_status()
+        names = [m["name"].split("/", 1)[-1] for m in r.json().get("models", [])
+                 if "gemma" in m.get("name", "") and "generateContent" in (m.get("supportedGenerationMethods") or [])]
+        names.sort(key=lambda n: (next((i for i, k in enumerate(GEMMA_PREFERENCE) if k in n), 99), n), reverse=False)
+        if names:
+            _gemma_resolved = names[0]
+    except Exception as exc:
+        logger.warning("could not list gemma models, %s", exc)
+    finally:
+        if own:
+            await c.aclose()
+    return gemma_model()
 
 
 def api_key() -> str:
@@ -95,9 +122,33 @@ async def agenerate_json(system: str, prompt: str, max_tokens: int = 400, temper
     async with httpx.AsyncClient(timeout=timeout) as c:
         resp = await c.post(f"{GEMINI_BASE}/{model_name()}:generateContent", headers=headers, json=_body(system, prompt, max_tokens, temperature))
         if resp.status_code in FALLBACK_STATUS and os.getenv("GEMMA_FALLBACK", "1") != "0":
+            await resolve_gemma(c)
             logger.warning("gemini %s, falling back to %s", resp.status_code, gemma_model())
             g = await c.post(f"{GEMINI_BASE}/{gemma_model()}:generateContent", headers=headers, json=_gemma_body(system, prompt, max_tokens, temperature))
             g.raise_for_status()
             return {**parse_json(_text_of(g.json())), "_model": gemma_model()}
         resp.raise_for_status()
         return {**parse_json(_text_of(resp.json())), "_model": model_name()}
+
+
+async def agenerate_media_json(system: str, prompt: str, data: bytes, mime: str, max_tokens: int = 500, temperature: float = 0.1,
+                               timeout: float = 25.0) -> dict[str, Any]:
+    """Gemini reads an image or an audio clip together with a prompt and answers JSON. Raises on failure."""
+    import base64
+    key = api_key()
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY is not set")
+    body = {"systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": mime, "data": base64.b64encode(data).decode()}}, {"text": prompt}]}],
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens, "responseMimeType": "application/json"}}
+    model = (os.getenv("GEMINI_MEDIA_MODEL") or model_name()).strip()
+    async with httpx.AsyncClient(timeout=timeout) as c:
+        for attempt in range(3):
+            r = await c.post(f"{GEMINI_BASE}/{model}:generateContent", headers={"x-goog-api-key": key, "Content-Type": "application/json"}, json=body)
+            if r.status_code in (429, 503) and attempt < 2:
+                import asyncio
+                await asyncio.sleep(2.0 * (attempt + 1))
+                continue
+            r.raise_for_status()
+            return {**parse_json(_text_of(r.json())), "_model": model}
+    raise RuntimeError("unreachable")

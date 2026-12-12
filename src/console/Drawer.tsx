@@ -16,7 +16,7 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
           <h2 className="text-sm font-semibold text-neutral-100">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close drawer" className="rounded-md p-2 text-neutral-300 hover:bg-white/10"><X size={16} /></button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400" tabIndex={0}>{children}</div>
       </div>
     </div>
   );

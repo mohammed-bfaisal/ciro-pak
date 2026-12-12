@@ -88,3 +88,12 @@ backend.zip
 deploy-frontend.bat
 hf-space/
 ciro-git-log-last-60.txt
+
+# Local scratch, retired code and build artifacts, kept out of the repository
+scratch/
+.untracked-backup/
+artifacts/
+site-name.txt
+.gitlog-full.tmp
+*.bat
+*-log*.txt

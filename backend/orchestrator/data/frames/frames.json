@@ -1,0 +1,14 @@
+{
+ "note": "Each catalog camera shows one real Karachi traffic still. The pairing is a demo assignment, the stills do not come from these exact positions.",
+ "source": "SATCS Karachi Traffic (Roboflow, CC BY 4.0), Javerias Workspace, Roboflow Universe",
+ "frames": {
+  "khi-cam-saddar": "karachi_01.jpg",
+  "khi-cam-clifton": "karachi_05.jpg",
+  "khi-cam-korangi": "karachi_09.jpg",
+  "khi-cam-tariq": "karachi_13.jpg",
+  "isb-cam-g9": "karachi_17.jpg",
+  "isb-cam-bluearea": "karachi_21.jpg",
+  "isb-cam-expressway": "karachi_25.jpg",
+  "demo-phone": "karachi_29.jpg"
+ }
+}

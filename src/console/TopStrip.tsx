@@ -9,6 +9,7 @@ import type { FeedMode } from '../ops/useOpsFeed';
 import type { City } from '../types';
 import { useConsoleStore } from './consoleStore';
 import { SimMenu } from './SimMenu';
+import { VoiceReportButton } from './VoiceReportButton';
 import { formatClock, shiftSeconds, worstHealth } from './format';
 
 const MODE_STYLE: Record<string, string> = {
@@ -91,6 +92,7 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
         <Link to="/report" aria-label="After-action report" title="After-action report" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <FileText size={16} />
         </Link>
+        <VoiceReportButton />
         <SimMenu />
         <button type="button" onClick={() => setSetting('mapStyle', mapStyle === 'dark' ? 'satellite' : 'dark')} aria-label={mapStyle === 'dark' ? 'Switch to satellite map' : 'Switch to dark map'} title={mapStyle === 'dark' ? 'Satellite imagery' : 'Dark map'} className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           {mapStyle === 'dark' ? <Globe2 size={16} /> : <MapIcon size={16} />}
