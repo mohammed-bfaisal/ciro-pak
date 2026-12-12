@@ -35,3 +35,14 @@ if (process.argv.includes('--check')) {
   fs.writeFileSync(target, out);
   console.log('wrote', target, Object.entries(fleet).map(([c, l]) => `${c}:${l.length}`).join(' '));
 }
+
+// Camera catalog. backend/orchestrator/data/cameras.json is the source, the console reads a copy (T-30).
+const camSrc = fs.readFileSync('backend/orchestrator/data/cameras.json', 'utf8');
+const camDst = 'src/ops/cameras.json';
+if (process.argv.includes('--check')) {
+  if (!fs.existsSync(camDst) || fs.readFileSync(camDst, 'utf8') !== camSrc) { console.error('cameras.json copy is out of date. Run node scripts/gen-fleet.mjs'); process.exit(1); }
+  console.log('cameras.json is up to date');
+} else {
+  fs.writeFileSync(camDst, camSrc);
+  console.log('wrote', camDst);
+}

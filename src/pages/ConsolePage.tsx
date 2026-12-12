@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { MapCanvas } from '../console/map/MapCanvas';
 import { useMap } from '../console/map/MapContext';
 import { useIncidentLayer } from '../console/layers/useIncidentLayer';
+import { useCameraLayer } from '../console/layers/useCameraLayer';
+import { CAMERAS } from '../console/cameras';
 import { useUnitLayer } from '../console/layers/useUnitLayer';
 import { useCityStore } from '../store/cityStore';
 import { useOpsStore } from '../ops/opsStore';
@@ -24,6 +26,9 @@ function Layers() {
   const incidents = useOpsStore((s) => s.incidents);
   const list = useMemo(() => Object.values(incidents), [incidents]);
   useIncidentLayer(map, list);
+  const city = useCityStore((s) => s.city);
+  const cams = useMemo(() => CAMERAS.filter((c) => c.city === city), [city]);
+  useCameraLayer(map, cams, list);
   const units = useOpsStore((s) => s.units);
   const assignments = useOpsStore((s) => s.assignments);
   useUnitLayer(map, units, assignments);
