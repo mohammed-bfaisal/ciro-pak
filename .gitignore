@@ -79,3 +79,11 @@ deploy2-log.txt
 cloudrun-url.txt
 backend/.deploy-token
 .env.production
+capture.mjs
+run-capture.bat
+capture-log.txt
+capture-out.txt
+shots/
+backend.zip
+deploy-frontend.bat
+hf-space/
