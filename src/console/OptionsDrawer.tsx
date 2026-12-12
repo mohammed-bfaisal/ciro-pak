@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useOpsStore } from '../ops/opsStore';
 import { useConsoleStore } from './consoleStore';
+import { PriorityChart, TypeMixChart, UnitStatusChart } from './Charts';
 import { INCIDENT_COLORS, UNIT_COLORS } from './theme';
 import { TracePage } from '../pages/TracePage';
 import { SettingsPage } from '../pages/SettingsPage';
 
-type Tab = 'signals' | 'crises' | 'resources' | 'trace' | 'settings';
+type Tab = 'analytics' | 'signals' | 'crises' | 'resources' | 'trace' | 'settings';
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'analytics', label: 'Analytics' },
   { id: 'signals', label: 'Signals' },
   { id: 'crises', label: 'Crises' },
   { id: 'resources', label: 'Resources' },
@@ -92,7 +94,7 @@ function Resources() {
 
 /** Everything that used to have its own page, in one drawer. The console stays as it is. */
 export function OptionsDrawer() {
-  const [tab, setTab] = useState<Tab>('signals');
+  const [tab, setTab] = useState<Tab>('analytics');
   return (
     <div>
       <div role="tablist" className="sticky top-0 z-10 flex gap-1 border-b border-white/10 bg-[#080808] p-2">
@@ -101,6 +103,13 @@ export function OptionsDrawer() {
         ))}
         <Link to="/report" className="ml-auto flex min-h-11 items-center rounded-md px-3 text-xs font-semibold text-neutral-300 hover:bg-white/10">Report</Link>
       </div>
+      {tab === 'analytics' && (
+        <div className="space-y-5 p-3">
+          <section><h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Incident priority</h3><PriorityChart /></section>
+          <section><h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Incident types</h3><TypeMixChart /></section>
+          <section><h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">Fleet status</h3><UnitStatusChart /></section>
+        </div>
+      )}
       {tab === 'signals' && <Signals />}
       {tab === 'crises' && <Crises />}
       {tab === 'resources' && <Resources />}

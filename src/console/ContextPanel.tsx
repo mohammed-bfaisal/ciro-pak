@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useOpsStore } from '../ops/opsStore';
 import { useCityStore } from '../store/cityStore';
 import { useConsoleStore, type PanelTab } from './consoleStore';
+import { Bar, SeverityDial, UnitStatusChart } from './Charts';
 import { CameraTab } from './CameraTab';
 import { formatClock } from './format';
 import { priorityOf, titleOf, TYPE_LABEL } from './incidents';
@@ -88,6 +89,16 @@ export function ContextPanel({ className = '' }: { className?: string }) {
       <div className="flex-1 overflow-y-auto p-3">
         {tab === 'overview' && (
           <div>
+            <div className="mb-3 flex items-center gap-3 rounded-lg bg-[#111] p-2">
+              <SeverityDial severity={incident.severity ?? 'medium'} priority={priorityOf(incident)} />
+              <div className="min-w-0 flex-1">
+                {incident.credibility !== undefined && <Bar label="Credibility" value={incident.credibility <= 1 ? incident.credibility : incident.credibility / 100} color="#60a5fa" />}
+                {incident.location_confidence !== undefined && <Bar label="Location confidence" value={incident.location_confidence} color="#a78bfa" />}
+                <Bar label="Units assigned" value={Math.min(1, mine.length / 3)} color="#34d399" text={String(mine.length)} />
+              </div>
+            </div>
+            <p className="mb-1 text-[10px] uppercase tracking-wider text-neutral-500">Fleet right now</p>
+            <div className="mb-3"><UnitStatusChart /></div>
             <Field label="Severity" value={incident.severity ?? 'medium'} />
             {incident.credibility !== undefined && <Field label="Credibility" value={pct(incident.credibility)} />}
             {incident.location && <Field label="Location" value={`${incident.location.lat.toFixed(4)}, ${incident.location.lon.toFixed(4)}`} confidence={incident.location_confidence} />}

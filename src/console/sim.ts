@@ -1,6 +1,5 @@
 // Incident simulator driver. Plays scripted calls into opsStore with local events, so the console
 // behaves as it would with a live server. Everything it makes is labelled SIMULATED in the UI.
-import { fetchRoute } from '../api/routing';
 import { useCityStore } from '../store/cityStore';
 import { useOpsStore } from '../ops/opsStore';
 import type { Incident, UnitDelta } from '../ops/types';
@@ -115,6 +114,27 @@ export function setFlag(flag: SimFlag): void {
 
 const pointOf = (p: { lat: number; lon: number }): LngLat => [p.lon, p.lat];
 
+const OSRM_HOSTS = [
+  'https://router.project-osrm.org/route/v1/driving',
+  'https://routing.openstreetmap.de/routed-car/route/v1/driving',
+];
+
+/** Road route straight from public OSRM servers, asking both at once and taking the first answer. */
+async function roadRoute(fromLng: number, fromLat: number, toLng: number, toLat: number): Promise<{ coords: LngLat[]; distanceMeters: number; provider: string } | null> {
+  const ask = async (host: string) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const res = await fetch(`${host}/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`, { signal: ctl.signal });
+      const d = await res.json() as { code: string; routes?: { distance: number; geometry: { coordinates: LngLat[] } }[] };
+      const r = d.routes?.[0];
+      if (d.code !== 'Ok' || !r?.geometry.coordinates.length) throw new Error('no route');
+      return { coords: r.geometry.coordinates, distanceMeters: r.distance, provider: 'osrm' };
+    } finally { clearTimeout(t); }
+  };
+  try { return await Promise.any(OSRM_HOSTS.map(ask)); } catch { return null; }
+}
+
 /** Picks the nearest free police unit, routes it to the intercept point and drives it there. */
 export async function autoDispatch(): Promise<void> {
   const sim = useSimStore.getState();
@@ -130,10 +150,7 @@ export async function autoDispatch(): Promise<void> {
   if (!unit) { useConsoleStore.getState().setNotice('No free police unit'); return; }
 
   const dest = offsetPoint(a, 70, 450);
-  const found = await Promise.race([
-    fetchRoute(unit.position.lon, unit.position.lat, dest.lon, dest.lat),
-    new Promise<null>((r) => setTimeout(() => r(null), 6000)),
-  ]).catch(() => null);
+  const found = await roadRoute(unit.position.lon, unit.position.lat, dest.lon, dest.lat);
   let coords: LngLat[] = found?.coords?.length ? found.coords : [pointOf(unit.position), [dest.lon, dest.lat]];
   if (distanceM(coords[0], pointOf(unit.position)) > 30) coords = [pointOf(unit.position), ...coords];
   const route = buildRoute(coords);
