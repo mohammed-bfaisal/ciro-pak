@@ -167,14 +167,18 @@ async def agenerate_media_json(system: str, prompt: str, data: bytes, mime: str,
     body = {"systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": mime, "data": base64.b64encode(data).decode()}}, {"text": prompt}]}],
             "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens, "responseMimeType": "application/json"}}
-    model = (os.getenv("GEMINI_MEDIA_MODEL") or model_name()).strip()
+    first = (os.getenv("GEMINI_MEDIA_MODEL") or model_name()).strip()
+    models = [m for m in dict.fromkeys([first, "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"]) if m]
+    errors: list[str] = []
     async with httpx.AsyncClient(timeout=timeout) as c:
-        for attempt in range(3):
-            r = await c.post(f"{GEMINI_BASE}/{model}:generateContent", headers={"x-goog-api-key": key, "Content-Type": "application/json"}, json=body)
-            if r.status_code in (429, 503) and attempt < 2:
-                import asyncio
-                await asyncio.sleep(2.0 * (attempt + 1))
-                continue
-            r.raise_for_status()
-            return {**parse_json(_text_of(r.json())), "_model": model}
-    raise RuntimeError("unreachable")
+        for model in models:
+            try:
+                r = await c.post(f"{GEMINI_BASE}/{model}:generateContent", headers={"x-goog-api-key": key, "Content-Type": "application/json"}, json=body)
+                if r.status_code >= 400:
+                    errors.append(f"{model} {r.status_code} {r.text[:120]}")
+                    continue
+                return {**parse_json(_text_of(r.json())), "_model": model}
+            except Exception as exc:  # timeouts and bad JSON move on to the next model
+                errors.append(f"{model} {type(exc).__name__}")
+    raise RuntimeError("; ".join(errors)[:400])
+
