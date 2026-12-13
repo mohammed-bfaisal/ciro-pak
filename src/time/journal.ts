@@ -26,8 +26,8 @@ export function record(mode: JournalMode, ev?: Record<string, unknown>, wall: nu
   if (entries.length >= MAX_ENTRIES) return;
   entries.push({ n: entries.length + 1, wall, mode, ev });
   useJournalStore.setState({ count: entries.length });
-  // Every backend event also streams into the Agent trace drawer, except the constant unit position updates.
-  if (mode !== 'reset' && ev && ev.type !== 'unit.updated') {
+  // Every backend event also streams into the Agent trace drawer, except the constant unit position updates and the word by word transcript partials (the final transcript is kept).
+  if (mode !== 'reset' && ev && ev.type !== 'unit.updated' && ev.type !== 'call.transcript.partial') {
     try { useTraceStore.getState().log(`[Backend] ${String(ev.type)}  ${describe({ n: 0, wall, mode, ev })}`.trimEnd()); } catch { /* the trace is a convenience */ }
   }
 }
