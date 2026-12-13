@@ -1,0 +1,103 @@
+# CIRO-PAK build log
+
+Team Quadbyte, BuilderSpace Challenge 2026. This is the running record of what was built, when, and what is real versus simulated. It is updated with every feature so the demo video, the report and the LinkedIn post all draw from one source. All times are Pakistan time.
+
+## In one paragraph
+
+CIRO-PAK is a 911 style crisis dispatch console for Pakistani cities. A call comes in, a team of Gemini agents triages it, compares real road routes, picks units from a real map based fleet and dispatches them, while a human operator watches every step and can override. Cameras, voice reports, hospital capacity and live hazard data feed the same console. It runs from one codebase on two hosts, Google Cloud Run and Vercel.
+
+## Timeline
+
+| When | What happened |
+|---|---|
+| 15 to 21 May | Earlier prototype, outside the sprint. React, Vite and Capacitor app, 16 Pakistani cities, a Cloud Run proxy, an Android APK and routing through OSRM. |
+| 10 Dec evening | Sprint starts. Responsive layout, a live FastAPI call to dispatch pipeline, local Whisper and a free model default. |
+| 11 Dec | Camera verification wired into the pipeline, a real YOLOv4 tiny detector, a black and amber console theme. In the evening the whole console was rebuilt on an event sourced store with a pure reducer, a WebSocket feed with sequence numbers, and tasks T-01 to T-20. |
+| 12 Dec early hours | Tasks T-21 to T-42. Live call card, rule extractor with a 40 transcript golden set, landmark gazetteer, dispatch optimiser, credibility and priority scoring, camera catalogue and view cones, burst voting, watch mode, training score, situation brief and coach. |
+| 12 Dec morning | Incident simulator, the CCTV speeding flow with real footage and real detections, road routes from OSRM, automatic response to every incident. Gemini agents for triage, dispatch and verification. Firebase and Firestore. |
+| 12 Dec afternoon | Commander agent with a Gemini tool calling loop. Multi agent team where the commander spawns an intel agent and one specialist per unit type, plus a verifier. Real OpenStreetMap fleet, Firestore agent runs, Google Routes, BigQuery analytics, Gemma fallback, Gemini vision camera check and voice reports. |
+| 13 Dec early hours | Map camera markers, hospital bed badges, a live System view. Vercel twin deployment, a polling feed so the console goes live there, a parity checker and a version endpoint. Google Cloud billing closed, so the Vercel copy became the live deployment. |
+| 13 Dec morning | Full test of every screen and every incident type on the live site. Found and fixed Gemini inventing a voice report from a plain tone. Fixed the System view naming the wrong host and a card hidden by the call panel. |
+| 13 Dec morning, in progress | Live hazard feeds, daily satellite imagery, a past present future time bar with an event log, duplicate caller merging, road closures, hospital diversion and surge mode. |
+
+## Features
+
+### Call to dispatch
+- Live call card with a streaming transcript and extraction rows for type, location, injured and hazards.
+- Rule extractor with a traceability check and a 40 transcript golden test set.
+- Landmark gazetteer for Karachi and Islamabad with a rate limited Nominatim fallback.
+- Credibility, priority and deadline scoring with plain language reasons.
+- Dispatch optimiser with preemption rules and reasons an operator can read.
+- Real road routes from OSRM, with Google Routes first when a key is present.
+
+### The agent team
+- A commander that plans, calls tools and finishes with a decision.
+- An intel agent, one specialist per unit type and a verifier, run in parallel.
+- Tools for asking intel, asking a specialist, dispatching a unit and requesting human review.
+- A live Agent Trace drawer and a System view that lights up as agents work.
+- Falls back to Gemma, then to rules, so a dispatch always happens.
+- Runs on both Vercel and Cloud Run.
+
+### Console
+- Incident queue with priority order, deadline rings and need chips.
+- Context panel with Overview, Camera, Units and Log tabs.
+- Unit tray with click and drag dispatch and keyboard shortcuts.
+- Six simulated incident types, a CCTV speeding flow with auto dispatch of police.
+- Analytics, signals, crises and resources panels, an after action report and a training score.
+- Dark and satellite map styles, a phone layout and sound alerts.
+
+### Cameras and vision
+- 15 camera markers on the map with view cones. Seven are Karachi demo placements with real traffic stills.
+- Camera check with Gemini vision that says what it sees and whether it matches the call.
+- Real YOLO detections on real traffic footage, with speed estimates marked as rough.
+- Watch mode loop with a CPU budget.
+
+### Voice
+- Spoken report in Urdu, Roman Urdu or English, transcribed and extracted by Gemini, then located by the gazetteer.
+- Rejects clips with no speech instead of inventing a report.
+
+### Hospitals
+- Hospital badges on the map coloured by ER capacity. Positions are real, from OpenStreetMap. Bed counts are simulated and labelled so.
+
+### Backend and platform
+- FastAPI orchestrator with an event bus, sequence numbers and replay.
+- Firestore run history and BigQuery analytics, off unless enabled.
+- Two deployments from one codebase, Cloud Run and Vercel, with a parity checker.
+
+### Quality
+- 180 backend tests and 131 frontend tests pass.
+- Type checked, with every deploy verified on the live site.
+
+## Real versus simulated
+
+| Thing | Status |
+|---|---|
+| Road routes and distances | Real, from OSRM or Google Routes |
+| Fleet positions | Real station positions from OpenStreetMap |
+| Hospital positions | Real, from OpenStreetMap |
+| Hospital bed counts | Simulated and labelled |
+| Emergency calls | Scripted and marked simulated |
+| Camera stills | Real Karachi traffic frames with demo placement, CC BY 4.0 |
+| CCTV footage and detections | Real footage, real YOLO detections |
+| Agent decisions | Real Gemini calls |
+| Voice reports | Real Gemini transcription |
+
+## Problems met and how they were solved
+
+- Gemini 2.0 and 2.5 flash were closed to new keys, so the default became the flash lite model and Gemma became the fallback.
+- The fleet only loaded when the WebSocket connected, which would have left the Vercel copy without its 108 real units. A polling feed was added that loads the same events and seeds the fleet.
+- Google Cloud billing closed the day before the deadline. A second deployment on Vercel now runs the same code, so both hosts stay identical and neither depends on the other.
+- Gemini invented a fire report from a plain tone. The prompt now forbids guessing and the backend rejects empty transcripts.
+- A card was hidden under the call panel and the System view named the wrong host. Both fixed and checked live.
+
+## Numbers for the video
+
+- 260 commits in the repository, with sprint history from 10 December.
+- 6 incident types, 5 handled at once in testing.
+- 112 resources, 108 units in the seeded fleet, 15 camera markers.
+- 180 backend tests, 131 frontend tests.
+- Two hosts, one codebase.
+
+## Added in the final stretch
+
+This section is filled in as each feature lands and is checked live.

@@ -416,6 +416,25 @@ def build_router() -> APIRouter:
         from . import bigquery_sink
         return await bigquery_sink.analytics()
 
+    @router.get("/api/hazards")
+    async def hazards_now(lat: float = 24.8607, lon: float = 67.0011) -> dict[str, Any]:
+        """Real rain, temperature and earthquake data for a place, with the alerts it implies."""
+        from . import hazards
+        return await hazards.current(max(-90.0, min(90.0, lat)), max(-180.0, min(180.0, lon)))
+
+    @router.get("/api/hazards/rain")
+    async def hazards_rain(date: str, lat: float = 24.8607, lon: float = 67.0011) -> dict[str, Any]:
+        """Real hourly rain for one past day from the Open-Meteo archive."""
+        from datetime import date as _date
+        from . import hazards
+        try:
+            day = _date.fromisoformat(date)
+            return await hazards.rain_on(max(-90.0, min(90.0, lat)), max(-180.0, min(180.0, lon)), day)
+        except ValueError as exc:
+            raise HTTPException(400, {"error": str(exc)})
+        except Exception as exc:
+            raise HTTPException(502, {"error": "rain archive unavailable", "detail": str(exc)[:160]})
+
     @router.get("/api/version")
     async def version() -> dict[str, Any]:
         """Which commit and which host answered. The parity check compares this across deployments."""
