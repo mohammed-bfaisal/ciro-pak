@@ -26,7 +26,7 @@ const liveDataRows: Array<{
   {
     key: 'preferBackendData',
     title: 'Prefer backend data',
-    description: 'Use the Cloud Run API first, then fall back locally if it is unavailable.',
+    description: 'Use the backend API first, then fall back locally if it is unavailable.',
     icon: <DatabaseZap size={16} />,
   },
   {

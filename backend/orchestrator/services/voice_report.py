@@ -17,7 +17,9 @@ SYSTEM = ('You are an emergency call taker in Pakistan. Listen to the caller. Th
           '{"transcript":"what was said, in the original language","english":"English translation",'
           '"language":"ur"|"en"|"mixed","type":one of ' + str(TYPES).replace("'", '"') + ','
           '"place":"the place or landmark named, else empty","injured":"what was said about injured people, else empty",'
-          '"hazards":"hazards mentioned, else empty","severity":"low"|"medium"|"high"|"critical","summary":"one short sentence"}.')
+          '"hazards":"hazards mentioned, else empty","severity":"low"|"medium"|"high"|"critical","summary":"one short sentence"}. '
+          'If the clip has no clear human speech, such as silence, a tone, music or noise, return an empty transcript, '
+          'type "unknown" and an empty summary. Never guess or invent a report that was not spoken.')
 
 
 async def analyse(audio: bytes, mime: str, city: str = "karachi") -> dict[str, Any]:
@@ -36,6 +38,8 @@ async def analyse(audio: bytes, mime: str, city: str = "karachi") -> dict[str, A
         detail = getattr(getattr(exc, "response", None), "text", "") or str(exc) or type(exc).__name__
         logger.warning("voice report failed, %s %s", exc, detail[:300])
         return {"ok": False, "error": "Gemini could not process the audio", "detail": detail[:200]}
+    if not str(out.get("transcript") or "").strip():
+        return {"ok": False, "error": "No speech heard in the clip, record again closer to the microphone"}
     t = out.get("type") if out.get("type") in TYPES else "unknown"
     sev = out.get("severity") if out.get("severity") in SEVERITIES else "medium"
     place_text = str(out.get("place") or "").strip()

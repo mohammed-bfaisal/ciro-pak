@@ -38,6 +38,17 @@ def test_voice_report_extracts_and_geocodes(monkeypatch):
     assert out["location"] and out["location"]["source"] == "gazetteer"
 
 
+def test_voice_report_rejects_a_clip_with_no_speech(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+
+    async def fake(system, prompt, data, mime, **kw):
+        assert "Never guess" in system
+        return {"transcript": "", "english": "", "language": "en", "type": "unknown", "place": "", "severity": "medium", "summary": "", "_model": "gemini-x"}
+    monkeypatch.setattr(gemini, "agenerate_media_json", fake)
+    out = asyncio.run(voice_report.analyse(b"x" * 2000, "audio/wav", "karachi"))
+    assert out["ok"] is False and "No speech" in out["error"]
+
+
 def test_voice_endpoint_rejects_empty_and_needs_key(monkeypatch):
     from orchestrator.app import create_app
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
