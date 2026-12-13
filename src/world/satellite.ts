@@ -7,13 +7,13 @@ export interface SatLayer {
   note: string;
   gibs: string;
   matrix: string;
-  ext: 'jpg' | 'png';
+  ext: 'jpeg' | 'png';
   maxzoom: number;
   opacity: number;
 }
 
 export const SAT_LAYERS: SatLayer[] = [
-  { id: 'truecolor', label: 'True colour', note: 'VIIRS true colour, about 250 m a pixel, one pass a day.', gibs: 'VIIRS_SNPP_CorrectedReflectance_TrueColor', matrix: 'GoogleMapsCompatible_Level9', ext: 'jpg', maxzoom: 9, opacity: 0.9 },
+  { id: 'truecolor', label: 'True colour', note: 'VIIRS true colour, about 250 m a pixel, one pass a day.', gibs: 'VIIRS_SNPP_CorrectedReflectance_TrueColor', matrix: 'GoogleMapsCompatible_Level9', ext: 'jpeg', maxzoom: 9, opacity: 0.9 },
   { id: 'fires', label: 'Active fires', note: 'VIIRS thermal anomalies, 375 m, the fires seen that day.', gibs: 'VIIRS_SNPP_Thermal_Anomalies_375m_All', matrix: 'GoogleMapsCompatible_Level8', ext: 'png', maxzoom: 8, opacity: 1 },
   { id: 'rain', label: 'Rain rate', note: 'NASA IMERG rainfall, about 10 km, from satellite microwave sensors.', gibs: 'IMERG_Precipitation_Rate', matrix: 'GoogleMapsCompatible_Level6', ext: 'png', maxzoom: 6, opacity: 0.75 },
 ];
@@ -42,4 +42,21 @@ export function clampDay(day: string, now: Date = new Date()): string {
   return day;
 }
 
-export const STORM_DAY_HINT = '2022-08-26';
+export const STORM_DAY_HINT = '2022-07-25';
+
+/** One small tile over Pakistan. If it exists for a day, the layer has an image for that day. */
+export function probeTileUrl(layer: SatLayer, day: string): string {
+  const z = 3;
+  return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${layer.gibs}/default/${day}/${layer.matrix}/${z}/3/5.${layer.ext}`;
+}
+
+/** The newest day with an image. GIBS can run days or weeks behind, so look back from yesterday a few days at a time. */
+export async function latestDay(layer: SatLayer, check: (url: string) => Promise<boolean>, now: Date = new Date(), maxBack = 70): Promise<string | null> {
+  for (let start = 1; start <= maxBack; start += 6) {
+    const days = Array.from({ length: 6 }, (_, i) => isoDay(-(start + i), now));
+    const ok = await Promise.all(days.map((d) => check(probeTileUrl(layer, d)).catch(() => false)));
+    const hit = ok.indexOf(true);
+    if (hit >= 0) return days[hit];
+  }
+  return null;
+}

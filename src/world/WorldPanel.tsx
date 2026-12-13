@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useCityStore } from '../store/cityStore';
 import { CITY_COORDS } from '../constants/mapStyles';
 import { effectiveHazards, useHazardStore } from './hazardStore';
-import { SAT_LAYERS, STORM_DAY_HINT, clampDay, isoDay, satLayer } from './satellite';
+import { SAT_LAYERS, STORM_DAY_HINT, clampDay, isoDay, latestDay, satLayer } from './satellite';
 import { useWorldStore } from './worldStore';
 
 const LEVEL_TONE: Record<string, string> = { warning: 'border-red-400/50 bg-red-500/10 text-red-200', alert: 'border-red-400/50 bg-red-500/10 text-red-200', watch: 'border-amber-400/50 bg-amber-500/10 text-amber-200', notice: 'border-sky-400/40 bg-sky-500/10 text-sky-200' };
@@ -22,7 +22,7 @@ export function WorldPanel() {
   const city = useCityStore((s) => s.city);
   const [lon, lat] = CITY_COORDS[city].center;
   const { data, loading, error, demoStorm, setDemoStorm, load, rainDay, rainError, loadRainDay } = useHazardStore();
-  const { satOn, setSatOn, layer, setLayer, day, setDay } = useWorldStore();
+  const { satOn, setSatOn, layer, setLayer, day, setDay, latest, setLatest } = useWorldStore();
   const eff = effectiveHazards(data, demoStorm);
   const peak = Math.max(4, ...eff.hours.map((h) => h.mm));
   const sat = satLayer(layer);
@@ -31,6 +31,13 @@ export function WorldPanel() {
   useEffect(() => { void loadRainDay(day, lat, lon); }, [loadRainDay, day, lat, lon]);
 
   const pick = (offset: number) => setDay(isoDay(offset));
+  const newest = latest[layer];
+  useEffect(() => {
+    if (latest[layer] !== undefined) return;
+    const l = satLayer(layer);
+    void latestDay(l, (u) => fetch(u).then((r) => r.ok)).then((d) => { setLatest(layer, d); if (d && useWorldStore.getState().day > d) setDay(d); });
+  }, [layer, latest, setLatest]);
+  const missing = newest != null && day > newest;
 
   return (
     <div className="space-y-5 p-4 text-sm text-neutral-200">
@@ -86,10 +93,13 @@ export function WorldPanel() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input type="date" aria-label="Imagery day" value={day} min="2012-03-01" max={isoDay(-1)} onChange={(e) => { setDay(clampDay(e.target.value)); setSatOn(true); }}
             className="min-h-[36px] rounded-md border border-white/10 bg-[#111] px-2 text-xs text-neutral-100" />
+          {newest && <button type="button" onClick={() => { setDay(newest); setSatOn(true); }} className="min-h-[36px] rounded-md border border-white/10 px-2 text-xs hover:bg-white/10">Newest</button>}
           <button type="button" onClick={() => { pick(-1); setSatOn(true); }} className="min-h-[36px] rounded-md border border-white/10 px-2 text-xs hover:bg-white/10">Yesterday</button>
           <button type="button" onClick={() => { pick(-7); setSatOn(true); }} className="min-h-[36px] rounded-md border border-white/10 px-2 text-xs hover:bg-white/10">7 days ago</button>
-          <button type="button" onClick={() => { setDay(STORM_DAY_HINT); setLayer('truecolor'); setSatOn(true); }} className="min-h-[36px] rounded-md border border-white/10 px-2 text-xs hover:bg-white/10">Monsoon 2022</button>
+          <button type="button" onClick={() => { setDay(STORM_DAY_HINT); setLayer('truecolor'); setSatOn(true); }} className="min-h-[36px] rounded-md border border-white/10 px-2 text-xs hover:bg-white/10">Heavy rain 2022</button>
         </div>
+        {missing && <p className="mt-2 text-[11px] text-amber-300">No image for this day yet. NASA has published up to {newest} for this layer. Press Newest.</p>}
+        {newest === null && <p className="mt-2 text-[11px] text-amber-300">Could not reach NASA GIBS to check the newest image.</p>}
         <div className="mt-3 rounded-md border border-white/10 bg-white/[0.03] p-2 text-xs">
           <div className="text-neutral-500">Real rain recorded on {day} at {CITY_COORDS[city].label}</div>
           {rainDay ? <div className="mt-1 font-mono">{rainDay.total_mm} mm in the day, peak {rainDay.peak_mm_h} mm an hour{rainDay.peak_at ? ` around ${rainDay.peak_at.slice(-5)}` : ''}</div> : <div className="mt-1 text-neutral-500">{rainError ?? 'Loading'}</div>}
