@@ -70,3 +70,12 @@ def test_parse_json_takes_first_object_with_trailing_text():
     assert parse_json('Here it is ```json\n{"x": {"y": 2}}\n``` done') == {"x": {"y": 2}}
     data = {"candidates": [{"content": {"parts": [{"text": "thinking {not json", "thought": True}, {"text": '{"ok": true}'}]}}]}
     assert parse_json(_text_of(data)) == {"ok": True}
+
+
+def test_camera_vision_uses_the_named_camera():
+    from orchestrator.services import camera_vision
+    cam, covers = camera_vision.pick_camera(24.8738, 66.9990, "khi-cam-lyari")
+    assert cam["id"] == "khi-cam-lyari" and covers is True
+    other, _ = camera_vision.pick_camera(24.8738, 66.9990, "no-such-camera")
+    assert other is None or other["id"] != "no-such-camera"
+    assert (camera_vision.FRAMES / "khi-cam-lyari.jpg").exists()

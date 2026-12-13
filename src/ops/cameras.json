@@ -12,7 +12,8 @@
    "range_m": 600,
    "kind": "virtual",
    "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_01.jpg"
   },
   {
    "id": "khi-cam-clifton",
@@ -25,7 +26,8 @@
    "range_m": 600,
    "kind": "virtual",
    "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_05.jpg"
   },
   {
    "id": "khi-cam-korangi",
@@ -38,7 +40,8 @@
    "range_m": 600,
    "kind": "virtual",
    "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_09.jpg"
   },
   {
    "id": "khi-cam-tariq",
@@ -51,7 +54,8 @@
    "range_m": 600,
    "kind": "virtual",
    "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_13.jpg"
   },
   {
    "id": "isb-cam-g9",
@@ -64,7 +68,8 @@
    "range_m": 600,
    "kind": "virtual",
    "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_17.jpg"
   },
   {
    "id": "isb-cam-bluearea",
@@ -77,7 +82,8 @@
    "range_m": 600,
    "kind": "virtual",
    "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_21.jpg"
   },
   {
    "id": "isb-cam-expressway",
@@ -90,7 +96,106 @@
    "range_m": 600,
    "kind": "virtual",
    "licence": "Demo placeholder. Position is illustrative, there is no real feed. Clips pinned here must carry their own licence.",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_25.jpg"
+  },
+  {
+   "id": "khi-cam-karsaz",
+   "label": "Shahrah-e-Faisal at Karsaz (demo)",
+   "city": "karachi",
+   "lat": 24.8672,
+   "lon": 67.081,
+   "bearing_deg": 90,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placement. Position is illustrative, there is no real feed. Still from SATCS Karachi Traffic (Roboflow, CC BY 4.0).",
+   "feed_url": null,
+   "still": "karachi_02.jpg"
+  },
+  {
+   "id": "khi-cam-nipa",
+   "label": "NIPA Chowrangi (demo)",
+   "city": "karachi",
+   "lat": 24.919,
+   "lon": 67.097,
+   "bearing_deg": 180,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placement. Position is illustrative, there is no real feed. Still from SATCS Karachi Traffic (Roboflow, CC BY 4.0).",
+   "feed_url": null,
+   "still": "karachi_06.jpg"
+  },
+  {
+   "id": "khi-cam-nazimabad",
+   "label": "Nazimabad No. 1 (demo)",
+   "city": "karachi",
+   "lat": 24.912,
+   "lon": 67.03,
+   "bearing_deg": 270,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placement. Position is illustrative, there is no real feed. Still from SATCS Karachi Traffic (Roboflow, CC BY 4.0).",
+   "feed_url": null,
+   "still": "karachi_10.jpg"
+  },
+  {
+   "id": "khi-cam-lyari",
+   "label": "Lyari Expressway (demo)",
+   "city": "karachi",
+   "lat": 24.8738,
+   "lon": 66.999,
+   "bearing_deg": 270,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placement. Position is illustrative, there is no real feed. Still from SATCS Karachi Traffic (Roboflow, CC BY 4.0).",
+   "feed_url": null,
+   "still": "karachi_14.jpg"
+  },
+  {
+   "id": "khi-cam-numaish",
+   "label": "M.A. Jinnah Road at Numaish (demo)",
+   "city": "karachi",
+   "lat": 24.8737,
+   "lon": 67.0355,
+   "bearing_deg": 270,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placement. Position is illustrative, there is no real feed. Still from SATCS Karachi Traffic (Roboflow, CC BY 4.0).",
+   "feed_url": null,
+   "still": "karachi_18.jpg"
+  },
+  {
+   "id": "khi-cam-seaview",
+   "label": "Sea View (demo)",
+   "city": "karachi",
+   "lat": 24.801,
+   "lon": 67.029,
+   "bearing_deg": 180,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placement. Position is illustrative, there is no real feed. Still from SATCS Karachi Traffic (Roboflow, CC BY 4.0).",
+   "feed_url": null,
+   "still": "karachi_22.jpg"
+  },
+  {
+   "id": "khi-cam-airport",
+   "label": "Airport Road (demo)",
+   "city": "karachi",
+   "lat": 24.905,
+   "lon": 67.158,
+   "bearing_deg": 90,
+   "fov_deg": 90,
+   "range_m": 600,
+   "kind": "virtual",
+   "licence": "Demo placement. Position is illustrative, there is no real feed. Still from SATCS Karachi Traffic (Roboflow, CC BY 4.0).",
+   "feed_url": null,
+   "still": "karachi_26.jpg"
   },
   {
    "id": "demo-phone",
@@ -103,7 +208,8 @@
    "range_m": 600,
    "kind": "phone",
    "licence": "Own device, team owned",
-   "feed_url": null
+   "feed_url": null,
+   "still": "karachi_29.jpg"
   }
  ]
 }

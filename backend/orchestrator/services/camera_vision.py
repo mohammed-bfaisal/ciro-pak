@@ -30,12 +30,16 @@ def _dist_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * 6371000.0 * math.asin(min(1.0, math.sqrt(h)))
 
 
-def pick_camera(lat: float, lon: float) -> tuple[dict | None, bool]:
-    """A camera whose cone covers the point, else the nearest within 3 km. Returns (camera, covers)."""
+def pick_camera(lat: float, lon: float, camera_id: str | None = None) -> tuple[dict | None, bool]:
+    """The named camera, else one whose cone covers the point, else the nearest within 3 km. Returns (camera, covers)."""
     try:
         cams = camera_catalog.load()
     except Exception:
         return None, False
+    if camera_id:
+        named = next((c for c in cams if c["id"] == camera_id), None)
+        if named:
+            return named, camera_catalog.covers(named, lat, lon, camera_catalog.DEFAULT_RADIUS_M)
     cover = camera_catalog.select_cameras(lat, lon, cams)
     if cover:
         return cover[0], True
@@ -45,8 +49,9 @@ def pick_camera(lat: float, lon: float) -> tuple[dict | None, bool]:
     return None, False
 
 
-async def look(lat: float, lon: float, incident_type: str | None = None, description: str | None = None) -> dict[str, Any]:
-    cam, covers = pick_camera(lat, lon)
+async def look(lat: float, lon: float, incident_type: str | None = None, description: str | None = None,
+               camera_id: str | None = None) -> dict[str, Any]:
+    cam, covers = pick_camera(lat, lon, camera_id)
     if not cam:
         return {"camera": None, "note": "no camera within 3 km"}
     frame = FRAMES / f"{cam['id']}.jpg"

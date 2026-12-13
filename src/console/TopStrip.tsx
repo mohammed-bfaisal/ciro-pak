@@ -1,4 +1,4 @@
-import { FileText, Globe2, LayoutGrid, Map as MapIcon, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
+import { FileText, Globe2, Network, LayoutGrid, Map as MapIcon, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCityStore } from '../store/cityStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -88,6 +88,9 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
         </button>
         <button type="button" onClick={() => openDrawer('trace')} aria-label="Agent trace" className="hidden h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10 md:flex">
           <Terminal size={16} />
+        </button>
+        <button type="button" onClick={() => openDrawer('system')} aria-label="System view" title="System view, the live backend" className="hidden h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10 md:flex">
+          <Network size={16} />
         </button>
         <Link to="/report" aria-label="After-action report" title="After-action report" className="flex h-11 w-11 items-center justify-center rounded-md text-neutral-300 hover:bg-white/10">
           <FileText size={16} />

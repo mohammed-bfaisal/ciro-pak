@@ -5,7 +5,7 @@ import { bearingDeg, distanceM } from './units/geometry';
 
 export interface Camera {
   id: string; label: string; city: string; lat: number; lon: number;
-  bearing_deg: number; fov_deg: number; range_m: number; kind: string; licence: string; feed_url: string | null;
+  bearing_deg: number; fov_deg: number; range_m: number; kind: string; licence: string; feed_url: string | null; still?: string;
 }
 
 /** FR-CAM-001. A camera with no licence is never shown or sampled. */

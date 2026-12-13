@@ -19,7 +19,7 @@ export type CommanderEvent =
   | (A & { type: 'flag'; text: string })
   | (A & { type: 'verifier'; approve: boolean; concerns: string[]; provider: string })
   | (A & { type: 'final'; provider: 'gemini' | 'agent' | 'fallback'; fallbackReason?: string; model?: string; dispatches: CommanderDispatch[];
-      flags: string[]; uncovered?: string[]; summary?: string; steps?: number; seconds?: number; agents?: string[] });
+      flags: string[]; uncovered?: string[]; summary?: string; steps?: number; seconds?: number; agents?: string[]; stored_in?: string });
 
 export type CommanderFinal = Extract<CommanderEvent, { type: 'final' }>;
 

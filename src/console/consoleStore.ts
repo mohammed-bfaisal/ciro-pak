@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { hasSoundPref, loadSoundPref, saveSoundPref } from '../sound/bank';
 
-export type DrawerName = 'trace' | 'settings' | 'options' | null;
+export type DrawerName = 'trace' | 'settings' | 'options' | 'system' | null;
 export type PanelTab = 'overview' | 'camera' | 'units' | 'log';
 
 interface ConsoleState {

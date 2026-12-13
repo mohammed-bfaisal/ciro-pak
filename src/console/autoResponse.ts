@@ -5,6 +5,7 @@
 //           Triage may ask the model for extra needs, it falls back to the rules when the model is not reachable.
 import { askAgent } from '../api/agents';
 import { runCommander, type CommanderEvent } from '../api/commander';
+import { useSystemStore } from './systemStore';
 import { useCityStore } from '../store/cityStore';
 import { useTraceStore } from '../store/traceStore';
 import { useOpsStore } from '../ops/opsStore';
@@ -217,6 +218,7 @@ export async function planAgents(incident: Incident, units: Record<string, UnitD
   useTraceStore.getState().log(`Incident ${incident.id}, ${incident.type.replace('_', ' ')} at ${incident.address_text ?? 'unknown place'}`);
   let fallbackReason = '';
   const final = await runCommander(snapshot, (e) => {
+    useSystemStore.getState().noteEvent(e);
     if (e.type === 'final' && e.provider === 'fallback') fallbackReason = e.fallbackReason ?? '';
     const line = traceLine(e, cs);
     if (line) {

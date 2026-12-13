@@ -394,7 +394,7 @@ def build_router() -> APIRouter:
             lat, lon = float(body["lat"]), float(body["lon"])
         except (KeyError, TypeError, ValueError):
             raise HTTPException(400, {"error": "lat and lon are required"})
-        return await camera_vision.look(lat, lon, body.get("type"), body.get("description"))
+        return await camera_vision.look(lat, lon, body.get("type"), body.get("description"), body.get("camera_id"))
 
     @router.get("/api/agents/gemma")
     async def gemma_check() -> dict[str, Any]:
