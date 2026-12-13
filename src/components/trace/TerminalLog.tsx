@@ -1,12 +1,34 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTraceStore } from '../../store/traceStore';
 import { colors } from '../../constants/colors';
+
+const CPS = 160; // characters per second for a line that arrives while the drawer is open
+
+/** Types a line out as it arrives. Lines that were already there when the drawer opened show at once. */
+function StreamLine({ text, live, color, onTick }: { text: string; live: boolean; color: string; onTick: () => void }) {
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [n, setN] = useState(live && !reduce ? 0 : text.length);
+  useEffect(() => {
+    if (!live || reduce) return;
+    let raf = 0; const t0 = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(text.length, Math.floor(((now - t0) / 1000) * CPS));
+      setN(k); onTick();
+      if (k < text.length) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [text, live, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span style={{ color, wordBreak: 'break-word' }}>{text.slice(0, n)}{n < text.length && <span className="terminal-cursor" />}</span>;
+}
 
 export function TerminalLog() {
   const logs = useTraceStore((s) => s.logs);
   const isRunning = useTraceStore((s) => s.isRunning);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const initial = useRef(logs.length);
+  const toBottom = () => { if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight; };
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -46,7 +68,7 @@ export function TerminalLog() {
               className="py-0.5 flex"
             >
               <span style={{ color: colors.amber, marginRight: 8 }}>{'>'}</span>
-              <span style={{ color: getLineColor(line), wordBreak: 'break-word' }}>{line}</span>
+              <StreamLine text={line} live={i >= initial.current} color={getLineColor(line)} onTick={toBottom} />
             </motion.div>
           ))}
           {isRunning && (

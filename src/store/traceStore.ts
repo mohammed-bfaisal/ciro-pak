@@ -15,6 +15,10 @@ interface TraceState {
   reset: () => void;
 }
 
+const stamp = () => new Date().toLocaleTimeString('en-GB', { hour12: false });
+const MAX_LINES = 600;
+const cap = (l: string[]) => (l.length > MAX_LINES ? l.slice(l.length - MAX_LINES) : l);
+
 export const useTraceStore = create<TraceState>((set) => ({
   workplan: null,
   isRunning: false,
@@ -45,7 +49,7 @@ export const useTraceStore = create<TraceState>((set) => ({
   },
 
   startPhase: (name, tasks) => {
-    const ts = new Date().toISOString().slice(11, 19);
+    const ts = stamp();
     const phase: WorkplanPhase = {
       name,
       tasks,
@@ -62,7 +66,7 @@ export const useTraceStore = create<TraceState>((set) => ({
   },
 
   log: (message) => {
-    const ts = new Date().toISOString().slice(11, 19);
+    const ts = stamp();
     set((state) => {
       const phases = state.workplan?.phases ? [...state.workplan.phases] : [];
       const lastPhase = phases[phases.length - 1];
@@ -73,14 +77,14 @@ export const useTraceStore = create<TraceState>((set) => ({
         };
       }
       return {
-        logs: [...state.logs, `[${ts}]   ${message}`],
+        logs: cap([...state.logs, `[${ts}]   ${message}`]),
         workplan: state.workplan ? { ...state.workplan, phases } : state.workplan,
       };
     });
   },
 
   completePhase: (name, durationMs) => {
-    const ts = new Date().toISOString().slice(11, 19);
+    const ts = stamp();
     set((state) => {
       const phases = state.workplan?.phases.map((p) =>
         p.name === name ? { ...p, status: 'complete' as const, durationMs } : p
@@ -94,7 +98,7 @@ export const useTraceStore = create<TraceState>((set) => ({
   },
 
   failPhase: (name) => {
-    const ts = new Date().toISOString().slice(11, 19);
+    const ts = stamp();
     set((state) => {
       const phases = state.workplan?.phases.map((p) =>
         p.name === name ? { ...p, status: 'failed' as const } : p
@@ -108,7 +112,7 @@ export const useTraceStore = create<TraceState>((set) => ({
   },
 
   finalise: () => {
-    const ts = new Date().toISOString().slice(11, 19);
+    const ts = stamp();
     set((state) => ({
       workplan: state.workplan
         ? { ...state.workplan, completedAt: new Date().toISOString() }

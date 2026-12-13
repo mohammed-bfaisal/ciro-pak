@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { initialOpsState, opsReducer, type OpsState } from '../ops/reducer';
 import type { OpsEvent } from '../ops/types';
+import { useTraceStore } from '../store/traceStore';
 
 export type JournalMode = 'apply' | 'local' | 'reset';
 export interface JournalEntry {
@@ -25,6 +26,10 @@ export function record(mode: JournalMode, ev?: Record<string, unknown>, wall: nu
   if (entries.length >= MAX_ENTRIES) return;
   entries.push({ n: entries.length + 1, wall, mode, ev });
   useJournalStore.setState({ count: entries.length });
+  // Every backend event also streams into the Agent trace drawer, except the constant unit position updates.
+  if (mode !== 'reset' && ev && ev.type !== 'unit.updated') {
+    try { useTraceStore.getState().log(`[Backend] ${String(ev.type)}  ${describe({ n: 0, wall, mode, ev })}`.trimEnd()); } catch { /* the trace is a convenience */ }
+  }
 }
 
 export function clearJournal(): void {
