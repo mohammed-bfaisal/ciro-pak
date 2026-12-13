@@ -89,7 +89,7 @@ export function ConsolePage() {
       <CallCard />
       <CctvPanel />
       <MapLayerChips className="absolute bottom-[100px] left-[336px] z-20 hidden md:flex" />
-      <MapInfoCard className="absolute bottom-[140px] left-[336px] z-20 hidden w-[300px] md:block" />
+      <MapInfoCard className="absolute bottom-[140px] left-[336px] z-40 hidden max-h-[calc(100%-13rem)] w-[300px] overflow-y-auto md:block" />
       <ContextPanel className="absolute inset-x-0 bottom-[88px] z-20 max-h-[45dvh] rounded-t-xl border-t border-white/10 bg-[#080808]/95 backdrop-blur md:inset-x-auto md:right-0 md:top-12 md:max-h-none md:w-[380px] md:rounded-none md:border-l md:border-t-0" />
       <UnitTray className="absolute inset-x-0 bottom-0 z-10 h-[88px] border-t border-white/10 bg-[#080808]/90 backdrop-blur" />
       <IncidentQueue feed={mode} className="absolute inset-x-0 top-12 z-10 border-b border-white/10 bg-[#080808]/85 backdrop-blur md:bottom-[88px] md:right-auto md:w-80 md:border-b-0 md:border-r" />

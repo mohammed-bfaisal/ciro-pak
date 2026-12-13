@@ -41,6 +41,9 @@ const DOT: Record<Health, string> = { ok: '#34d399', down: '#f87171', unknown: '
 
 export function SystemPanel() {
   const s = useSystemStore();
+  const host = s.health.host;
+  const hostLabel = host === 'vercel' ? 'Vercel function, FastAPI' : host === 'cloud-run' ? 'Cloud Run service ciro-api, FastAPI' : 'Backend service, FastAPI';
+  const backendSub = host === 'vercel' ? 'FastAPI on Vercel' : host === 'cloud-run' ? 'FastAPI on Cloud Run' : 'FastAPI';
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     void useSystemStore.getState().refreshHealth();
@@ -66,7 +69,7 @@ export function SystemPanel() {
       <svg viewBox="0 0 560 500" className="w-full" role="img" aria-label="Live diagram of the backend. Lines light up as the agent team works.">
         <style>{'@keyframes ciro-dash{to{stroke-dashoffset:-16}} .ciro-live{stroke-dasharray:5 4;animation:ciro-dash .6s linear infinite} @media (prefers-reduced-motion:reduce){.ciro-live{animation:none}}'}</style>
         <rect x="4" y="80" width="470" height="325" rx="10" fill="none" stroke="#2a2a2a" strokeDasharray="4 4" />
-        <text x="14" y="96" fontSize="10" fill="#737373">Cloud Run service ciro-api, FastAPI</text>
+        <text x="14" y="96" fontSize="10" fill="#737373">{hostLabel}</text>
         <rect x="26" y="341" width="432" height="1.5" fill={gemLive ? VIOLET : '#2c2c2c'} opacity={gemLive ? 0.9 : 1} />
         <rect x="128" y="364" width="234" height="1.5" fill={routeLive ? GREEN : '#2c2c2c'} />
         <path d="M150,345 V435" stroke={gemLive ? VIOLET : '#2c2c2c'} strokeWidth="1.5" fill="none" className={gemLive ? 'ciro-live' : ''} />
@@ -80,7 +83,7 @@ export function SystemPanel() {
           const done = stat?.doneAt !== undefined && !on;
           const stroke = on ? AMBER : done ? '#34d399' : '#3a3a3a';
           const sub = AGENTS.includes(n.id) && n.id !== 'commander'
-            ? (stat ? (stat.doneAt ? `${stat.steps} steps` : 'working') : 'idle') : n.sub;
+            ? (stat ? (stat.doneAt ? `${stat.steps} steps` : 'working') : 'idle') : n.id === 'backend' ? backendSub : n.sub;
           const hl = healthOf(n.id);
           return (
             <g key={n.id}>

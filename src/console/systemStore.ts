@@ -11,7 +11,7 @@ export type Health = 'ok' | 'down' | 'unknown';
 export interface AgentStat { steps: number; source?: 'gemini' | 'code'; startedAt?: number; doneAt?: number }
 export interface FeedItem { at: number; node: NodeId; text: string }
 export interface RunInfo { seconds?: number; agents: number; model?: string; dispatches: number; storedIn: string[]; provider: string }
-export interface HealthState { backend: Health; gemini: Health; firestore: Health; bigquery: Health; model?: string; checkedAt?: number }
+export interface HealthState { backend: Health; gemini: Health; firestore: Health; bigquery: Health; model?: string; host?: string; checkedAt?: number }
 
 const AGENT_NODES: NodeId[] = ['commander', 'intel', 'fire_truck', 'ambulance', 'police_unit', 'other', 'verifier'];
 const SPECIALIST_NODES = ['fire_truck', 'ambulance', 'police_unit'];
@@ -125,7 +125,7 @@ export const useSystemStore = create<SystemState>((set, get) => ({
     const getJson = async (path: string): Promise<Record<string, unknown> | null> => {
       try { const r = await fetch(apiUrl(path, base)); return r.ok ? ((await r.json()) as Record<string, unknown>) : null; } catch { return null; }
     };
-    const [h, a, st] = await Promise.all([getJson('/api/health'), getJson('/api/agents'), getJson('/api/storage')]);
+    const [h, a, st, ver] = await Promise.all([getJson('/api/health'), getJson('/api/agents'), getJson('/api/storage'), getJson('/api/version')]);
     const flag = (v: unknown): Health => (v === true ? 'ok' : v === false ? 'down' : 'unknown');
     set({ health: {
       backend: h ? 'ok' : 'down',
@@ -133,6 +133,7 @@ export const useSystemStore = create<SystemState>((set, get) => ({
       firestore: st ? flag(st.firestore) : 'unknown',
       bigquery: st ? flag(st.bigquery) : 'unknown',
       model: typeof a?.model === 'string' ? a.model : undefined,
+      host: typeof ver?.host === 'string' ? ver.host : undefined,
       checkedAt: Date.now(),
     } });
   },
