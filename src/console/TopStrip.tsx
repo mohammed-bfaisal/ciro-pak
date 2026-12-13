@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileText, Globe2, Satellite, Network, LayoutGrid, Map as MapIcon, Settings, Terminal, TrendingDown, TrendingUp, Minus, Volume2, VolumeX } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCityStore } from '../store/cityStore';
@@ -10,7 +11,8 @@ import type { City } from '../types';
 import { useConsoleStore } from './consoleStore';
 import { SimMenu } from './SimMenu';
 import { VoiceReportButton } from './VoiceReportButton';
-import { formatClock, shiftSeconds, worstHealth } from './format';
+import { derivedPressure, formatClock, shiftSeconds, worstHealth } from './format';
+import { useJournalStore } from '../time/journal';
 
 const MODE_STYLE: Record<string, string> = {
   live: 'border-red-400/60 bg-red-400/10 text-red-300',
@@ -21,6 +23,8 @@ const HEALTH_DOT = { ok: 'bg-emerald-400', degraded: 'bg-amber-400', down: 'bg-r
 const HEALTH_LABEL = { ok: 'All sources healthy', degraded: 'A source is degraded', down: 'A source is down' } as const;
 
 /** 48 px strip across the top of the console (spec 11.2). */
+const shiftHasServer = (p: { value: number }) => p.value > 0;
+
 export function TopStrip({ feed }: { feed: FeedMode }) {
   const city = useCityStore((s) => s.city);
   const mapStyle = useSettingsStore((s) => s.mapStyle);
@@ -28,7 +32,16 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
   const setCity = useCityStore((s) => s.setCity);
   const shift = useOpsStore((s) => s.shift);
   const lastAt = useOpsStore((s) => s.lastAt);
-  const pressure = useOpsStore((s) => s.pressure);
+  const serverPressure = useOpsStore((s) => s.pressure);
+  const incidents = useOpsStore((s) => s.incidents);
+  const startedAt = useJournalStore((s) => s.startedAt);
+  const [tick, setTick] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const derived = useMemo(() => derivedPressure(Object.values(incidents)), [incidents]);
+  const prev = useRef(derived);
+  const derivedTrend: -1 | 0 | 1 = derived > prev.current ? 1 : derived < prev.current ? -1 : 0;
+  useEffect(() => { prev.current = derived; }, [derived]);
+  const pressure = shiftHasServer(serverPressure) ? serverPressure : { value: derived, trend: derivedTrend };
   const sources = useOpsStore((s) => s.sources);
   const report = useOpsStore((s) => s.report);
   const soundOn = useConsoleStore((s) => s.soundOn);
@@ -56,13 +69,13 @@ export function TopStrip({ feed }: { feed: FeedMode }) {
         onChange={(e) => setCity(e.target.value as City)}
         className="hidden rounded-md border border-white/10 bg-[#111] px-2 py-1 text-xs sm:block text-neutral-100 outline-none focus:border-amber-500"
       >
-        {Object.entries(CITY_COORDS).map(([key, c]) => (
+        {Object.entries(CITY_COORDS).filter(([key]) => key === 'karachi' || key === 'islamabad').map(([key, c]) => (
           <option key={key} value={key}>{c.label}</option>
         ))}
       </select>
 
       <div className="ml-auto flex items-center gap-4 text-xs text-neutral-300">
-        <span title="Shift clock" className="font-mono tabular-nums">{formatClock(shiftSeconds(shift?.started_at, lastAt))}</span>
+        <span title="Shift clock" className="font-mono tabular-nums">{formatClock(shift ? shiftSeconds(shift.started_at, lastAt) : (tick - startedAt) / 1000)}</span>
         <span title="City pressure" className="flex items-center gap-1.5">
           <span className="hidden text-neutral-500 sm:inline">Pressure</span>
           <span className="font-mono tabular-nums text-neutral-100">{Math.round(pressure.value)}</span>

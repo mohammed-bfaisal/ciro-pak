@@ -76,3 +76,16 @@ def test_routes_validate_the_date(monkeypatch):
     c = TestClient(create_app())
     assert c.get("/api/hazards/rain", params={"date": "not-a-date"}).status_code == 400
     assert c.get("/api/hazards/rain", params={"date": "2999-01-01"}).status_code == 400
+
+
+def test_describe_gives_one_line_for_the_agents():
+    from orchestrator.services import hazards
+    line = hazards.describe({"now": {"temp": 18.7, "mm": 0}, "forecast": [{"mm": 0.3}, {"mm": 1.2}], "alerts": [{"text": "Heat watch."}]})
+    assert "19 C" in line and "peak 1.2 mm" in line and "Heat watch." in line
+
+
+def test_camera_vision_hazard_string_is_not_split_into_letters():
+    from orchestrator.services.camera_vision import _as_list
+    assert _as_list("none") == []
+    assert _as_list("fire near the road") == ["fire near the road"]
+    assert _as_list(["smoke", ""]) == ["smoke"]

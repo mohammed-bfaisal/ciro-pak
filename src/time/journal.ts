@@ -41,7 +41,7 @@ export function replayTo(list: JournalEntry[], t: number): OpsState {
     if (e.mode === 'reset') { s = initialOpsState; continue; }
     if (!e.ev) continue;
     if (e.mode === 'apply') { s = opsReducer(s, e.ev as unknown as OpsEvent); continue; }
-    const ev = { ...e.ev, seq: s.lastSeq + 1, at: s.lastAt ?? new Date(e.wall).toISOString() } as unknown as OpsEvent;
+    const ev = { ...e.ev, seq: s.lastSeq + 1, at: new Date(e.wall).toISOString() } as unknown as OpsEvent;
     const next = opsReducer(s, ev);
     s = { ...next, lastSeq: s.lastSeq, gap: s.gap };
   }

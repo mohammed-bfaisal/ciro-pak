@@ -69,6 +69,14 @@ async def look(lat: float, lon: float, incident_type: str | None = None, descrip
         return {**base, "note": "vision call failed"}
     return {**base, "vision_model": out.pop("_model", None),
             "sees": [str(x)[:60] for x in (out.get("sees") or [])][:6],
-            "hazards": [str(x) for x in (out.get("hazards") or [])][:4],
+            "hazards": _as_list(out.get("hazards"))[:4],
             "matches_report": out.get("matches_report") if out.get("matches_report") in ("yes", "no", "unclear") else "unclear",
             "traffic": out.get("traffic"), "note": str(out.get("note") or "")[:200]}
+
+
+def _as_list(value) -> list[str]:
+    """Gemini sometimes answers a list field with a plain string such as "none". Never split that into letters."""
+    if isinstance(value, (list, tuple)):
+        return [str(x) for x in value if str(x).strip()]
+    text = str(value or "").strip()
+    return [] if text.lower() in ("", "none", "n/a", "no", "null") else [text]

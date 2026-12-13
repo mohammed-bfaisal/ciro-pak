@@ -127,3 +127,15 @@ This section is filled in as each feature lands and is checked live.
 - Surge mode. A menu item sends 10 calls 1.2 seconds apart with fast rules based dispatch, to show the console under load.
 - 13 new tests. Frontend total is 157.
 
+### Review fixes (13 Dec)
+
+- Operator notices now appear as a toast above the unit tray, where before they sat at the far end of the scrolling unit list and could not be seen.
+- The time bar sits under the CCTV panel so it no longer blocks the footage buttons.
+- Local events now carry the real clock time, so call cards clear, response times are right and the header clock runs. Header pressure is worked out from the open incidents when no server sends one.
+- The city list in the console shows only the cities with real fleet data, Karachi and Islamabad.
+- The event log hides unit position updates by default. They stay in the CSV and JSON exports.
+- Dispatch agents now read the live Open-Meteo conditions, rain, heat and quake alerts, instead of being told the weather was unknown.
+- Camera vision no longer splits a plain answer such as none into letters.
+- Unit tray sorts numerically. Time bar arrival chips show callsigns.
+- Tests added. Totals are now 190 backend and 160 frontend.
+

@@ -18,3 +18,11 @@ describe('format', () => {
     expect(worstHealth({ a: 'degraded', b: 'down' })).toBe('down');
   });
 });
+
+import { derivedPressure } from './format';
+describe('derivedPressure', () => {
+  it('adds open incidents by severity and caps at 100', () => {
+    expect(derivedPressure([{ status: 'new', severity: 'high' }, { status: 'dispatched', severity: 'medium' }, { status: 'resolved', severity: 'critical' }])).toBe(28);
+    expect(derivedPressure(Array.from({ length: 9 }, () => ({ status: 'new', severity: 'critical' })))).toBe(100);
+  });
+});

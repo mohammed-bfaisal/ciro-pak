@@ -19,7 +19,7 @@ let timers: ReturnType<typeof setTimeout>[] = [];
 let driver: ReturnType<typeof setInterval> | null = null;
 let audioEl: HTMLAudioElement | null = null;
 
-const nowIso = () => useOpsStore.getState().lastAt ?? new Date().toISOString();
+const nowIso = () => new Date().toISOString();
 const apply = (b: Record<string, unknown> & { type: string }) => useOpsStore.getState().applyLocal(b);
 const later = (ms: number, fn: () => void) => { timers.push(setTimeout(fn, ms)); };
 

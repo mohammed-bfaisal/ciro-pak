@@ -134,3 +134,19 @@ async def rain_on(lat: float, lon: float, day: date) -> dict[str, Any]:
 
 def clear_cache() -> None:
     _cache.clear()
+
+
+def describe(data: dict) -> str:
+    """One line of live conditions for the dispatch agents."""
+    now = data.get("now") or {}
+    hours = data.get("forecast") or []
+    peak = max((h.get("mm") or 0 for h in hours), default=0)
+    bits = []
+    if now.get("temp") is not None:
+        bits.append(f"{round(float(now['temp']))} C")
+    bits.append(f"rain now {float(now.get('mm') or 0):.1f} mm an hour")
+    bits.append(f"next 24 hours peak {peak:.1f} mm an hour")
+    alerts = [a.get("text") for a in data.get("alerts") or [] if a.get("text")]
+    if alerts:
+        bits.append("alerts, " + " ".join(alerts))
+    return ", ".join(bits)

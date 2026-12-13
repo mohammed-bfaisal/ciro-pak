@@ -17,6 +17,7 @@ import { useSatelliteLayer } from '../console/layers/useSatelliteLayer';
 import { useWorldStore } from '../world/worldStore';
 import { useRealism } from '../realism/useRealism';
 import { useClosureLayer } from '../realism/useClosureLayer';
+import { NoticeToast } from '../console/NoticeToast';
 import { TimeBar } from '../time/TimeBar';
 import { EventLogPanel } from '../time/EventLogPanel';
 import { WorldPanel } from '../world/WorldPanel';
@@ -108,6 +109,7 @@ export function ConsolePage() {
       */}
       <HazardBanner />
       <TimeBar />
+      <NoticeToast />
       <CallCard />
       <CctvPanel />
       <MapLayerChips className="absolute bottom-[100px] left-[336px] z-20 hidden md:flex" />

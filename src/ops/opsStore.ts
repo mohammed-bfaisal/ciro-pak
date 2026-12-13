@@ -25,7 +25,7 @@ export const useOpsStore = create<OpsStore>((set) => ({
     record('local', body);
     set((s) => {
       if (isViewing()) return s;
-      const ev = { ...body, seq: s.lastSeq + 1, at: s.lastAt ?? new Date().toISOString() } as unknown as OpsEvent;
+      const ev = { ...body, seq: s.lastSeq + 1, at: new Date().toISOString() } as unknown as OpsEvent;
       const next = opsReducer(s, ev);
       return { ...next, lastSeq: s.lastSeq, gap: s.gap };
     });

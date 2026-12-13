@@ -221,13 +221,22 @@ async def info_tool(w: World, name: str, args: dict[str, Any], route_fn: RouteFn
     if name == "get_conditions":
         from .proxy_routes import CITIES, get_weather, simulated_traffic
         city = w.city if w.city in CITIES else "karachi"
+        weather = None
         try:
-            wx = await asyncio.wait_for(get_weather(city), 6)
-            prov = str((wx.get("rawData") or {}).get("provider") or "")
-            # A canned weather text must never steer a dispatch. Only a live feed is passed to the agents.
-            weather = {"text": wx.get("content"), "provider": prov} if prov and "mock" not in prov.lower() else {"text": "unknown, no live weather feed is configured", "provider": "none"}
+            from . import hazards
+            live = await asyncio.wait_for(hazards.current(w.lat, w.lon), 8)
+            if live.get("now") and not (live.get("errors") or {}).get("weather"):
+                weather = {"text": hazards.describe(live), "provider": "open-meteo"}
         except Exception:
-            weather = {"text": "unavailable"}
+            weather = None
+        if weather is None:
+            try:
+                wx = await asyncio.wait_for(get_weather(city), 6)
+                prov = str((wx.get("rawData") or {}).get("provider") or "")
+                # A canned weather text must never steer a dispatch. Only a live feed is passed to the agents.
+                weather = {"text": wx.get("content"), "provider": prov} if prov and "mock" not in prov.lower() else {"text": "unknown, no live weather feed is configured", "provider": "none"}
+            except Exception:
+                weather = {"text": "unavailable"}
         tr = simulated_traffic(w.lat, w.lon)
         return {"weather": weather, "traffic": {"congestion": tr["congestionLevel"], "speed_kmh": tr["currentSpeed"], "provider": tr["provider"]}}
     if name == "check_cameras":

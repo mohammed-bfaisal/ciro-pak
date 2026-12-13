@@ -33,6 +33,7 @@ export function TimeBar() {
   const openDrawer = useConsoleStore((s) => s.openDrawer);
   const assignments = useOpsStore((s) => s.assignments);
   const incidents = useOpsStore((s) => s.incidents);
+  const units = useOpsStore((s) => s.units);
   const hazards = useHazardStore((s) => s.data);
   const demo = useHazardStore((s) => s.demoStorm);
   const [now, setNow] = useState(() => Date.now());
@@ -47,11 +48,11 @@ export function TimeBar() {
     const hz = effectiveHazards(hazards, demo).hours;
     const peak = hz.reduce<{ at: number; mm: number } | null>((a, h) => (!a || h.mm > a.mm ? { at: Date.parse(h.t), mm: h.mm } : a), null);
     const deadlines = Object.values(incidents).filter((i) => i.deadline_at && i.status !== 'resolved' && i.status !== 'dismissed').map((i) => ({ id: i.id, at: i.deadline_at as string }));
-    return projectFuture(shown, Object.values(assignments), deadlines, peak);
-  }, [assignments, incidents, hazards, demo, shown]);
+    return projectFuture(shown, Object.values(assignments).map((a) => ({ ...a, unit_id: units[a.unit_id]?.callsign ?? a.unit_id })), deadlines, peak);
+  }, [assignments, incidents, units, hazards, demo, shown]);
 
   return (
-    <div className="absolute bottom-[132px] left-[336px] right-[396px] z-[33] hidden rounded-lg border border-white/10 bg-[#0c0c0c]/90 px-3 py-2 text-xs text-neutral-200 shadow-xl backdrop-blur lg:block" role="group" aria-label="Time">
+    <div className="absolute bottom-[132px] left-[336px] right-[396px] z-[25] hidden rounded-lg border border-white/10 bg-[#0c0c0c]/90 px-3 py-2 text-xs text-neutral-200 shadow-xl backdrop-blur lg:block" role="group" aria-label="Time">
       <div className="flex items-center gap-3">
         <span className={`flex items-center gap-1 rounded px-2 py-1 font-semibold ${past ? 'bg-amber-500/20 text-amber-200' : 'bg-emerald-500/15 text-emerald-300'}`}>
           {past ? <History size={12} /> : <Radio size={12} />}{past ? 'PAST' : 'LIVE'}

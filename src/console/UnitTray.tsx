@@ -15,7 +15,6 @@ export function UnitTray({ className = '' }: { className?: string }) {
   const units = useOpsStore((s) => s.units);
   const selected = useConsoleStore((s) => s.selectedUnitId);
   const selectUnit = useConsoleStore((s) => s.selectUnit);
-  const notice = useConsoleStore((s) => s.notice);
 
   const groups = useMemo(() => {
     const out = new Map<UnitType, UnitDelta[]>();
@@ -23,7 +22,7 @@ export function UnitTray({ className = '' }: { className?: string }) {
       const t = (u.type ?? 'rescue_team') as UnitType;
       out.set(t, [...(out.get(t) ?? []), u]);
     });
-    return ORDER.filter((t) => out.has(t)).map((t) => ({ type: t, units: out.get(t)!.sort((a, b) => (a.callsign ?? a.id).localeCompare(b.callsign ?? b.id)) }));
+    return ORDER.filter((t) => out.has(t)).map((t) => ({ type: t, units: out.get(t)!.sort((a, b) => (a.callsign ?? a.id).localeCompare(b.callsign ?? b.id, undefined, { numeric: true })) }));
   }, [units]);
 
   return (
@@ -59,7 +58,6 @@ export function UnitTray({ className = '' }: { className?: string }) {
           </div>
         </div>
       ))}
-      {notice && <p role="status" className="ml-auto self-center rounded-md border border-red-400/40 bg-red-400/10 px-2 py-1 text-xs text-red-300">{notice}</p>}
     </footer>
   );
 }

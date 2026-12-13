@@ -21,3 +21,12 @@ export function worstHealth(sources: Record<string, Health>): Health {
   if (v.includes('degraded')) return 'degraded';
   return 'ok';
 }
+
+const WEIGHT: Record<string, number> = { low: 5, medium: 10, high: 18, critical: 28 };
+
+/** City pressure worked out from the open incidents, for when no server is sending it. 0 to 100. */
+export function derivedPressure(incidents: { status: string; severity?: string }[]): number {
+  let total = 0;
+  for (const i of incidents) if (i.status !== 'resolved' && i.status !== 'dismissed') total += WEIGHT[i.severity ?? 'medium'] ?? 10;
+  return Math.min(100, total);
+}
