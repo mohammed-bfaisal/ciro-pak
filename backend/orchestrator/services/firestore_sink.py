@@ -11,6 +11,8 @@ import logging
 import os
 from typing import Any
 
+from . import gcp_auth
+
 logger = logging.getLogger(__name__)
 _client: Any = None
 _dead = False
@@ -25,12 +27,12 @@ def _get_client() -> Any:
     if _client is None:
         from google.cloud import firestore  # imported lazily so local runs do not need it
 
-        _client = firestore.Client(project=os.getenv("GOOGLE_CLOUD_PROJECT") or None)
+        _client = firestore.Client(project=os.getenv("GOOGLE_CLOUD_PROJECT") or None, credentials=gcp_auth.credentials())
     return _client
 
 
 def _write_sync(shift: str, ev: dict[str, Any]) -> None:
-    _get_client().collection("shifts").document(shift).collection("events").document(f"{int(ev['seq']):08d}").set(ev)
+    _get_client().collection(gcp_auth.namespace() + "shifts").document(shift).collection("events").document(f"{int(ev['seq']):08d}").set(ev)
 
 
 async def mirror(shift: str, ev: dict[str, Any]) -> None:
@@ -52,7 +54,7 @@ RECENT_MAX = 25
 
 
 def _save_run_sync(run: dict[str, Any]) -> None:
-    _get_client().collection("agent_runs").document(run["run_id"]).set(run)
+    _get_client().collection(gcp_auth.namespace() + "agent_runs").document(run["run_id"]).set(run)
 
 
 async def save_agent_run(run: dict[str, Any]) -> str:
@@ -73,7 +75,7 @@ async def save_agent_run(run: dict[str, Any]) -> str:
 
 def _list_runs_sync(limit: int) -> list[dict[str, Any]]:
     from google.cloud import firestore
-    q = _get_client().collection("agent_runs").order_by("finished_at", direction=firestore.Query.DESCENDING).limit(limit)
+    q = _get_client().collection(gcp_auth.namespace() + "agent_runs").order_by("finished_at", direction=firestore.Query.DESCENDING).limit(limit)
     return [d.to_dict() for d in q.stream()]
 
 

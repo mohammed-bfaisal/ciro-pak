@@ -416,6 +416,13 @@ def build_router() -> APIRouter:
         from . import bigquery_sink
         return await bigquery_sink.analytics()
 
+    @router.get("/api/version")
+    async def version() -> dict[str, Any]:
+        """Which commit and which host answered. The parity check compares this across deployments."""
+        sha = (os.getenv("GIT_SHA") or os.getenv("VERCEL_GIT_COMMIT_SHA") or "unknown").strip()[:7]
+        host = "vercel" if os.getenv("VERCEL") else ("cloud-run" if os.getenv("K_SERVICE") else "local")
+        return {"sha": sha, "host": host}
+
     @router.get("/api/storage")
     async def storage_status():
         from . import bigquery_sink, firestore_sink

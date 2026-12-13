@@ -11,6 +11,8 @@ import logging
 import os
 from typing import Any
 
+from . import gcp_auth
+
 logger = logging.getLogger(__name__)
 _client: Any = None
 _ready = False
@@ -34,14 +36,14 @@ def _project() -> str | None:
 
 
 def _table_id() -> str:
-    return f"{_project()}.{os.getenv('BIGQUERY_DATASET', 'ciro')}.agent_runs"
+    return f"{_project()}.{os.getenv('BIGQUERY_DATASET', 'ciro')}.{gcp_auth.bigquery_table()}"
 
 
 def _get() -> Any:
     global _client, _ready
     from google.cloud import bigquery
     if _client is None:
-        _client = bigquery.Client(project=_project())
+        _client = bigquery.Client(project=_project(), credentials=gcp_auth.credentials())
     if not _ready:
         ds = bigquery.Dataset(f"{_project()}.{os.getenv('BIGQUERY_DATASET', 'ciro')}")
         ds.location = os.getenv("BIGQUERY_LOCATION", "US")

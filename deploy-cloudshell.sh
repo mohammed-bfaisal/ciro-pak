@@ -8,6 +8,7 @@ API_SVC="${API_SVC:-ciro-api}"
 WEB_SVC="${WEB_SVC:-ciro-orchestrator-pakistan-quadbyte}"
 
 gcloud config set project "$PROJECT" >/dev/null
+GIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   firestore.googleapis.com routes.googleapis.com apikeys.googleapis.com bigquery.googleapis.com --quiet
 
@@ -41,7 +42,7 @@ ORIGINS="https://${WEB_SVC}-${NUM}.${REGION}.run.app,https://ciro-web-${NUM}.${R
 echo "1 of 3  backend ($API_SVC)"
 gcloud run deploy "$API_SVC" --source backend --region "$REGION" --allow-unauthenticated \
   --memory 1Gi --cpu 1 --timeout 300 --min-instances 1 --quiet \
-  --update-env-vars "^@^${GEMINI_API_KEY:+GEMINI_API_KEY=${GEMINI_API_KEY}@}${MAPS_KEY:+GOOGLE_MAPS_API_KEY=${MAPS_KEY}@}FIRESTORE_ENABLED=1@BIGQUERY_ENABLED=1@GOOGLE_CLOUD_PROJECT=${PROJECT}@GEMINI_MODEL=gemini-flash-lite-latest@ALLOWED_ORIGINS=${ORIGINS}"
+  --update-env-vars "^@^${GEMINI_API_KEY:+GEMINI_API_KEY=${GEMINI_API_KEY}@}${MAPS_KEY:+GOOGLE_MAPS_API_KEY=${MAPS_KEY}@}FIRESTORE_ENABLED=1@BIGQUERY_ENABLED=1@GOOGLE_CLOUD_PROJECT=${PROJECT}@GEMINI_MODEL=gemini-flash-lite-latest@GIT_SHA=${GIT_SHA}@ALLOWED_ORIGINS=${ORIGINS}"
 API=$(gcloud run services describe "$API_SVC" --region "$REGION" --format='value(status.url)')
 echo "backend at $API"
 curl -fsS "$API/api/agents" && echo
