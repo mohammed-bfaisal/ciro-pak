@@ -151,3 +151,7 @@ This section is filled in as each feature lands and is checked live.
 - Response routes card. The Overview lists each unit sent with road distance, travel time and a Detour badge when its route crosses a flood closure. It also states when the first unit arrives and which hospital the patient goes to, including a diversion when the nearest ER is full.
 - Urdu voice report, sample clip. A Simulate menu item creates a call and incident from a fixed Urdu report with its English translation, so the voice flow can be shown with no microphone. It is labelled as a sample. The real microphone flow with Gemini is unchanged.
 - 9 new tests. Frontend total is 169.
+
+### Satellite layer fix (13 Dec)
+
+- Live testing showed the NASA image did not appear on the map. The layer waited for the map to report its style as loaded, which stays false while any tile is still loading. It is now added straight away and added again if the map style changes.

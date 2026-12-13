@@ -26,7 +26,9 @@ export function useSatelliteLayer(map: maplibregl.Map | null, on: boolean, layer
       const before = layers.find((l) => l.type !== 'background' && l.source && map.getSource(l.source)?.type === 'geojson')?.id;
       map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': layer.opacity } }, before);
     };
-    const stop = runWhenStyleReady(map, ensure);
+    // isStyleLoaded() is false whenever any tile is still loading, so wait for it only if adding fails outright.
+    let stop = () => {};
+    try { ensure(); map.on('style.load', ensure); stop = () => map.off('style.load', ensure); } catch { stop = runWhenStyleReady(map, ensure); }
     return () => { stop(); remove(); };
   }, [map, on, layerId, day]);
 }
