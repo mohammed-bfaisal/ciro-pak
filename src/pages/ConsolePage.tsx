@@ -38,11 +38,18 @@ import { UnitTray } from '../console/UnitTray';
 import { useConsoleKeys } from '../console/useConsoleKeys';
 import { useConsoleSounds } from '../console/useConsoleSounds';
 
+const NO_INCIDENTS: never[] = [];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const NO_RECORDS: any = {};
+
 function Layers() {
   const map = useMap();
   const incidents = useOpsStore((s) => s.incidents);
   const list = useMemo(() => Object.values(incidents), [incidents]);
-  useIncidentLayer(map, list);
+  const showIncidents = useMapPickStore((s) => s.showIncidents);
+  const showUnits = useMapPickStore((s) => s.showUnits);
+  const showRoutes = useMapPickStore((s) => s.showRoutes);
+  useIncidentLayer(map, showIncidents ? list : NO_INCIDENTS);
   const city = useCityStore((s) => s.city);
   const cams = useMemo(() => CAMERAS.filter((c) => c.city === city), [city]);
   useCameraLayer(map, cams, list);
@@ -56,8 +63,8 @@ function Layers() {
   useHospitalMarkers(map, hospitals, showHospitals);
   const units = useOpsStore((s) => s.units);
   const assignments = useOpsStore((s) => s.assignments);
-  useRouteLayer(map, units, incidents, assignments);
-  useUnitLayer(map, units, assignments);
+  useRouteLayer(map, showRoutes ? units : NO_RECORDS, showRoutes ? incidents : NO_RECORDS, showRoutes ? assignments : NO_RECORDS);
+  useUnitLayer(map, showUnits ? units : NO_RECORDS, showUnits ? assignments : NO_RECORDS);
   useSpeederMarker(map);
   const focus = useSimStore((s) => s.focus);
   useEffect(() => {

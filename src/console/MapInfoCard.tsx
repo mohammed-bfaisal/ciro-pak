@@ -1,3 +1,4 @@
+import { useWorldStore } from '../world/worldStore';
 import { useEffect, useState } from 'react';
 import { Camera as CameraIcon, Hospital as HospitalIcon, X } from 'lucide-react';
 import { askCameraVision, type CameraVision } from '../api/cameraVision';
@@ -81,12 +82,18 @@ export function MapInfoCard({ className = '' }: { className?: string }) {
 
 /** Two chips to show or hide the camera and hospital markers. */
 export function MapLayerChips({ className = '' }: { className?: string }) {
-  const { showCameras, showHospitals, toggleCameras, toggleHospitals } = useMapPickStore();
+  const { showCameras, showHospitals, showIncidents, showUnits, showRoutes, toggleCameras, toggleHospitals, toggleLayer } = useMapPickStore();
+  const satOn = useWorldStore((s) => s.satOn);
+  const setSatOn = useWorldStore((s) => s.setSatOn);
   const chip = (on: boolean) => `flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold ${on ? 'border-sky-400/50 bg-sky-500/15 text-sky-200' : 'border-white/10 bg-[#111] text-neutral-400'}`;
   return (
-    <div className={`flex gap-2 ${className}`} role="group" aria-label="Map markers">
+    <div className={`flex flex-wrap gap-2 ${className}`} role="group" aria-label="Map markers">
       <button type="button" onClick={toggleCameras} aria-pressed={showCameras} className={chip(showCameras)}><CameraIcon size={12} />Cameras</button>
       <button type="button" onClick={toggleHospitals} aria-pressed={showHospitals} className={chip(showHospitals)}><HospitalIcon size={12} />Hospitals</button>
+      <button type="button" onClick={() => toggleLayer('showIncidents')} aria-pressed={showIncidents} className={chip(showIncidents)}>Incidents</button>
+      <button type="button" onClick={() => toggleLayer('showUnits')} aria-pressed={showUnits} className={chip(showUnits)}>Units</button>
+      <button type="button" onClick={() => toggleLayer('showRoutes')} aria-pressed={showRoutes} className={chip(showRoutes)}>Routes</button>
+      <button type="button" onClick={() => setSatOn(!satOn)} aria-pressed={satOn} className={chip(satOn)}>Satellite</button>
     </div>
   );
 }
