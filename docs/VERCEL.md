@@ -10,9 +10,9 @@ The Vercel copy and the Google Cloud copy come from the same code. They are two 
 | Backend | Cloud Run service, FastAPI in a container | Vercel Python function in api/index.py, the same FastAPI app |
 | Where the page finds the API | Full Cloud Run URL baked in at build time | Same host as the page, set by VITE_API_BASE_URL = same-origin |
 | Run history storage | Firestore and BigQuery when switched on | Memory only, the two switches stay off |
-| Live socket feed | Works | Vercel has no WebSockets, so the console plays its recorded demo shift and says so |
+| Live ops feed | WebSocket | The same events over plain requests every two seconds, because Vercel has no WebSockets. The console goes live and loads the fleet exactly the same way |
 
-Everything that goes through ordinary requests works the same on both. That covers the agent loop and its live stream, routing, camera vision, voice reports, weather and traffic.
+Everything works the same on both. That covers the agent loop and its live stream, routing, camera vision, voice reports, weather and traffic.
 
 ## Set up on Vercel
 
@@ -21,7 +21,7 @@ Everything that goes through ordinary requests works the same on both. That cove
 
    VITE_API_BASE_URL = same-origin
    VITE_ORCHESTRATOR_URL = same-origin
-   VITE_LIVE_FEED = off
+   VITE_LIVE_FEED = poll
    GEMINI_API_KEY = your key from AI Studio
    GEMINI_MODEL = gemini-flash-lite-latest
 

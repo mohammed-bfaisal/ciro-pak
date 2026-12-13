@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { apiFetch } from '../api/client';
 import { getOrchestratorBaseUrl } from '../api/orchestrator';
+import { createPollFeed } from './pollFeed';
 import { useOpsStore } from './opsStore';
 import { seedFleet } from './seedFleet';
 import { useCityStore } from '../store/cityStore';
@@ -13,8 +15,9 @@ export function opsWsUrl(base: string, shift: string, since: number): string {
   return `${ws}/ws/ops?shift=${encodeURIComponent(shift)}&since=${since}`;
 }
 
-// Set VITE_LIVE_FEED=off on hosts without WebSocket support (the Vercel build). Nothing changes when it is unset.
-export const LIVE_FEED_OFF = (import.meta.env.VITE_LIVE_FEED as string | undefined)?.trim().toLowerCase() === 'off';
+// Set VITE_LIVE_FEED=poll on hosts without WebSocket support (the Vercel build). The same events arrive over
+// plain requests. Nothing changes when it is unset.
+export const LIVE_FEED_POLL = (import.meta.env.VITE_LIVE_FEED as string | undefined)?.trim().toLowerCase() === 'poll';
 
 const CONNECT_TIMEOUT_MS = 2500;
 const RETRY_MS = 4000;
@@ -34,6 +37,8 @@ export function useOpsFeed(shift = 'live'): { mode: FeedMode; speed: number; set
     let retry: ReturnType<typeof setTimeout> | undefined;
     let giveUp: ReturnType<typeof setTimeout> | undefined;
     let player: ReturnType<typeof createShiftPlayer> | null = null;
+    let poller: ReturnType<typeof createPollFeed> | null = null;
+    let pollOpen = false;
     const store = useOpsStore.getState();
 
     const stopDemo = () => { player?.stop(); player = null; };
@@ -73,15 +78,33 @@ export function useOpsFeed(shift = 'live'): { mode: FeedMode; speed: number; set
       ws.onerror = () => ws?.close();
     };
 
-    if (LIVE_FEED_OFF) startDemo(); else connect();
+    if (LIVE_FEED_POLL) {
+      giveUp = setTimeout(startDemo, CONNECT_TIMEOUT_MS);
+      poller = createPollFeed({
+        fetchEvents: async (since) =>
+          (await apiFetch<{ events: OpsEvent[] }>(`/api/shifts/${encodeURIComponent(shift)}/events?since=${since}`)).events,
+        getSince: () => useOpsStore.getState().lastSeq,
+        onOpen: () => {
+          clearTimeout(giveUp);
+          if (player) { stopDemo(); useOpsStore.getState().reset(); }
+          seedFleet(useCityStore.getState().city);
+          pollOpen = true;
+          setMode('live');
+        },
+        onEvents: (es) => es.forEach((e) => useOpsStore.getState().apply(e)),
+        onFail: () => { pollOpen = false; startDemo(); },
+      });
+      poller.start();
+    } else connect();
     // A city picked during a live shift brings its own stations onto the map.
-    const unCity = useCityStore.subscribe((c) => { if (ws?.readyState === WebSocket.OPEN) seedFleet(c.city); });
+    const unCity = useCityStore.subscribe((c) => { if (ws?.readyState === WebSocket.OPEN || pollOpen) seedFleet(c.city); });
     return () => {
       disposed = true;
       unCity();
       clearTimeout(retry);
       clearTimeout(giveUp);
       stopDemo();
+      poller?.stop();
       if (ws) { ws.onclose = null; ws.close(); }
     };
     // `speed` is applied through setSpeed below, so the feed is not rebuilt when it changes.
