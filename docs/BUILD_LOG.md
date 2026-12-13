@@ -155,3 +155,8 @@ This section is filled in as each feature lands and is checked live.
 ### Satellite layer fix (13 Dec)
 
 - Live testing showed the NASA image did not appear on the map. The layer waited for the map to report its style as loaded, which stays false while any tile is still loading. It is now added straight away and added again if the map style changes.
+
+### Satellite on from the chip alone (13 Dec)
+
+- Turning Satellite on from the map chip used yesterday, which NASA has not published, so the map stayed blank. The console now looks up the newest published day as soon as the layer is on and moves to it.
+- Checked live. The NASA image shows under the incidents and units on the dark map.

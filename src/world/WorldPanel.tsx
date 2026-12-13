@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { useCityStore } from '../store/cityStore';
 import { CITY_COORDS } from '../constants/mapStyles';
 import { effectiveHazards, useHazardStore } from './hazardStore';
-import { SAT_LAYERS, STORM_DAY_HINT, clampDay, isoDay, latestDay, satLayer } from './satellite';
+import { SAT_LAYERS, STORM_DAY_HINT, clampDay, isoDay, satLayer } from './satellite';
 import { useWorldStore } from './worldStore';
+import { useNewestDay } from './useNewestDay';
 
 const LEVEL_TONE: Record<string, string> = { warning: 'border-red-400/50 bg-red-500/10 text-red-200', alert: 'border-red-400/50 bg-red-500/10 text-red-200', watch: 'border-amber-400/50 bg-amber-500/10 text-amber-200', notice: 'border-sky-400/40 bg-sky-500/10 text-sky-200' };
 
@@ -22,7 +23,7 @@ export function WorldPanel() {
   const city = useCityStore((s) => s.city);
   const [lon, lat] = CITY_COORDS[city].center;
   const { data, loading, error, demoStorm, setDemoStorm, load, rainDay, rainError, loadRainDay } = useHazardStore();
-  const { satOn, setSatOn, layer, setLayer, day, setDay, latest, setLatest } = useWorldStore();
+  const { satOn, setSatOn, layer, setLayer, day, setDay, latest } = useWorldStore();
   const eff = effectiveHazards(data, demoStorm);
   const peak = Math.max(4, ...eff.hours.map((h) => h.mm));
   const sat = satLayer(layer);
@@ -32,11 +33,7 @@ export function WorldPanel() {
 
   const pick = (offset: number) => setDay(isoDay(offset));
   const newest = latest[layer];
-  useEffect(() => {
-    if (latest[layer] !== undefined) return;
-    const l = satLayer(layer);
-    void latestDay(l, (u) => fetch(u).then((r) => r.ok)).then((d) => { setLatest(layer, d); if (d && useWorldStore.getState().day > d) setDay(d); });
-  }, [layer, latest, setLatest]);
+  useNewestDay(true);
   const missing = newest != null && day > newest;
 
   return (

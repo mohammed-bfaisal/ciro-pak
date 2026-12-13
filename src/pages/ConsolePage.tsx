@@ -15,6 +15,7 @@ import { useRouteLayer } from '../console/layers/useRouteLayer';
 import { useSpeederMarker } from '../console/layers/useSpeederMarker';
 import { useSatelliteLayer } from '../console/layers/useSatelliteLayer';
 import { useWorldStore } from '../world/worldStore';
+import { useNewestDay } from '../world/useNewestDay';
 import { useRealism } from '../realism/useRealism';
 import { useClosureLayer } from '../realism/useClosureLayer';
 import { NoticeToast } from '../console/NoticeToast';
@@ -62,6 +63,7 @@ function Layers() {
   const cams = useMemo(() => CAMERAS.filter((c) => c.city === city), [city]);
   useCameraLayer(map, cams, list);
   const sat = useWorldStore();
+  useNewestDay(sat.satOn);
   useSatelliteLayer(map, sat.satOn, sat.layer, sat.day);
   const showCameras = useMapPickStore((s) => s.showCameras);
   const showHospitals = useMapPickStore((s) => s.showHospitals);

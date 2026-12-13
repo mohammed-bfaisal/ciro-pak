@@ -4,8 +4,11 @@ A crisis response dispatch console for Pakistani cities, in the style of a 911 o
 
 Built for the BuilderSpace Challenge 2026 by team Quadbyte.
 
-**Live console** https://ciro-orchestrator-pakistan-quadbyte-gxembei3la-uc.a.run.app
-**Live backend** https://ciro-api-gxembei3la-uc.a.run.app (try `/api/agents` and `/api/health`)
+**Live console** https://ciro-orchestrator-pak.vercel.app
+**Live backend** the same address, try `/api/agents`, `/api/health` and `/api/hazards`
+**Demo video** added here when uploaded
+
+The same code also deploys to Google Cloud Run with one command, see Deploying below.
 
 ## The problem
 
@@ -31,9 +34,9 @@ Part of every response time is the decision itself. CIRO-PAK makes that decision
 | Criterion | Evidence |
 |---|---|
 | Problem and innovation | "The problem" above. A multi agent commander that delegates to parallel specialists, with code safety nets, built for Pakistan's mixed public and charity fleets |
-| Functionality, technical, Google | Live backend `/api/agents`, `/api/agent/respond` (streamed team trace), `/api/agent/runs` (Firestore), `/api/analytics` (BigQuery), `/api/route` (Maps Routes with traffic). 166 backend and 115 frontend tests |
-| Event day requirements | Deployed on Cloud Run, technical documentation PDF, Gemini through AI Studio. Stitch, Antigravity and LinkedIn evidence in `docs/evidence/` |
-| UI and UX | Live console, "Try it" buttons on first load, live agent team panel in each incident's Units tab, Agent trace drawer, keyboard shortcuts, satellite and dark map |
+| Functionality, technical, Google | Live backend `/api/agents`, `/api/agent/respond` (streamed team trace), `/api/hazards` (live weather and quakes), `/api/route` (road routing), plus Firestore and BigQuery run history on the Google Cloud deployment. 190 backend and 169 frontend tests |
+| Event day requirements | Live deployment, technical documentation PDF, Gemini through Google AI Studio, build history in `docs/BUILD_LOG.md`. Google Antigravity was used during development |
+| UI and UX | Live console, "Try it" buttons on first load, agent status on every queue card, operator approve or override, response route summary, time bar with replay, keyboard shortcuts, layer toggles for everything on the map |
 | Demo and potential | 2 to 3 minute demo video (link below). 108 units at real OSM stations in two cities, the same pipeline scales to any city with station data |
 
 ## What works today
@@ -43,7 +46,13 @@ Part of every response time is the decision itself. CIRO-PAK makes that decision
 - Simulated calls on command (siren button) with a live transcript, marked as simulated. Fire, flood, road accident, medical, crowd unrest and a speeding vehicle.
 - CCTV flow. Real traffic footage with vehicle detection (YOLOv4-tiny), per vehicle speed estimates, a flagged speeder, and automatic dispatch of the nearest police unit along a road route.
 - Automatic response to every incident, in three modes. Off, Rules, or Agents.
-- Dark map and satellite imagery toggle.
+- Layer chips on the map for cameras, hospitals, incidents, units, routes, flood closures and satellite.
+- Live hazards. Open-Meteo weather and USGS earthquakes for the city, with a flood, heat or quake banner. A demo storm switch shows the flood watch on a dry day and is labelled as simulated.
+- Daily satellite imagery from NASA GIBS (true colour, active fires, rain rate) for any day since 2012, plus the rain actually recorded that day.
+- Time bar. Drag back to see the console exactly as it was, drag forward through projected arrivals and deadlines. Every event is in a log that exports as CSV or JSON.
+- Realism behaviours. A second caller about the same incident joins it instead of making a duplicate. Ambulances take hospital ER beds and are diverted when an ER is full. Floods close roads and routes through them take a detour. A surge item sends ten calls in twelve seconds.
+- Agent status on each queue card while the team works, an approve or override bar when the commander asks for a human, and a response routes card with road distance, travel time and hospital.
+- A sample Urdu voice report that needs no microphone, labelled as a sample.
 - Analytics in the incident panel and the All options drawer.
 - Offline demo shift, so the console works with no server. It is labelled as scripted.
 
@@ -53,7 +62,7 @@ Every incident in Agents mode is worked by a team of Gemini agents on the backen
 
 ```
 call or report
-  -> transcription (Whisper)
+  -> transcription (Whisper for phone calls, Gemini for voice reports)
   -> verification agent (keyword scoring plus a Gemini audit, clamped)
   -> commander agent (Gemini function calling)
        spawns in parallel, in one turn
@@ -80,9 +89,9 @@ Rules that do not depend on any model. Only the commander dispatches, and every 
 | Fallback model | Gemma (`gemma-3-27b-it`) on the same AI Studio key answers the verifier, call audit, brief and coach when Gemini is rate limited |
 | Backend and console hosting | Google Cloud Run |
 | Container builds | Google Cloud Build, Artifact Registry |
-| Routing with live traffic | Google Maps Routes API, traffic aware, used live by the agents' get_road_route tool. OSRM is the fallback |
+| Routing with live traffic | Google Maps Routes API, traffic aware, used live by the agents' get_road_route tool when a key is set. OSRM is the fallback |
 
-Not used, so not claimed. BigQuery, Gemma, Google Stitch. The development history is in git, built with Claude Code.
+Firestore and BigQuery are switched on for the Google Cloud deployment. The Vercel deployment keeps run history in memory. The development history is in git.
 
 ## Run it
 
@@ -91,7 +100,7 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-Backend, in a second terminal.
+Backend, in a second terminal (macOS or Linux).
 
 ```
 cd backend
@@ -100,7 +109,21 @@ cp orchestrator/.env.example orchestrator/.env   # add GEMINI_API_KEY, see below
 PYTHONPATH=. python -m orchestrator.run          # http://127.0.0.1:8000
 ```
 
+Backend on Windows PowerShell.
+
+```
+cd backend
+pip install -r orchestrator/requirements.txt
+copy orchestrator\.env.example orchestrator\.env   # then add GEMINI_API_KEY
+$env:PYTHONPATH = "."
+python -m orchestrator.run
+```
+
+`orchestrator/requirements-cloudrun.txt` is the smaller list used by the container image. It leaves out the heavy local only packages.
+
 Get a free Gemini key at https://aistudio.google.com/apikey and put it in `backend/orchestrator/.env` as `GEMINI_API_KEY`. Check it with `GET /api/agents`, which reports whether Gemini is on.
+
+Point the web app at the local backend by setting `VITE_API_BASE_URL=http://127.0.0.1:8000` in a `.env.local` file at the repo root, then restart `npm run dev`.
 
 Optional settings. `GEMINI_MODEL` (default gemini-flash-lite-latest), `GOOGLE_MAPS_API_KEY`, `API_TOKEN` (when set, calls that change state need an `X-API-Token` header, and the web app sends `VITE_API_TOKEN`).
 
@@ -110,7 +133,7 @@ Optional settings. `GEMINI_MODEL` (default gemini-flash-lite-latest), `GOOGLE_MA
 npx tsc --noEmit -p .
 npm test
 cd backend && PYTHONPATH=. python -m pytest orchestrator/tests -q
-cd camera-verification && python -m pytest tests -q
+cd camera-verification && python -m pytest tests -q   # run from the repo root
 ```
 
 ## Honest limits
@@ -120,7 +143,9 @@ cd camera-verification && python -m pytest tests -q
 - The detector knows cars, trucks, buses and bikes, not rickshaws.
 - Karachi camera frames are real stills with detections and counts, no speeds. Each catalog camera is paired with one still for the Gemini vision check, the pairing is a demo assignment.
 - 63 Karachi and 45 Islamabad units sit at real OpenStreetMap stations (fire, police, Edhi, Chhipa, Aman, JDC, Rescue 1122, hospitals), see `src/ops/fleet.json`. How many units each station has, and their statuses, are simulated.
-- No live weather key is set, so the agents are told weather is unknown rather than given canned weather.
+- Weather and earthquakes are real (Open-Meteo and USGS). The demo storm switch is simulated and labelled. Hospital bed counts, flood closures and the starting state of each unit are simulated and labelled.
+- Incidents made by the simulator live in the browser session, they are not stored on the server.
+- NASA true colour imagery is published with a delay of some weeks, so the newest day button finds the latest day that exists.
 - The agent tests use scripted models. Live quality was checked by hand on the deployed backend.
 - The demo plays drives faster than real time and says by how much.
 
@@ -128,10 +153,17 @@ cd camera-verification && python -m pytest tests -q
 
 - `src/console/` the operator console, simulator and auto response
 - `src/ops/` event store and the offline demo shift
+- `src/world/` live hazards and NASA satellite imagery
+- `src/time/` time bar, journal, replay and event log
+- `src/realism/` duplicate callers, hospital beds, road closures, surge
 - `backend/orchestrator/` FastAPI service, pipeline, scoring, agents
+- `api/index.py` the same FastAPI app as a Vercel function
 - `camera-verification/` vehicle and person detection service
-- `docs/` plans, demo script and limits. `docs/stale-*` is old and not maintained.
+- `hf-space/` a copy of the backend packaged for Hugging Face Spaces
+- `docs/` build log, deployment guides, plans and limits. `docs/stale-*` is old and not maintained.
 
 ## Deploying
 
-One command from Google Cloud Shell, `bash deploy-cloudshell.sh`. It deploys the backend (`backend/Dockerfile`) and the console (`Dockerfile`, built by `cloudbuild.yaml`) to Cloud Run. The live addresses are at the top of this file.
+Vercel. The live deployment. Every push to master builds and deploys, see `docs/VERCEL.md` for the project setup and environment variables. `/api/version` reports the deployed commit.
+
+Google Cloud. One command from Google Cloud Shell, `bash deploy-cloudshell.sh`. It deploys the backend (`backend/Dockerfile`) and the console (`Dockerfile`, built by `cloudbuild.yaml`) to Cloud Run, and `scripts/parity_check.py` compares the two deployments. See `docs/DEPLOY.md`.
