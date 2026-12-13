@@ -144,3 +144,10 @@ This section is filled in as each feature lands and is checked live.
 
 - In Agents mode a run can take 8 to 32 seconds. Each incident card in the queue now shows a pulsing line with the agent that is working and what it is doing, for example Intel checking the cameras. The line disappears when the run finishes or falls back to rules.
 - 4 new tests cover the status helper. Frontend total is 164.
+
+### Operator review, route summary and sample voice report (13 Dec)
+
+- Approve or override bar. When the commander agent asks for a human, the incident Overview shows the reasons with two buttons. Approve plan accepts what the agents sent. Override opens the Units tab so the operator assigns by hand. The decision is kept and shown afterwards.
+- Response routes card. The Overview lists each unit sent with road distance, travel time and a Detour badge when its route crosses a flood closure. It also states when the first unit arrives and which hospital the patient goes to, including a diversion when the nearest ER is full.
+- Urdu voice report, sample clip. A Simulate menu item creates a call and incident from a fixed Urdu report with its English translation, so the voice flow can be shown with no microphone. It is labelled as a sample. The real microphone flow with Gemini is unchanged.
+- 9 new tests. Frontend total is 169.

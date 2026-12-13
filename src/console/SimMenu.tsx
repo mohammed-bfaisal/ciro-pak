@@ -1,6 +1,7 @@
 import { Siren } from 'lucide-react';
 import { SCENARIOS } from './scenarios';
 import { triggerRepeatCaller, triggerScenario } from './sim';
+import { playSampleVoiceReport } from './voiceSample';
 import { startSurge } from '../realism/surge';
 import { useSimStore } from './simStore';
 
@@ -27,6 +28,7 @@ export function SimMenu() {
             ))}
             <button type="button" role="menuitem" onClick={() => { triggerRepeatCaller(); setMenu(false); }} className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs text-neutral-100 hover:bg-white/10"><span>Another caller, same incident</span><span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-sky-300">Merge</span></button>
             <button type="button" role="menuitem" onClick={() => { startSurge(); setMenu(false); }} className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs text-neutral-100 hover:bg-white/10"><span>Surge, 10 calls in 12 seconds</span><span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-red-300">Stress</span></button>
+            <button type="button" role="menuitem" onClick={() => { playSampleVoiceReport(); setMenu(false); }} className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs text-neutral-100 hover:bg-white/10"><span>Urdu voice report, sample clip</span><span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-300">No mic</span></button>
             <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Auto response to every incident</p>
             <div role="radiogroup" aria-label="Auto response" className="flex gap-1 px-1.5 pb-1">
               {([['off', 'Off'], ['rules', 'Rules'], ['agents', 'Agents']] as const).map(([k, l]) => (

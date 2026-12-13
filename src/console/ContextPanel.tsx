@@ -6,6 +6,8 @@ import { useConsoleStore, type PanelTab } from './consoleStore';
 import { useSimStore } from './simStore';
 import { Bar, ResponseTimeChart, SeverityDial, UnitStatusChart } from './Charts';
 import { CameraTab } from './CameraTab';
+import { ReviewBar } from './ReviewBar';
+import { RouteSummaryCard } from './RouteSummaryCard';
 import { formatClock } from './format';
 import { priorityOf, titleOf, TYPE_LABEL } from './incidents';
 import { INCIDENT_COLORS } from './theme';
@@ -91,6 +93,8 @@ export function ContextPanel({ className = '' }: { className?: string }) {
       <div className="flex-1 overflow-y-auto p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400" tabIndex={0} aria-label="Incident details">
         {tab === 'overview' && (
           <div>
+            {id && <ReviewBar incidentId={id} />}
+            {id && <RouteSummaryCard incidentId={id} />}
             <div className="mb-3 flex items-center gap-3 rounded-lg bg-[#111] p-2">
               <SeverityDial severity={incident.severity ?? 'medium'} priority={priorityOf(incident)} />
               <div className="min-w-0 flex-1">
