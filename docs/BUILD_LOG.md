@@ -110,3 +110,11 @@ This section is filled in as each feature lands and is checked live.
 - Real daily satellite images from NASA GIBS can be shown on the map. Layers are true colour, active fires and rain rate, and any day since 2012 can be picked.
 - A rain on this day readout uses the Open-Meteo archive, so the Karachi monsoon of August 2022 shows the real recorded rain.
 - Tests added. 8 backend hazard tests, 9 frontend tests. Totals are now 188 backend and 140 frontend.
+
+### Time bar and event log (13 Dec)
+
+- Every event the console applies is now written to a journal with the wall clock time it happened.
+- A time bar sits above the unit tray. LIVE shows the present. Dragging the slider back shows the console exactly as it was at that moment, with incidents, units and routes rewound. The Live button returns to the present, and events that arrived while looking back are kept.
+- A Next strip shows projections for the future. Unit arrival times, response deadlines and the forecast rain peak. These are projections and are labelled as such.
+- An Event log drawer lists every event with its time. Clicking one jumps the console to that moment. The log exports as CSV or JSON.
+- 4 new tests cover the replay. Frontend total is 144.
