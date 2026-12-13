@@ -14,6 +14,12 @@ describe('summariseRoutes', () => {
     expect(s.rows[0].detour).toBe(true);
     expect(s.rows[0].etaS).toBe(270);
   });
+  it('estimates from the straight line when there is no road route', () => {
+    const s = summariseRoutes([{ callsign: 'F2', type: 'fire_truck', straightM: 800 }], []);
+    expect(s.rows[0].road).toBe(false);
+    expect(s.rows[0].km).toBe(0.8);
+    expect(s.rows[0].etaS).toBe(100);
+  });
   it('handles no picks', () => {
     expect(summariseRoutes([], []).fastestS).toBeNull();
   });

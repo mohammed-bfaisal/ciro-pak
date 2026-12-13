@@ -10,6 +10,12 @@ Built for the BuilderSpace Challenge 2026 by team Quadbyte.
 
 The same code also deploys to Google Cloud Run with one command, see Deploying below.
 
+## Architecture
+
+![CIRO-PAK architecture](docs/architecture.png)
+
+One codebase, two deployments. The browser console talks to the same orchestrator API on Vercel and on Google Cloud Run. Gemini agents plan the response, Maps Routes and OSRM give road routes, and Open-Meteo, USGS and NASA GIBS supply live hazard and satellite data.
+
 ## The problem
 
 Karachi is a city of more than 16 million, and its ambulance, fire and police help is split across many services: the government 1122 service, Edhi, Chhipa, Aman, JDC, fire stations and police stations. A dispatcher has to decide in seconds which unit is truly nearest by road, whether a report is credible, and whether sending the closest unit leaves a worse emergency nearby without help.

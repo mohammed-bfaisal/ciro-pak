@@ -26,8 +26,8 @@ export function RouteSummaryCard({ incidentId }: { incidentId: string }) {
           {sum.rows.map((r) => (
             <tr key={r.callsign} className="border-b border-white/5 last:border-0">
               <td className="py-1 font-semibold text-neutral-100">{r.callsign}</td>
-              <td className="py-1 text-neutral-400">{r.km != null ? `${r.km.toFixed(1)} km road` : 'straight line'}</td>
-              <td className="py-1 text-right font-mono text-neutral-200">{r.etaS != null ? formatEta(r.etaS) : '-'}</td>
+              <td className="py-1 text-neutral-400">{r.km != null ? `${r.km.toFixed(1)} km ${r.road ? 'road' : 'straight line'}` : '-'}</td>
+              <td className="py-1 text-right font-mono text-neutral-200">{r.etaS != null ? `${r.road ? '' : '~'}${formatEta(r.etaS)}` : '-'}</td>
               <td className="py-1 text-right">{r.detour && <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-red-300">Detour</span>}</td>
             </tr>
           ))}
