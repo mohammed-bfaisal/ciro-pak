@@ -8,6 +8,7 @@ import { buildDispatch, canDispatch } from './dispatch';
 import { offsetPoint } from './routes';
 import { partials, pickPlace, scenarioById, type Scenario } from './scenarios';
 import { useSimStore, type SimFlag } from './simStore';
+import { findDuplicate, mergeCaller } from '../realism/dedupe';
 import { bearingDeg, buildRoute, distanceM, pointAt, type LngLat } from './units/geometry';
 
 const SEVERITY_PRIORITY: Record<string, number> = { low: 25, medium: 50, high: 75, critical: 90 };
@@ -72,14 +73,24 @@ function incidentFor(sc: Scenario, id: string, callId: string, place: { name: st
 }
 
 /** One click on the menu. Starts a scripted call, then creates the incident and zooms the map to it. */
-export function triggerScenario(scenarioId: string): string | null {
+let lastTrigger: { scenarioId: string; place: { name: string; lat: number; lon: number } } | null = null;
+
+/** A second caller reporting the last incident again, a few metres from the first. */
+export function triggerRepeatCaller(): string | null {
+  if (!lastTrigger) { useConsoleStore.getState().setNotice('Start an incident first, then add another caller'); return null; }
+  const { scenarioId, place } = lastTrigger;
+  return triggerScenario(scenarioId, { ...place, lat: place.lat + 0.0004, lon: place.lon + 0.0003 });
+}
+
+export function triggerScenario(scenarioId: string, placeOverride?: { name: string; lat: number; lon: number }): string | null {
   const sc = scenarioById(scenarioId);
   if (!sc) return null;
   serial += 1;
   const n = counts[sc.id] ?? 0;
   counts[sc.id] = n + 1;
   const city = useCityStore.getState().city;
-  const place = pickPlace(sc, city, n);
+  const place = placeOverride ?? pickPlace(sc, city, n);
+  if (!placeOverride) lastTrigger = { scenarioId: sc.id, place };
   const callId = `sim-call-${serial}`;
   const incidentId = `sim-inc-${serial}`;
   const sim = useSimStore.getState();
@@ -92,7 +103,16 @@ export function triggerScenario(scenarioId: string): string | null {
   const finalAt = (steps.length + 1) * STEP_MS;
   later(finalAt, () => {
     apply({ type: 'call.transcript.final', callId, text: sc.transcript, lang: 'en' });
-    apply({ type: 'incident.created', incident: incidentFor(sc, incidentId, callId, place) });
+    const made = incidentFor(sc, incidentId, callId, place);
+    const dup = findDuplicate(Object.values(useOpsStore.getState().incidents), { type: made.type, lat: place.lat, lon: place.lon, at: made.created_at });
+    if (dup) {
+      const merged = mergeCaller(dup, callId);
+      apply({ type: 'incident.updated', incident: merged });
+      useConsoleStore.getState().selectIncident(dup.id);
+      useConsoleStore.getState().setNotice(`Same incident. This call joined ${dup.address_text ?? 'the open incident'}, now ${merged.signal_ids.length} callers, credibility up.`);
+      return;
+    }
+    apply({ type: 'incident.created', incident: made });
     useConsoleStore.getState().selectIncident(incidentId);
     useSimStore.getState().set({ focus: { lat: place.lat, lon: place.lon, n: serial } });
     const cur = useSimStore.getState().active;

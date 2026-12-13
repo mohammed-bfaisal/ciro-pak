@@ -118,3 +118,12 @@ This section is filled in as each feature lands and is checked live.
 - A Next strip shows projections for the future. Unit arrival times, response deadlines and the forecast rain peak. These are projections and are labelled as such.
 - An Event log drawer lists every event with its time. Clicking one jumps the console to that moment. The log exports as CSV or JSON.
 - 4 new tests cover the replay. Frontend total is 144.
+
+### Realism behaviours (13 Dec)
+
+- Duplicate callers. A second call about the same kind of incident within 300 m and 10 minutes joins the open incident. It gains a caller, credibility and priority rise, and no second incident or second dispatch is made. A menu item Another caller, same incident shows it.
+- Living hospital beds. Each ambulance that is sent takes an ER bed at the nearest hospital with space and the bed frees after a couple of minutes. If the nearest ER is full the ambulance is diverted to the next one and a notice says so. The map badges and hospital card update live. Starting counts are simulated and labelled.
+- Flood road closures. A flood incident closes the roads in a 400 m circle, drawn in red on the map with its own Closures chip. A route that crosses it takes a detour, with 1.5 times the travel time and two extra minutes. Closures are simulated and labelled.
+- Surge mode. A menu item sends 10 calls 1.2 seconds apart with fast rules based dispatch, to show the console under load.
+- 13 new tests. Frontend total is 157.
+

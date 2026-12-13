@@ -10,7 +10,8 @@ interface MapPickState {
   showIncidents: boolean;
   showUnits: boolean;
   showRoutes: boolean;
-  toggleLayer: (k: 'showIncidents' | 'showUnits' | 'showRoutes') => void;
+  showClosures: boolean;
+  toggleLayer: (k: 'showIncidents' | 'showUnits' | 'showRoutes' | 'showClosures') => void;
   setPick: (p: MapPick) => void;
   toggleCameras: () => void;
   toggleHospitals: () => void;
@@ -23,6 +24,7 @@ export const useMapPickStore = create<MapPickState>((set) => ({
   showIncidents: true,
   showUnits: true,
   showRoutes: true,
+  showClosures: true,
   toggleLayer: (k) => set((s) => ({ [k]: !s[k] }) as Partial<MapPickState>),
   setPick: (pick) => set({ pick }),
   toggleCameras: () => set((s) => ({ showCameras: !s.showCameras, pick: s.pick?.kind === 'camera' ? null : s.pick })),

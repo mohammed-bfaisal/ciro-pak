@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type maplibregl from 'maplibre-gl';
-import { erStatus, type ErLevel, type Hospital } from '../hospitals';
+import { type ErLevel, type Hospital } from '../hospitals';
+import { liveEr, useBedStore } from '../../realism/hospitalBeds';
 import { useMapPickStore } from '../mapPickStore';
 import { useDomMarkers, type MarkerSpec } from './useDomMarkers';
 
@@ -10,12 +11,13 @@ const LEVEL: Record<ErLevel, string> = {
   full: 'border-red-400/70 bg-red-950/90 text-red-200',
 };
 
-/** A small badge per hospital with its simulated open ER beds. */
+/** A small badge per hospital with its simulated open ER beds, which fall as ambulances are sent. */
 export function useHospitalMarkers(map: maplibregl.Map | null, hospitals: Hospital[], enabled: boolean): void {
   const picked = useMapPickStore((s) => s.pick);
   const selectedId = picked?.kind === 'hospital' ? picked.id : null;
+  const taken = useBedStore((s) => s.taken);
   const specs = useMemo<MarkerSpec[]>(() => hospitals.map((h) => {
-    const st = erStatus(h);
+    const st = liveEr(h, taken);
     return {
       id: h.id, lng: h.lon, lat: h.lat,
       make: () => {
@@ -29,6 +31,6 @@ export function useHospitalMarkers(map: maplibregl.Map | null, hospitals: Hospit
         return el;
       },
     };
-  }), [hospitals, selectedId]);
+  }), [hospitals, selectedId, taken]);
   useDomMarkers(map, specs, enabled);
 }

@@ -5,7 +5,8 @@ import { askCameraVision, type CameraVision } from '../api/cameraVision';
 import { useOpsStore } from '../ops/opsStore';
 import { CAMERAS } from './cameras';
 import { useConsoleStore } from './consoleStore';
-import { HOSPITALS, erStatus } from './hospitals';
+import { HOSPITALS } from './hospitals';
+import { liveEr, useBedStore } from '../realism/hospitalBeds';
 import { useMapPickStore } from './mapPickStore';
 
 const ER_TONE = { open: 'text-emerald-300', busy: 'text-amber-300', full: 'text-red-300' } as const;
@@ -51,11 +52,14 @@ function CameraCard({ id }: { id: string }) {
 function HospitalCard({ id }: { id: string }) {
   const h = HOSPITALS.find((x) => x.id === id);
   if (!h) return null;
-  const st = erStatus(h);
+  const taken = useBedStore((s) => s.taken);
+  const transports = useBedStore((s) => s.transports).filter((t) => t.to === h.name);
+  const st = liveEr(h, taken);
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 text-sm font-semibold text-neutral-100"><HospitalIcon size={14} className="text-emerald-300" />{h.name}</div>
       <p className={`font-mono text-lg font-bold ${ER_TONE[st.level]}`}>{st.open} of {st.total} ER beds open</p>
+      {transports.length > 0 && <p className="text-xs text-sky-300">{transports.length} ambulance{transports.length > 1 ? 's' : ''} received{transports.some((t) => t.divertedFrom) ? `, ${transports.filter((t) => t.divertedFrom).length} diverted here from a full ER` : ''}.</p>}
       <p className="text-[11px] text-neutral-500">Bed counts are SIMULATED, there is no live hospital feed. The position is real, from OpenStreetMap ({h.source}).</p>
     </div>
   );
@@ -82,7 +86,7 @@ export function MapInfoCard({ className = '' }: { className?: string }) {
 
 /** Two chips to show or hide the camera and hospital markers. */
 export function MapLayerChips({ className = '' }: { className?: string }) {
-  const { showCameras, showHospitals, showIncidents, showUnits, showRoutes, toggleCameras, toggleHospitals, toggleLayer } = useMapPickStore();
+  const { showCameras, showHospitals, showIncidents, showUnits, showRoutes, showClosures, toggleCameras, toggleHospitals, toggleLayer } = useMapPickStore();
   const satOn = useWorldStore((s) => s.satOn);
   const setSatOn = useWorldStore((s) => s.setSatOn);
   const chip = (on: boolean) => `flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 text-[11px] font-semibold ${on ? 'border-sky-400/50 bg-sky-500/15 text-sky-200' : 'border-white/10 bg-[#111] text-neutral-400'}`;
@@ -93,6 +97,7 @@ export function MapLayerChips({ className = '' }: { className?: string }) {
       <button type="button" onClick={() => toggleLayer('showIncidents')} aria-pressed={showIncidents} className={chip(showIncidents)}>Incidents</button>
       <button type="button" onClick={() => toggleLayer('showUnits')} aria-pressed={showUnits} className={chip(showUnits)}>Units</button>
       <button type="button" onClick={() => toggleLayer('showRoutes')} aria-pressed={showRoutes} className={chip(showRoutes)}>Routes</button>
+      <button type="button" onClick={() => toggleLayer('showClosures')} aria-pressed={showClosures} className={chip(showClosures)}>Closures</button>
       <button type="button" onClick={() => setSatOn(!satOn)} aria-pressed={satOn} className={chip(satOn)}>Satellite</button>
     </div>
   );

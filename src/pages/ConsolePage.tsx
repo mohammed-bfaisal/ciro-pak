@@ -15,6 +15,8 @@ import { useRouteLayer } from '../console/layers/useRouteLayer';
 import { useSpeederMarker } from '../console/layers/useSpeederMarker';
 import { useSatelliteLayer } from '../console/layers/useSatelliteLayer';
 import { useWorldStore } from '../world/worldStore';
+import { useRealism } from '../realism/useRealism';
+import { useClosureLayer } from '../realism/useClosureLayer';
 import { TimeBar } from '../time/TimeBar';
 import { EventLogPanel } from '../time/EventLogPanel';
 import { WorldPanel } from '../world/WorldPanel';
@@ -51,6 +53,9 @@ function Layers() {
   const showIncidents = useMapPickStore((s) => s.showIncidents);
   const showUnits = useMapPickStore((s) => s.showUnits);
   const showRoutes = useMapPickStore((s) => s.showRoutes);
+  const showClosures = useMapPickStore((s) => s.showClosures);
+  useRealism();
+  useClosureLayer(map, showClosures);
   useIncidentLayer(map, showIncidents ? list : NO_INCIDENTS);
   const city = useCityStore((s) => s.city);
   const cams = useMemo(() => CAMERAS.filter((c) => c.city === city), [city]);
