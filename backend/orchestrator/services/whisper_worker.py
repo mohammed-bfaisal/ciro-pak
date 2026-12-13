@@ -11,7 +11,6 @@ from typing import Any
 
 import httpx
 import numpy as np
-from scipy.signal import resample_poly
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +94,7 @@ def decode_wav_to_16khz_mono(audio_bytes: bytes) -> np.ndarray:
         data = data.reshape(-1, channels).mean(axis=1)
 
     if sample_rate != 16000 and len(data) > 0:
+        from scipy.signal import resample_poly  # imported here so hosts without scipy can still start
         gcd = int(np.gcd(sample_rate, 16000))
         up = 16000 // gcd
         down = sample_rate // gcd

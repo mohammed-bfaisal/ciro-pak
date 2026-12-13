@@ -1,0 +1,36 @@
+# Running CIRO-PAK on Vercel next to Google Cloud
+
+The Vercel copy and the Google Cloud copy come from the same code. They are two separate deployments. They share no database, no URL and no environment variables, so changing or breaking one cannot affect the other.
+
+## What differs between the two
+
+| Part | Google Cloud | Vercel |
+| --- | --- | --- |
+| Frontend | Cloud Run service | Vercel static build |
+| Backend | Cloud Run service, FastAPI in a container | Vercel Python function in api/index.py, the same FastAPI app |
+| Where the page finds the API | Full Cloud Run URL baked in at build time | Same host as the page, set by VITE_API_BASE_URL = same-origin |
+| Run history storage | Firestore and BigQuery when switched on | Memory only, the two switches stay off |
+| Live socket feed | Works | Vercel has no WebSockets, so the console plays its recorded demo shift and says so |
+
+Everything that goes through ordinary requests works the same on both. That covers the agent loop and its live stream, routing, camera vision, voice reports, weather and traffic.
+
+## Set up on Vercel
+
+1. Import the GitHub repo mohammed-bfaisal/ciro-pak into a new Vercel project. Leave the root folder as the repo root. vercel.json already sets the framework, the build and the function.
+2. Add these environment variables, for Production.
+
+   VITE_API_BASE_URL = same-origin
+   VITE_ORCHESTRATOR_URL = same-origin
+   VITE_LIVE_FEED = off
+   GEMINI_API_KEY = your key from AI Studio
+   GEMINI_MODEL = gemini-flash-lite-latest
+
+   Do not set FIRESTORE_ENABLED or BIGQUERY_ENABLED. Do not set ALLOWED_ORIGINS, because the page and the API share one host.
+3. Deploy. Then open the project URL, then the same URL followed by /api/health, which should answer with status ok.
+
+## Why the two cannot interfere
+
+* The Vercel build only reads the three VITE variables above. The Cloud Run build keeps using its own full URL.
+* api/index.py only changes its scratch folder when it runs on Vercel.
+* The root requirements.txt is read by Vercel only. Cloud Run installs backend/orchestrator/requirements-cloudrun.txt.
+* Redeploying one side never touches the other.

@@ -5,6 +5,7 @@ import {
   BackendNotConfiguredError,
   DEFAULT_API_BASE_URL,
   getConfiguredApiBaseUrl,
+  resolveSameOrigin,
 } from './client';
 
 describe('backend API client', () => {
@@ -15,6 +16,18 @@ describe('backend API client', () => {
   it('normalizes configured backend base URLs', () => {
     expect(getConfiguredApiBaseUrl('https://example.com///')).toBe('https://example.com');
     expect(getConfiguredApiBaseUrl('   ')).toBeNull();
+  });
+
+  it('maps the same-origin setting to the page origin and leaves other values alone', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://ciro.example.app' } });
+    try {
+      expect(resolveSameOrigin('same-origin')).toBe('https://ciro.example.app');
+      expect(resolveSameOrigin(' Same-Origin ')).toBe('https://ciro.example.app');
+      expect(resolveSameOrigin('https://example.com')).toBe('https://example.com');
+      expect(resolveSameOrigin(undefined)).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('builds backend URLs only when a base URL is configured', () => {

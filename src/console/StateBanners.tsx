@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useOpsStore } from '../ops/opsStore';
-import type { FeedMode } from '../ops/useOpsFeed';
+import { LIVE_FEED_OFF, type FeedMode } from '../ops/useOpsFeed';
 
 const SOURCE_NOTE: Record<string, string> = {
   routing: 'Routing estimate only',
@@ -20,7 +20,7 @@ export function StateBanners({ feed }: { feed: FeedMode }) {
     [sources],
   );
   const lines: { key: string; tone: 'info' | 'warn'; text: string }[] = [];
-  if (feed === 'offline-demo') lines.push({ key: 'off', tone: 'warn', text: 'Orchestrator offline. Playing the offline demo shift and retrying in the background.' });
+  if (feed === 'offline-demo') lines.push({ key: 'off', tone: 'warn', text: LIVE_FEED_OFF ? 'This host has no live socket feed. Playing the recorded demo shift. Agents, routing, cameras and voice run live.' : 'Orchestrator offline. Playing the offline demo shift and retrying in the background.' });
   if (gap) lines.push({ key: 'gap', tone: 'warn', text: 'Some events were missed. The console is catching up.' });
   notes.forEach((n) => lines.push({ key: n, tone: 'warn', text: n }));
   if (lines.length === 0) return null;

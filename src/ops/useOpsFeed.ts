@@ -13,6 +13,9 @@ export function opsWsUrl(base: string, shift: string, since: number): string {
   return `${ws}/ws/ops?shift=${encodeURIComponent(shift)}&since=${since}`;
 }
 
+// Set VITE_LIVE_FEED=off on hosts without WebSocket support (the Vercel build). Nothing changes when it is unset.
+export const LIVE_FEED_OFF = (import.meta.env.VITE_LIVE_FEED as string | undefined)?.trim().toLowerCase() === 'off';
+
 const CONNECT_TIMEOUT_MS = 2500;
 const RETRY_MS = 4000;
 
@@ -70,7 +73,7 @@ export function useOpsFeed(shift = 'live'): { mode: FeedMode; speed: number; set
       ws.onerror = () => ws?.close();
     };
 
-    connect();
+    if (LIVE_FEED_OFF) startDemo(); else connect();
     // A city picked during a live shift brings its own stations onto the map.
     const unCity = useCityStore.subscribe((c) => { if (ws?.readyState === WebSocket.OPEN) seedFleet(c.city); });
     return () => {
