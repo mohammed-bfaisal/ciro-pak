@@ -43,7 +43,7 @@ export const useTraceStore = create<TraceState>((set) => ({
         },
       },
       isRunning: true,
-      logs: [],
+      // Keep the lines already streamed in (the call and transcript events arrive before the agents start).
       currentPhase: null,
     });
   },
