@@ -13,6 +13,10 @@ import { CAMERAS } from '../console/cameras';
 import { useUnitLayer } from '../console/layers/useUnitLayer';
 import { useRouteLayer } from '../console/layers/useRouteLayer';
 import { useSpeederMarker } from '../console/layers/useSpeederMarker';
+import { useSatelliteLayer } from '../console/layers/useSatelliteLayer';
+import { useWorldStore } from '../world/worldStore';
+import { WorldPanel } from '../world/WorldPanel';
+import { HazardBanner } from '../world/HazardBanner';
 import { useSimStore } from '../console/simStore';
 import { CctvPanel } from '../console/CctvPanel';
 import { OptionsDrawer } from '../console/OptionsDrawer';
@@ -42,6 +46,8 @@ function Layers() {
   const city = useCityStore((s) => s.city);
   const cams = useMemo(() => CAMERAS.filter((c) => c.city === city), [city]);
   useCameraLayer(map, cams, list);
+  const sat = useWorldStore();
+  useSatelliteLayer(map, sat.satOn, sat.layer, sat.day);
   const showCameras = useMapPickStore((s) => s.showCameras);
   const showHospitals = useMapPickStore((s) => s.showHospitals);
   const activeCams = useMemo(() => activeCameraIds(cams, list), [cams, list]);
@@ -86,6 +92,7 @@ export function ConsolePage() {
       {/* Brief card hidden for now, it overlapped the call card.
       <BriefCard className="absolute left-1/2 top-[120px] z-10 hidden w-[min(420px,50vw)] -translate-x-1/2 md:block md:top-14" />
       */}
+      <HazardBanner />
       <CallCard />
       <CctvPanel />
       <MapLayerChips className="absolute bottom-[100px] left-[336px] z-20 hidden md:flex" />
@@ -94,6 +101,7 @@ export function ConsolePage() {
       <UnitTray className="absolute inset-x-0 bottom-0 z-10 h-[88px] border-t border-white/10 bg-[#080808]/90 backdrop-blur" />
       <IncidentQueue feed={mode} className="absolute inset-x-0 top-12 z-10 border-b border-white/10 bg-[#080808]/85 backdrop-blur md:bottom-[88px] md:right-auto md:w-80 md:border-b-0 md:border-r" />
       {drawer === 'trace' && <Drawer title="Agent trace" onClose={() => openDrawer(null)}><TracePage /></Drawer>}
+      {drawer === 'world' && <Drawer title="Hazards and satellite" onClose={() => openDrawer(null)}><WorldPanel /></Drawer>}
       {drawer === 'system' && <Drawer title="System view" onClose={() => openDrawer(null)}><SystemPanel /></Drawer>}
       {drawer === 'options' && <Drawer title="All options" onClose={() => openDrawer(null)}><OptionsDrawer /></Drawer>}
       {drawer === 'settings' && <Drawer title="Settings" onClose={() => openDrawer(null)}><SettingsPage /></Drawer>}

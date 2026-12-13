@@ -101,3 +101,12 @@ CIRO-PAK is a 911 style crisis dispatch console for Pakistani cities. A call com
 ## Added in the final stretch
 
 This section is filled in as each feature lands and is checked live.
+
+### Live hazards and daily satellite imagery (13 Dec)
+
+- The console now reads real weather and earthquake data for the city. Open-Meteo gives rain and heat, USGS gives quakes within 500 km. A flood, heat or quake alert appears as a banner when a watch or warning level is reached.
+- A demo storm switch swaps in a clearly labelled simulated forecast so the flood warning can be shown on a dry day.
+- A Hazards and satellite drawer holds the 24 hour rain bars, the quake list and the satellite controls.
+- Real daily satellite images from NASA GIBS can be shown on the map. Layers are true colour, active fires and rain rate, and any day since 2012 can be picked.
+- A rain on this day readout uses the Open-Meteo archive, so the Karachi monsoon of August 2022 shows the real recorded rain.
+- Tests added. 8 backend hazard tests, 9 frontend tests. Totals are now 188 backend and 140 frontend.
