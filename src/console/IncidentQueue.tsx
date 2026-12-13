@@ -7,6 +7,7 @@ import type { UnitType } from '../ops/types';
 import { useConsoleStore } from './consoleStore';
 import { useDispatch } from './useDispatch';
 import { formatClock } from './format';
+import { agentStatus } from './agentStatus';
 import { deadlineMs, isUrgent, needChips, priorityOf, remainingFraction, sortQueue, titleOf, TYPE_LABEL } from './incidents';
 import { INCIDENT_COLORS, UNIT_COLORS } from './theme';
 
@@ -47,6 +48,8 @@ export function IncidentQueue({ className = '', feed }: { className?: string; fe
   const incidents = useOpsStore((s) => s.incidents);
   const assignments = useOpsStore((s) => s.assignments);
   const units = useOpsStore((s) => s.units);
+  const autoMode = useSimStore((s) => s.autoMode);
+  const plans = useSimStore((s) => s.plans);
   const lastAt = useOpsStore((s) => s.lastAt);
   const selectedId = useConsoleStore((s) => s.selectedIncidentId);
   const select = useConsoleStore((s) => s.selectIncident);
@@ -97,6 +100,7 @@ export function IncidentQueue({ className = '', feed }: { className?: string; fe
         const urgent = isUrgent(inc, nowMs);
         const left = Math.max(0, (deadlineMs(inc) - nowMs) / 1000);
         const active = selectedId === inc.id;
+        const working = agentStatus(autoMode, inc, assigned.length, plans[inc.id]);
         return (
           <button
             key={inc.id}
@@ -126,6 +130,12 @@ export function IncidentQueue({ className = '', feed }: { className?: string; fe
                 <span className={`font-mono text-[11px] tabular-nums ${urgent ? 'text-red-300' : 'text-neutral-400'}`}>{formatClock(left)}</span>
               </div>
             </div>
+            {working && (
+              <p className="flex items-center gap-1.5 text-[11px] text-sky-300" role="status">
+                <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-sky-400" />
+                <span className="truncate"><span className="font-semibold">{working.who}</span> {working.text}</span>
+              </p>
+            )}
             <div className="flex flex-wrap gap-1" aria-label="Units needed">
               {chips.map((c, i) => (
                 <span

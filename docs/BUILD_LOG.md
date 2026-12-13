@@ -139,3 +139,8 @@ This section is filled in as each feature lands and is checked live.
 - Unit tray sorts numerically. Time bar arrival chips show callsigns.
 - Tests added. Totals are now 190 backend and 160 frontend.
 
+
+### Agents working badge (13 Dec)
+
+- In Agents mode a run can take 8 to 32 seconds. Each incident card in the queue now shows a pulsing line with the agent that is working and what it is doing, for example Intel checking the cameras. The line disappears when the run finishes or falls back to rules.
+- 4 new tests cover the status helper. Frontend total is 164.
